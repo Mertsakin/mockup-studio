@@ -3,6 +3,7 @@ import {meshAt,pathOf} from '../devices/model.js';
 import {RT} from '../devices/rt.js';
 import {rebuild} from '../devices/runtime.js';
 import {camera,canvas,req} from '../render/renderer.js';
+import {applyTransform} from '../render/transform.js';
 import {sel,state} from '../state/state.js';
 import {onSyncUI,syncAll} from './sync.js';
 import {toast} from './toast.js';
@@ -30,18 +31,19 @@ canvas.addEventListener('pointerdown',e=>{
   toast(tx('Ekran: {n}',{n:meshName(RT.get(d.id),d)||tx('adsız parça')}));
 },true);
 addEventListener('keydown',e=>{if(picking!=null&&e.key==='Escape'){e.preventDefault();e.stopPropagation();stop();}},true);
-/* Projection of the screenshot (plane / the file's UVs, devices/model.js), shadows cast */
+/* Projection of the screenshot (plane / the file's UVs, devices/model.js), shadows cast, the contact shadow */
 const uvOf=d=>{const o=RT.get(d.id),m=o&&d.modelScreen!=null?meshAt(o.fit.children[0],d.modelScreen):null;return !!(m&&m.geometry.attributes.uv);};
 document.querySelectorAll('#modelUv button').forEach(b=>b.addEventListener('click',()=>{const d=sel();if(!d||d.type!=='model'||d.modelScreenUV===b.dataset.v)return;
   d.modelScreenUV=b.dataset.v;rebuild(d,false);syncAll();}));
 $('#modelShadow').addEventListener('change',e=>{const d=sel();if(!d||d.type!=='model')return;d.modelShadow=e.target.checked;
   const o=RT.get(d.id);if(o)o.group.traverse(x=>{if(x.isMesh&&!x.userData.decal&&!x.material.userData.glare)x.castShadow=d.modelShadow;});req();});
+$('#modelContact').addEventListener('change',e=>{const d=sel();if(!d||d.type!=='model')return;d.modelContact=e.target.checked;applyTransform();});
 onSyncUI(d=>{
   if(!d||d.type!=='model')return;
   // the file's UVs only where the marked mesh has some
   const hasUv=d.modelScreen!=null&&uvOf(d);$('#modelUvRow').hidden=!hasUv;
   document.querySelectorAll('#modelUv button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===(d.modelScreenUV||'plane'))));
-  $('#modelShadow').checked=d.modelShadow!==false;
+  $('#modelShadow').checked=d.modelShadow!==false;$('#modelContact').checked=!!d.modelContact;
   const o=RT.get(d.id),nm=d.modelScreen!=null?meshName(o,d):null;
   $('#modelScreenClear').hidden=d.modelScreen==null;
   $('#modelScreenInfo').textContent=d.modelScreen==null?tx('Ekran yok. "Ekranı seç…" ile modelin ekran yüzeyine tıkla; görüntü o yüzeye düz yansıtılır.')

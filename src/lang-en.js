@@ -235,6 +235,8 @@ export default {
   'Zemine gölge':'Shadow on the floor',
   'Arka duvar':'Back wall',
   'Parlak zemin':'Glossy floor',
+  "Temas gölgesi":"Contact shadow",
+  "Modelin altında temas gölgesi":"A contact shadow under the model",
   "Düz@uv":"Flat",
   "Yansıtma":"Projection",
   "Ekran görüntüsü yüzeye nasıl yerleşir":"How the screenshot lies on the surface",

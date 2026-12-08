@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {aoPlane} from './geometry.js';
 import {fitModel} from './rt.js';
 import {ANISO,renderer,scene} from '../render/renderer.js';
 import {DEFAULT_MODEL_CM} from '../state/constants.js';
@@ -119,7 +120,9 @@ function missingModel(){
 function buildModel(m,d){
   const a=d.model||missingModel(),g=new THREE.Group(),fit=new THREE.Group();
   fit.add(a.scene.clone(true));g.add(fit);
-  const o={group:g,fit,asset:a,screen:null,glare:null,sw:1,sh:1,rotatable:false,model:true,missing:!!a.missing};
+  // the contact shadow under the model (placed, sized and switched by fitModel: d.modelContact)
+  const ao=aoPlane(1,1,.42,0,.6);g.add(ao);
+  const o={group:g,fit,ao,asset:a,screen:null,glare:null,sw:1,sh:1,rotatable:false,model:true,missing:!!a.missing};
   fitModel(o,d);
   return o;
 }

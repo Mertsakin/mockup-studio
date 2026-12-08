@@ -73,7 +73,7 @@ function applyTransform(){
   scene.updateMatrixWorld(true);
   // contact shadows: only while the floor is shown and the device stands on it the way the plane assumes (faces up)
   aoUp.set(0,1,0).transformDirection(comp.matrixWorld);
-  RT.forEach(o=>o.holder.traverse(x=>{if(x.userData.ao)x.visible=floorOn()&&aoN.set(0,0,1).transformDirection(x.matrixWorld).dot(aoUp)>.97;}));
+  RT.forEach(o=>o.holder.traverse(x=>{if(x.userData.ao)x.visible=!x.userData.off&&floorOn()&&aoN.set(0,0,1).transformDirection(x.matrixWorld).dot(aoUp)>.97;}));
   const ex=extents(),R=view.fitRadius;
   ground.position.set(pivot.position.x,ex.y-.004,0);ground.visible=floorOn();
   placeReflection();  // the glossy floor's mirror plane follows the floor (after the floor is placed)

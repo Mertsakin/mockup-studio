@@ -3,7 +3,7 @@
 // (devices/model.js findScreen) and shows a test image (arrow up, "TOP" at the top, "L" at the left: orientation).
 // Env: RY (scene turn), PRESET, MANUAL=1 (no name: the screen is marked by its path instead), NONE=1 (no screen),
 // CURVED=1 (a curved screen with its own UVs, glTF convention: v down), UV=file (use them; default: the planar projection),
-// SHADOW=0 (the model casts none).
+// SHADOW=0 (the model casts none), CONTACT=0 (no contact shadow).
 module.exports=async(app,{env})=>{
   const st=app('state'),THREE=app('THREE');
   const {GLTFExporter}=await import('/node_modules/three/examples/jsm/exporters/GLTFExporter.js');
@@ -26,7 +26,7 @@ module.exports=async(app,{env})=>{
   const d=app('addModel')(a);d.modelSize=40;
   if(env.MANUAL){d.modelScreen=app('pathOf')(a.scene,a.scene.getObjectByName('Part_7'));}
   if(env.NONE)d.modelScreen=null;
-  if(env.UV)d.modelScreenUV=env.UV;if(env.SHADOW==='0')d.modelShadow=false;
+  if(env.UV)d.modelScreenUV=env.UV;if(env.SHADOW==='0')d.modelShadow=false;if(env.CONTACT==='0')d.modelContact=false;
   app('rebuild')(d,true);
   const c=document.createElement('canvas');c.width=1600;c.height=900;const x=c.getContext('2d');
   const gr=x.createLinearGradient(0,0,1600,900);gr.addColorStop(0,'#3a5bff');gr.addColorStop(1,'#b45cff');x.fillStyle=gr;x.fillRect(0,0,1600,900);

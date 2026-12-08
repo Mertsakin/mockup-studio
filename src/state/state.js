@@ -11,8 +11,8 @@ function newDevice(type,o){
     img:null,imgName:'',video:null,videoName:'',videoT0:0,videoLoop:true,videoPoster:null,scroll:0,tracks:{},designT:0,siteUrl:'',frameImg:null,frameName:'',screenRect:null,url:'siteadi.com',theme:'light',winRatio:'16:10',pageRatio:'3:4',
     // type 'model': the loaded GLB (devices/model.js), its file name and its size in cm on the longest edge
     // modelScreenUV: 'plane' (a projection onto the screen mesh's plane) | 'file' (the file's own UVs: curved screens);
-    // modelShadow: casts shadows
-    model:null,modelName:'',modelSize:DEFAULT_MODEL_CM,modelScreen:null,modelScreenUV:'plane',modelShadow:true,
+    // modelShadow: casts shadows, modelContact: the contact shadow under it
+    model:null,modelName:'',modelSize:DEFAULT_MODEL_CM,modelScreen:null,modelScreenUV:'plane',modelShadow:true,modelContact:true,
     // the status bar on a phone's / tablet's screen (devices/status-bar.js): on for new devices
     statusBar:true,statusTime:'12:30',statusStyle:'auto',statusBg:'#ffffff',statusInk:'#0b0b0d'},o||{});
 }
