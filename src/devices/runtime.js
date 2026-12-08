@@ -16,7 +16,9 @@ function buildRT(d){
   const o=BUILDERS[d.type](m,d);o.mats=m;
   if(o.model)applyModelScreen(o,d);  // a mesh of the model marked as its screen (d.modelScreen)
   if(o.lid)o.lid.rotation.x=-(d.lidAngle-90)*D2R;
-  o.group.traverse(x=>{if(x.isMesh){const gl=!!x.material.userData.glare;x.castShadow=!gl&&!x.userData.decal;x.receiveShadow=state.selfShadow&&!gl;}});
+  // an imported model may be told not to cast shadows (d.modelShadow false)
+  const casts=!o.model||d.modelShadow!==false;
+  o.group.traverse(x=>{if(x.isMesh){const gl=!!x.material.userData.glare;x.castShadow=casts&&!gl&&!x.userData.decal;x.receiveShadow=state.selfShadow&&!gl;}});
   o.group.updateMatrixWorld(true);
   const box=new THREE.Box3();o.group.traverse(x=>{if(x.isMesh&&(!x.userData.ao||x.userData.fit))box.expandByObject(x);});  // contact shadows don't count
   o.group.position.sub(box.getCenter(new V3()));o.size=box.getSize(new V3());

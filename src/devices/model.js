@@ -162,10 +162,29 @@ function planarUV(mesh,root){
   return {geo:g,w:w*Math.abs(right.x*sc.x)+w*Math.abs(right.y*sc.y)+w*Math.abs(right.z*sc.z),h:h*Math.abs(up.x*sc.x)+h*Math.abs(up.y*sc.y)+h*Math.abs(up.z*sc.z)};
 }
 // buildRT: the marked mesh becomes the screen (after the device's materials exist)
+/* The file's own UVs for the screen (d.modelScreenUV 'file': a curved screen, or one the file maps on purpose), flipped
+   to the screen canvas's rows (glTF's v runs down); the face's size from how far one unit of u and of v reaches on the
+   surface (averaged over the triangles, by their UV area), so the screenshot keeps its shape on a curve. Null without UVs. */
+function fileUV(mesh){
+  const src=mesh.geometry;if(!src.attributes.uv)return null;
+  const g=src.clone(),uv=g.attributes.uv,p=g.attributes.position,idx=g.index;
+  for(let i=0;i<uv.count;i++)uv.setY(i,1-uv.getY(i));uv.needsUpdate=true;
+  const P=[new V3(),new V3(),new V3()],du=new V3(),dv=new V3(),e1=new V3(),e2=new V3();let su=0,sv=0,sa=0;
+  const tri=(i,j,k)=>{[i,j,k].forEach((n,m)=>P[m].fromBufferAttribute(p,n));
+    const u1=uv.getX(j)-uv.getX(i),v1=uv.getY(j)-uv.getY(i),u2=uv.getX(k)-uv.getX(i),v2=uv.getY(k)-uv.getY(i),det=u1*v2-u2*v1;if(Math.abs(det)<1e-12)return;
+    e1.subVectors(P[1],P[0]);e2.subVectors(P[2],P[0]);
+    du.copy(e1).multiplyScalar(v2).addScaledVector(e2,-v1).divideScalar(det);dv.copy(e2).multiplyScalar(u1).addScaledVector(e1,-u2).divideScalar(det);
+    const a=Math.abs(det)/2;su+=du.length()*a;sv+=dv.length()*a;sa+=a;};
+  if(idx)for(let t=0;t<idx.count;t+=3)tri(idx.getX(t),idx.getX(t+1),idx.getX(t+2));else for(let t=0;t<p.count;t+=3)tri(t,t+1,t+2);
+  if(!(sa>0))return null;
+  const sc=new V3();mesh.matrixWorld.decompose(new V3(),new THREE.Quaternion(),sc);const k=(Math.abs(sc.x)+Math.abs(sc.y)+Math.abs(sc.z))/3;
+  return {geo:g,w:su/sa*k,h:sv/sa*k};
+}
 function applyModelScreen(o,d){
   if(!o||!o.model||d.modelScreen==null)return;
   const root=o.fit.children[0],mesh=meshAt(root,d.modelScreen);if(!mesh){o.screen=null;return;}
-  const q=planarUV(mesh,root);
+  root.updateWorldMatrix(true,true);
+  const q=(d.modelScreenUV==='file'&&fileUV(mesh))||planarUV(mesh,root);
   mesh.geometry=q.geo;mesh.material=o.mats.screen;mesh.userData.modelScreen=true;
   o.screen=mesh;o.screenGeo=q.geo;o.sw=Math.max(1e-6,q.w);o.sh=Math.max(1e-6,q.h);
 }

@@ -407,6 +407,8 @@
             <div class="slgrid"><button class="btn half" type="button" id="modelReal" title="Dosyadaki ölçüyü kullan (glTF birimi metredir)">Gerçek ölçü</button><button class="btn half" type="button" id="modelReplace" title="Bu nesne için başka bir GLB dosyası seç; yeri, boyutu ve animasyonu kalır">Modeli değiştir…</button></div>
             <div class="row"><span class="lbl" data-t="Ekran@model">Ekran</span><span class="cells"><button class="btn" type="button" id="modelScreenPick" title="Sonra modelde ekran olacak yüzeye tıkla">Ekranı seç…</button><button class="ib sm" type="button" id="modelScreenClear" aria-label="Ekran işaretini kaldır" title="Ekran işaretini kaldır"><span data-icon="close-circle" data-size="14"></span></button></span></div>
             <p class="hint-sm" id="modelScreenInfo"></p>
+            <div class="row" id="modelUvRow" hidden><span class="lbl">Yansıtma</span><div class="seg" id="modelUv" role="group" aria-label="Ekran görüntüsü yüzeye nasıl yerleşir"><button type="button" data-v="plane" title="Yüzeyin düzlemine düz yansıtılır" data-t="Düz@uv">Düz</button><button type="button" data-v="file" title="Dosyanın kendi UV'leri: eğri ekranlar için">Dosyanın UV'si</button></div></div>
+            <div class="row"><span class="lbl">Gölge düşürür</span><label class="switch"><input type="checkbox" id="modelShadow" aria-label="Model gölge düşürsün"><span></span></label></div>
             <input type="file" id="modelFile" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" hidden>
             <p class="hint-sm">Malzemeler ve dokular dosyadan gelir; renk ve yüzey seçenekleri bu nesnede yok.</p>
           </div>
