@@ -299,20 +299,22 @@ function preTone(bg){
    the tone-mapped floor falls short of the painted background (near-white backgrounds, PRE_MAX). The floor's pixels
    come from a full-size raster mask taken while the set-up is still applied (fixFloorMask); the ratio is smooth
    (sampled from the small background canvas), so it leaves the gradient and the shadows alone. */
+/* The floor's pixels with how much of each the floor covers (0-255: the disc's fading rim is part background). The
+   correction below is weighted by it: on a near-white background its ratio (up to 1.2) applied in full to the rim
+   brightened the background behind it, a thin light line where the disc's far edge meets the horizon. */
 function fixFloorMask(){
   if(!floorCal)return null;
-  const fc=floorCal,W=renderer.domElement.width,H=renderer.domElement.height,m0=fc.mat.alphaMap;
-  fc.mat.alphaMap=null;  // the rim counts as floor too (a ratio of about 1 does no harm where it is mostly background)
-  try{return {mask:floorMask(fc.mesh,W,H,true),bgPx:fc.bgPx,bw:fc.bw,bh:fc.bh,W,H,clear:fc.clear};}finally{fc.mat.alphaMap=m0;}
+  const fc=floorCal,W=renderer.domElement.width,H=renderer.domElement.height;
+  return {mask:floorMask(fc.mesh,W,H,'cover'),bgPx:fc.bgPx,bw:fc.bw,bh:fc.bh,W,H,clear:fc.clear};
 }
 function fixFloor(c,fx){
   const {mask,bgPx,bw,bh,W,H}=fx,g=c.getContext('2d'),img=g.getImageData(0,0,W,H),a=img.data,ratios=new Map(),bg=new THREE.Color(),ex=renderer.toneMappingExposure;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    if(!mask[(H-1-y)*W+x])continue;  // the mask's rows are bottom-up
+    const cov=mask[(H-1-y)*W+x];if(!cov)continue;  // the mask's rows are bottom-up
     const bi=(Math.min(bh-1,Math.floor(y/H*bh))*bw+Math.min(bw-1,Math.floor(x/W*bw)))*4,key=bgPx[bi]<<16|bgPx[bi+1]<<8|bgPx[bi+2];
     let r=ratios.get(key);
     if(!r){bg.setRGB(S2L[bgPx[bi]],S2L[bgPx[bi+1]],S2L[bgPx[bi+2]]);const o=neutral(preTone(bg),ex);r=[bg.r/Math.max(1e-4,o[0]),bg.g/Math.max(1e-4,o[1]),bg.b/Math.max(1e-4,o[2])].map(v=>Math.min(1.2,Math.max(1,v)));ratios.set(key,r);}
-    const i=(y*W+x)*4;for(let k=0;k<3;k++){const v=S2L[a[i+k]]*r[k];a[i+k]=L2S8[v>=1?4095:Math.round(v*4095)];}
+    const i=(y*W+x)*4,f=cov/255;for(let k=0;k<3;k++){const v=S2L[a[i+k]]*(1+(r[k]-1)*f);a[i+k]=L2S8[v>=1?4095:Math.round(v*4095)];}
   }
   g.putImageData(img,0,0);
 }
@@ -390,14 +392,15 @@ async function calibrateFloor(cal){
   pt.reset();
   return {k,Lref};
 }
-function floorMask(mesh,w,h,whole){
-  const rt=new THREE.WebGLRenderTarget(w,h),buf=new Uint8Array(w*h*4),out=new Uint8Array(w*h);
+// mode: (none) the solid zone, 1 / 0; 'whole' the disc, 1 / 0; 'cover' the disc with its fading rim as 0-255
+function floorMask(mesh,w,h,mode){
+  const rt=new THREE.WebGLRenderTarget(w,h),buf=new Uint8Array(w*h*4),out=new Uint8Array(w*h),cover=mode==='cover';
   const target=renderer.getRenderTarget(),cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha(),bg=scene.background,m0=mesh.material;
-  const white=new THREE.MeshBasicMaterial({map:whole?null:floorWeightMap(),side:THREE.DoubleSide}),black=new THREE.MeshBasicMaterial({color:0});  // whole: the disc, not just the solid zone
+  const white=new THREE.MeshBasicMaterial({map:mode?null:floorWeightMap(),alphaMap:cover?m0.alphaMap:null,transparent:cover,side:THREE.DoubleSide}),black=new THREE.MeshBasicMaterial({color:0});
   try{
     scene.background=null;renderer.setRenderTarget(rt);
     mesh.material=white;mesh.layers.set(1);camera.layers.set(1);renderer.setClearColor(0,1);renderer.clear();renderer.render(scene,camera);
-    renderer.readRenderTargetPixels(rt,0,0,w,h,buf);for(let i=0;i<w*h;i++)out[i]=buf[i*4]>230?1:0;
+    renderer.readRenderTargetPixels(rt,0,0,w,h,buf);for(let i=0;i<w*h;i++)out[i]=cover?buf[i*4]:buf[i*4]>230?1:0;
     mesh.layers.set(0);camera.layers.set(0);mesh.visible=false;scene.overrideMaterial=black;renderer.setClearColor(0xffffff,1);renderer.clear();renderer.render(scene,camera);
     renderer.readRenderTargetPixels(rt,0,0,w,h,buf);for(let i=0;i<w*h;i++)if(buf[i*4]<128)out[i]=0;
   }finally{
