@@ -1,5 +1,6 @@
 import {tex} from './materials.js';
 import {RT} from './rt.js';
+import {contentTop,drawStatusBar,statusHeight} from './status-bar.js';
 import {MAX_TEX,req} from '../render/renderer.js';
 import {THEMES} from '../state/constants.js';
 import {t as tx} from '../lang.js';
@@ -67,6 +68,7 @@ function scrollScreens(d){
   const o=RT.get(d.id);if(!o||o.model||!d.img||d.fit!=='cover')return 0;
   const iw=d.img.naturalWidth||d.img.width,ih=d.img.naturalHeight||d.img.height;
   let w,h;if(o.custom){if(!d.screenRect||!d.frameImg)return 0;w=d.screenRect.w*d.frameImg.naturalWidth;h=d.screenRect.h*d.frameImg.naturalHeight;}else[w,h]=screenSize(o,d);
+  if(!o.custom)h-=contentTop(d,w,h);  // the content's own window is below the status bar
   const n=(ih/iw)/(h/w);return n>1.01?n:0;
 }
 // Redraws scrolled screens at most once per frame
@@ -105,8 +107,11 @@ function setScreenTexture(d){
   // same size as before (e.g. scrolling): redraw into the existing canvas and texture instead of reallocating
   const reuse=old&&old.image&&old.image.width===cw&&old.image.height===ch&&old.userData.land===land;
   const c=reuse?old.image:mkCanvas(cw,ch),g=c.getContext('2d'),src=screenSrc(d);
-  if(src){g.fillStyle=d.screenBg;g.fillRect(0,0,cw,ch);drawFit(g,src,0,0,cw,ch,d.fit,d.scroll);}
-  else drawPlaceholder(g,0,0,cw,ch);
+  // the status bar (status-bar.js): the content starts below it, then the bar is drawn over the top
+  const top=contentTop(d,cw,ch);
+  if(src){g.fillStyle=d.screenBg;g.fillRect(0,0,cw,ch);drawFit(g,src,0,top,cw,ch-top,d.fit,d.scroll);}
+  else drawPlaceholder(g,0,top,cw,ch-top);
+  drawStatusBar(g,d,cw,ch,statusHeight(d,cw,ch));
   if(reuse){old.needsUpdate=true;req();return;}
   const t=tex(c);t.center.set(.5,.5);t.rotation=land?-Math.PI/2:0;t.userData.land=land;
   if(old)old.dispose();

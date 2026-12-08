@@ -369,6 +369,15 @@
             <div class="seg" data-dkey="fit"><button data-v="cover">Doldur</button><button data-v="contain">Sığdır</button><button data-v="stretch">Esnet</button></div>
           </div>
           <div class="row" id="screenBgRow"><label class="lbl" for="screenBg">Boşluk rengi</label><input type="color" id="screenBg"></div>
+          <div data-for="phone tablet">
+            <div class="row"><span class="lbl">Durum çubuğu</span><label class="switch"><input type="checkbox" id="sbOn" aria-label="Durum çubuğunu göster (saat, sinyal, Wi-Fi, pil)"><span></span></label></div>
+            <div id="sbBody">
+              <div class="row"><span class="lbl" data-t="Stil@status">Stil</span>
+                <div class="seg" id="sbStyle" role="group" aria-label="Durum çubuğu stili"><button type="button" data-v="auto" data-t="Otomatik@status">Otomatik</button><button type="button" data-v="light" data-t="Açık@status">Açık</button><button type="button" data-v="dark" data-t="Koyu@status">Koyu</button><button type="button" data-v="clear">Saydam</button></div>
+              </div>
+              <div class="row"><label class="lbl" for="sbTime">Saat</label><input type="text" id="sbTime" maxlength="8" spellcheck="false" autocomplete="off"></div>
+            </div>
+          </div>
           <div id="scrollSlot" class="slgrid" hidden>
             <button class="btn full" id="scrollAll" type="button">Tüm cihazları bu noktaya kaydır</button>
           </div>

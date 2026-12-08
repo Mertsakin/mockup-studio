@@ -17,6 +17,7 @@ import {urlTemplate} from './ui/template-gallery.js';
 // panels wire their DOM listeners and register their syncUI parts on import
 import './ui/controls.js';
 import './ui/devices-panel.js';
+import './ui/status-panel.js';
 import './ui/lights-panel.js';
 import './ui/image-input.js';
 import './ui/capture.js';

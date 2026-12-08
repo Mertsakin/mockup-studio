@@ -28,7 +28,9 @@ const isVideoKey=k=>/^v/.test(k),isModelKey=k=>/^m/.test(k);
 // an image loaded back from a file / storage keeps its key, so it is not stored twice
 const adopt=(img,k)=>{ids.set(img,k);const n=+String(k).slice(1);if(n>nextImg)nextImg=n;return img;};
 const copy=o=>JSON.parse(JSON.stringify(o));
-const DEV_DEFAULTS={video:null,videoName:'',videoT0:0,videoLoop:true,videoPoster:null,model:null,modelName:'',modelSize:DEFAULT_MODEL_CM};
+const DEV_DEFAULTS={video:null,videoName:'',videoT0:0,videoLoop:true,videoPoster:null,model:null,modelName:'',modelSize:DEFAULT_MODEL_CM,
+  // documents from before the status bar keep their screens as they were
+  statusBar:false,statusTime:'12:30',statusStyle:'auto'};
 
 function snapshot(){
   const images={},st={};
