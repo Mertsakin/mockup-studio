@@ -1,6 +1,7 @@
 import {RT} from '../devices/rt.js';
 import {loadModel} from '../devices/model.js';
 import {loadVideo} from '../devices/video.js';
+import {loadAudio} from './audio.js';
 import {buildRT,disposeRT} from '../devices/runtime.js';
 import {rebuildLights} from '../lights/actions.js';
 import {reserveLightIds} from '../lights/mods.js';
@@ -23,8 +24,8 @@ import {t as tx} from '../lang.js';
 const SKIP_STATE=new Set(['devices','lights','selected','selLight','mode','gizmo','bgImg','items','selItem']);
 const SKIP_DEVICE=new Set(['img','frameImg','video','model','loc']);
 const ids=new WeakMap();let nextImg=0;
-const imgKey=img=>{if(!img)return null;if(!ids.has(img))ids.set(img,(img.isModel?'m':img.tagName==='VIDEO'?'v':'i')+(++nextImg));return ids.get(img);};
-const isVideoKey=k=>/^v/.test(k),isModelKey=k=>/^m/.test(k);
+const imgKey=img=>{if(!img)return null;if(!ids.has(img))ids.set(img,(img.isModel?'m':img.isAudio?'a':img.tagName==='VIDEO'?'v':'i')+(++nextImg));return ids.get(img);};
+const isVideoKey=k=>/^v/.test(k),isModelKey=k=>/^m/.test(k),isAudioKey=k=>/^a/.test(k);
 // an image loaded back from a file / storage keeps its key, so it is not stored twice
 const adopt=(img,k)=>{ids.set(img,k);const n=+String(k).slice(1);if(n>nextImg)nextImg=n;return img;};
 const copy=o=>JSON.parse(JSON.stringify(o));
@@ -103,9 +104,11 @@ const blobToDataUrl=b=>new Promise((res,rej)=>{const f=new FileReader();f.onload
 // in a background tab until it was looked at (drawImage decodes on demand anyway)
 const loadImage=src=>new Promise((res,rej)=>{const img=new Image();img.onload=()=>res(img);img.onerror=()=>rej(new Error('image'));img.src=src;});
 // an element for a stored key: a video for 'v…' keys, a model asset for 'm…' keys, an image otherwise
-const loadMedia=(src,k)=>isVideoKey(k)?loadVideo(src):isModelKey(k)?loadModel(src):loadImage(src);
-const extOf=b=>({'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/svg+xml':'svg','image/gif':'gif','video/mp4':'mp4','video/webm':'webm','model/gltf-binary':'glb','model/gltf+json':'gltf'})[b.type]||'bin';
-const MIME={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',svg:'image/svg+xml',gif:'image/gif',mp4:'video/mp4',webm:'video/webm',glb:'model/gltf-binary',gltf:'model/gltf+json'};
+const loadMedia=(src,k)=>isVideoKey(k)?loadVideo(src):isModelKey(k)?loadModel(src):isAudioKey(k)?loadAudio(src):loadImage(src);
+const extOf=b=>({'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/svg+xml':'svg','image/gif':'gif','video/mp4':'mp4','video/webm':'webm','model/gltf-binary':'glb','model/gltf+json':'gltf',
+  'audio/mpeg':'mp3','audio/mp3':'mp3','audio/mp4':'m4a','audio/x-m4a':'m4a','audio/aac':'aac','audio/wav':'wav','audio/x-wav':'wav','audio/wave':'wav','audio/ogg':'ogg','audio/opus':'opus','audio/flac':'flac','audio/x-flac':'flac','audio/webm':'weba'})[b.type]||'bin';
+const MIME={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',svg:'image/svg+xml',gif:'image/gif',mp4:'video/mp4',webm:'video/webm',glb:'model/gltf-binary',gltf:'model/gltf+json',
+  mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',ogg:'audio/ogg',opus:'audio/opus',flac:'audio/flac',weba:'audio/webm'};
 
 /* Documents: a list of artboards, each holding one scene snapshot (see ui/boards.js).
    {v:2, active, boards:[{id,name,x,y,snap}]}. Snapshots of one document share one image map. */
@@ -113,7 +116,7 @@ const docImages=d=>{const m={};d.boards.forEach(b=>Object.assign(m,b.snap.images
 const SNAP_KEYS=['v','state','devices','lights','selected','selLight','frame'];
 const plainSnap=s=>{const o={};SNAP_KEYS.forEach(k=>{o[k]=s[k];});return o;};
 // thumbnails (small data URLs) travel along, so a loaded document shows every board without re-rendering it
-const plainDoc=d=>({v:2,layout:d.layout,active:d.active,boards:d.boards.map(b=>({id:b.id,name:b.name,x:b.x,y:b.y,snap:plainSnap(b.snap),thumb:b.thumb||null})),assets:d.assets||[],fonts:d.fonts||[],langs:d.langs||[],lang:d.lang||null,langFonts:d.langFonts||{},sequence:d.sequence||null});
+const plainDoc=d=>({v:2,layout:d.layout,active:d.active,boards:d.boards.map(b=>({id:b.id,name:b.name,x:b.x,y:b.y,snap:plainSnap(b.snap),thumb:b.thumb||null})),assets:d.assets||[],fonts:d.fonts||[],langs:d.langs||[],lang:d.lang||null,langFonts:d.langFonts||{},audio:d.audio||null,sequence:d.sequence||null});
 /* The asset library (left panel) belongs to the document: assets [{img: key, name}] + assetImages {key: image}. */
 function packAssets(list){const assetImages={},assets=list.map(a=>{const k=imgKey(a.img);assetImages[k]=a.img;return {img:k,name:a.name};});return {assets,assetImages};}
 // a single-scene snapshot (v1 files, old autosaves) becomes a one-board document
@@ -126,7 +129,7 @@ function attachImages(d,images){d.boards.forEach(b=>{b.snap.images=images;});d.a
 /* Project file. Without video or model: one JSON with the images inlined as data URLs (.mockup.json, as before). With a
    screen video or an imported 3D model: a ZIP (.mockup.zip) holding project.json (no inlined media) and media/<key>.<ext> for every image and video
    (a video as a data URL would triple the memory and freeze the save). Returns {blob, zip}. */
-const zipKeys=keys=>keys.some(k=>isVideoKey(k)||isModelKey(k));
+const zipKeys=keys=>keys.some(k=>isVideoKey(k)||isModelKey(k)||isAudioKey(k));
 const needsZip=d=>zipKeys(Object.keys(docImages(d)));
 async function toProjectFile(d){const {plain,media}=await docParts(d);return fileFromParts(plain,Object.fromEntries(media));}
 // the same file from a document in parts (the cloud's, io/cloud-projects.js: "Verini indir" packs every project

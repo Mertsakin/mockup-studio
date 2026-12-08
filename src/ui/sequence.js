@@ -387,5 +387,5 @@ const toggleLoop=()=>{seq().loop=!seq().loop;dirty();draw();};
 function setFit(fn,loopAlways){fit=fn||fitActive;S.loopAlways=!!loopAlways;}
 function clipNow(){relayout();const f=seqAt(L,S.t);return f?{i:f.clip,n:L.length,board:L[f.clip].board}:null;}
 function jump(d){relayout();if(!L.length)return;const f=seqAt(L,S.t),i=f?(f.clip+d+L.length)%L.length:0,was=S.playing;stop();seekTo(L[i].start+L[i].tin+1e-3,false);fit();if(was)play();}  // past the transition into it: the clip itself
-const SEQ={active,setView,draw,play,stop,seek,key,toggleLoop,setFit,clipNow,jump,playing:()=>S.playing,loop:()=>seq().loop!==false,count:()=>seq().clips.length,time:()=>S.t,parseSeek:t=>{if(Number.isFinite(t))seek(t);}};
+const SEQ={active,setView,draw,play,stop,seek,key,toggleLoop,setFit,clipNow,jump,playing:()=>S.playing,total:()=>{relayout();return total();},loop:()=>seq().loop!==false,count:()=>seq().clips.length,time:()=>S.t,parseSeek:t=>{if(Number.isFinite(t))seek(t);}};
 export {SEQ};

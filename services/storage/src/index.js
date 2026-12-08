@@ -1,5 +1,5 @@
 /* The storage Worker: the studio's files in R2, each user under their own prefix (docs/uyelik.md §4).
-     u/<user>/m/<sha256>                    media (images, screen videos, GLB): content addressed, never changes
+     u/<user>/m/<sha256>                    media (images, screen videos, GLB, music): content addressed, never changes
      u/<user>/p/<project>/doc-<version>.json   a project's document (the last KEEP_DOCS versions are kept)
      u/<user>/p/<project>/thumb.webp         its thumbnail
    Every request carries the user's Supabase access token (Authorization: Bearer …); the Worker checks it with
@@ -21,9 +21,12 @@
    Environment: BUCKET (R2), SUPABASE_URL, SUPABASE_ANON_KEY, ALLOWED_ORIGINS (comma-separated; empty: any, local only).
    No service role key: account deletion runs as the user (supabase/migrations/ delete_account). */
 
-const LIMITS={image:30*2**20,video:200*2**20,model:50*2**20};
+const LIMITS={image:30*2**20,video:200*2**20,model:50*2**20,audio:50*2**20};
 const TYPES={'image/png':'image','image/jpeg':'image','image/webp':'image','image/svg+xml':'image','image/gif':'image',
-  'video/mp4':'video','video/webm':'video','model/gltf-binary':'model','model/gltf+json':'model'};
+  'video/mp4':'video','video/webm':'video','model/gltf-binary':'model','model/gltf+json':'model',
+  // the music of a video (src/io/audio.js)
+  'audio/mpeg':'audio','audio/mp3':'audio','audio/mp4':'audio','audio/x-m4a':'audio','audio/aac':'audio','audio/wav':'audio','audio/x-wav':'audio','audio/wave':'audio',
+  'audio/ogg':'audio','audio/opus':'audio','audio/flac':'audio','audio/x-flac':'audio','audio/webm':'audio'};
 const SINGLE_MAX=90*2**20,DOC_MAX=20*2**20,THUMB_MAX=2*2**20,KEEP_DOCS=10,PART_MIN=5*2**20;
 const HASH=/^[0-9a-f]{64}$/,UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 

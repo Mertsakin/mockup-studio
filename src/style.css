@@ -89,6 +89,17 @@ kbd{font:inherit;color:var(--muted)}
 /* everything in the export menu fits its width: selects shrink below their longest option, long button labels wrap */
 .pop-export .row>select,.pop-export .row>label+select{flex:1 1 0;min-width:0;width:0}
 .pop-export .btn.full{white-space:normal;height:auto;min-height:var(--h);padding:5px 12px;line-height:1.25}
+.audio-pop{position:fixed;z-index:60;width:280px;padding:10px 12px;display:grid;gap:6px}
+.audio-pop .ap-head{display:flex;align-items:center;gap:6px}
+.audio-pop .ap-file{display:flex;gap:8px;align-items:baseline;font-size:12px;min-width:0}
+.audio-pop .ap-file .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.audio-pop .ap-file .d{color:var(--muted)}
+.audio-pop .row{gap:8px}.audio-pop .row .lbl{flex:0 0 96px}
+.audio-pop input[type="text"]{flex:1;min-width:0;height:26px;padding:0 8px;border-radius:5px;border:1px solid transparent;background:var(--field);font:inherit}
+.audio-pop input[type="text"]:focus{outline:0;border-color:var(--accent)}
+.audio-pop .ap-acts{justify-content:space-between}
+.tl-audio.on{color:var(--accent-ink);background:var(--accent-soft)}
+.v-audio-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px}
 .pop-export .emb>*,.pop-export .i18n-box>*{min-width:0}
 .mi{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:5px;width:100%;text-align:left;white-space:nowrap}
 .mi:hover,.mi:focus-visible{background:var(--accent);color:var(--on-accent);outline:none}

@@ -223,6 +223,7 @@
         <button class="ib" type="button" id="tlLoop" aria-label="Döngü" aria-pressed="true"><span data-icon="repeat"></span><span class="tip">Döngü</span></button>
         <span class="tl-time" id="tlTime"><input id="tlT" aria-label="Zaman (sn, ya da kare: 36k)" spellcheck="false" value="0,00"><span id="tlDur">/ 0,00 sn</span></span>
         <span class="tl-tabs" id="tlTabs" role="group" aria-label="Görünüm"><button type="button" data-view="board" aria-pressed="true">Artboard</button><button type="button" data-view="seq" aria-pressed="false" title="Sıra: artboard'ları geçişlerle tek videoda art arda oynat" data-t="Sıra@seq">Sıra<i id="tlSeqN" hidden></i></button></span>
+        <button class="ib tl-audio" type="button" id="tlAudio" aria-label="Müzik ekle" aria-haspopup="dialog" aria-expanded="false"><span data-icon="music-note-2"></span><span class="tip">Müzik ekle</span></button>
         <span class="grow"></span>
         <button class="btn sm" type="button" id="seqAddAll" hidden>Tüm artboard'ları ekle</button>
         <button class="btn sm primary" type="button" id="seqExport" hidden title="Sırayı tek bir video olarak dışa aktar">Sırayı dışa aktar</button>
@@ -643,6 +644,7 @@
       <div class="row"><span class="lbl">Kare hızı</span><div class="seg" id="vFps" role="group" aria-label="Kare hızı"><button type="button" data-v="30">30 fps</button><button type="button" data-v="60">60 fps</button></div></div>
       <div class="row"><span class="lbl">Kalite</span><div class="seg" id="vQuality" role="group" aria-label="Kalite"><button type="button" data-v="fast">Hızlı</button><button type="button" data-v="photo">Fotoğraf</button></div></div>
       <p class="hint-sm" id="vQualityNote" hidden></p>
+      <div class="row" id="vAudioRow" hidden><span class="lbl">Müzik</span><span class="v-audio-name" id="vAudioName"></span><label class="switch"><input type="checkbox" id="vAudio" aria-label="Müziği videoya ekle"><span></span></label></div>
       <div class="row" id="vBlurRow"><span class="lbl" title="Hareket eden cihazda gerçek kamera gibi bulanıklık">Hareket bulanıklığı</span><label class="switch"><input type="checkbox" id="vBlur" aria-label="Hareket bulanıklığı"><span></span></label></div>
       <div class="row"><span class="lbl">Süre</span><span id="vDur"></span></div>
       <div class="est"><div><b id="vFrames"></b><span>kare</span></div><div><b id="vSize"></b><span>boyut (px)</span></div><div><b id="vMb"></b><span>dosya</span></div></div>

@@ -21,6 +21,7 @@ import {fmt,t as tx} from '../lang.js';
 import {$,$$,mkCanvas} from '../util.js';
 import {exportSize,offer} from './export.js';
 import {FORMATS,encoderFor,estimate,webmAlpha} from './encoders.js';
+import {mixAudio} from './audio.js';
 
 import {dofOn,holdFocus} from '../render/lens.js';
 import {scheduleEnv} from '../render/environment.js';
@@ -41,7 +42,7 @@ import {scheduleEnv} from '../render/environment.js';
    scene (a laptop ≈ 0,3 s). The output takes the first clip's shape; another clip is rendered at that aspect (the
    camera reframes its scene; 2D items keep their fractions). */
 const SAMPLES=16,DOF_SAMPLES=64,SHUTTER=.5;
-const X={res:1920,fps:30,blur:true,format:'mp4',quality:'fast',source:'board'};
+const X={res:1920,fps:30,blur:true,format:'mp4',quality:'fast',source:'board',audio:true};
 /* Photo quality: every frame goes through the path tracer like the still photo export (render/pathtrace.js
    renderPathTraced: studio set-up, BVH, floor calibration, OIDN), with few samples. The fixed seed hands every frame
    the same samples, so what is left of the noise stays put instead of crawling. No motion blur here. Slow: the
@@ -69,7 +70,10 @@ const transparent=()=>shapeState().bg==='transparent';
 let cancel=false;
 async function renderVideo(onProgress){
   await fontsReady(state.items);
-  const [W,H]=size(),n=frames(),enc=await encoderFor(X.format,W,H,fps(),{alpha:transparent()});  // throws 'codec' when the size cannot be encoded
+  // the music (doc.audio, ui/audio.js) mixed for the video's length, when there is one and it is wanted
+  let music=null;if(doc.audio&&X.audio&&X.format!=='gif'){try{music=await mixAudio(doc.audio,duration());}catch(e){console.warn('Müzik çözülemedi:',e);toast(tx('Müzik dosyası çözülemedi; video sessiz.'));}}
+  const [W,H]=size(),n=frames(),enc=await encoderFor(X.format,W,H,fps(),{alpha:transparent(),music});  // throws 'codec' when the size cannot be encoded
+  if(music&&!enc.audio)toast(tx('Bu tarayıcı bu biçimde ses kodlayamıyor; video sessiz.'));
   const pr=renderer.getPixelRatio(),out=mkCanvas(W,H),g=out.getContext('2d');
   // the background painter whitens empty space for the still export's opaque formats (state.format): the video's own
   // format decides here (a transparent GIF / WebM must stay transparent whatever the still format is)
@@ -179,6 +183,7 @@ function syncSetup(){
   $$('#vFps button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===X.fps)));
   $('#vRes').closest('.row').hidden=st.ratio==='custom';
   $('#vBlur').checked=X.blur;
+  const au=doc.audio;$('#vAudioRow').hidden=!au||X.format==='gif';if(au){$('#vAudioName').textContent=au.name||au.asset.name||tx('Müzik');$('#vAudio').checked=X.audio;}
   $('#vDur').textContent=fmtDur(duration());
   $('#vFrames').textContent=String(frames());$('#vSize').textContent=w+' × '+h;
   $('#vMb').textContent='~'+Math.max(1,Math.round(estimate(X.format,w,h,fps(),duration())/1e6))+' MB';
@@ -240,6 +245,7 @@ $$('#vSrc button').forEach(b=>b.addEventListener('click',()=>{X.source=b.dataset
 $$('#vRes button').forEach(b=>b.addEventListener('click',()=>{X.res=+b.dataset.v;syncSetup();}));
 $$('#vFps button').forEach(b=>b.addEventListener('click',()=>{X.fps=+b.dataset.v;syncSetup();}));
 $('#vBlur').addEventListener('change',e=>{X.blur=e.target.checked;});
+$('#vAudio').addEventListener('change',e=>{X.audio=e.target.checked;});
 $('#vGo').addEventListener('click',go);
 $('#vCancel').addEventListener('click',close);$('#videoX').addEventListener('click',close);
 $('#vStop').addEventListener('click',()=>{if(running)cancel=true;else close();});

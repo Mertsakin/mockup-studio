@@ -1,4 +1,5 @@
 import {ArrayBufferTarget,Muxer} from 'mp4-muxer';
+import {CH,RATE,encodeAudio} from './audio.js';
 
 /* H.264 MP4 encoding with WebCodecs + mp4-muxer, shared by the animation export (export/video.js) and the screen
    recording (ui/record.js). pickConfig finds the first supported AVC level for the size; mp4Encoder takes canvases
@@ -15,12 +16,15 @@ async function pickConfig(w,h,fps,bpp){
   return null;
 }
 
-// enc = await mp4Encoder(W, H, fps[, bpp]); await enc.add(canvas, i) per frame (i = frame index); blob = await enc.finish(); enc.close() on abort
-async function mp4Encoder(W,H,fps,bpp){
+// enc = await mp4Encoder(W, H, fps[, bpp][, audio]); await enc.add(canvas, i) per frame (i = frame index); blob = await enc.finish(); enc.close() on abort
+// audio: {buffer (AudioBuffer at RATE), sel ({config, codec} from export/audio.js audioConfig)}: encoded first, into its own track
+async function mp4Encoder(W,H,fps,bpp,audio){
   const config=await pickConfig(W,H,fps,bpp);
   if(!config)throw new Error('codec');
   const target=new ArrayBufferTarget();
-  const muxer=new Muxer({target,video:{codec:'avc',width:W,height:H,frameRate:fps},fastStart:'in-memory',firstTimestampBehavior:'offset'});
+  const muxer=new Muxer({target,video:{codec:'avc',width:W,height:H,frameRate:fps},
+    audio:audio?{codec:audio.sel.codec,numberOfChannels:CH,sampleRate:RATE}:undefined,fastStart:'in-memory',firstTimestampBehavior:'offset'});
+  if(audio)await encodeAudio(audio.buffer,audio.sel.config,(c,m)=>muxer.addAudioChunk(c,m));
   let failed=null;
   const enc=new VideoEncoder({output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta),error:e=>{failed=e;}});
   enc.configure(config);

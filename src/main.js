@@ -52,6 +52,7 @@ import './ui/projects.js';
 import './ui/home.js';
 import './ui/timeline.js';
 import './ui/present.js';
+import './ui/audio.js';
 import './export/video.js';
 import './export/embed.js';
 

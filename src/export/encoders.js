@@ -1,5 +1,6 @@
 import {applyPalette,GIFEncoder,quantize} from 'gifenc';
 import {ArrayBufferTarget,Muxer} from 'webm-muxer';
+import {CH,RATE,audioConfig,encodeAudio} from './audio.js';
 import {bitrate,mp4Encoder} from './mp4.js';
 
 /* Video files from frames: one interface for the animation export (export/video.js) — enc = await encoderFor(format,
@@ -17,7 +18,7 @@ const FORMATS={
   gif:{n:'GIF',ext:'gif',mime:'image/gif',d:'kısa döngüler; en çok 720 px, 15 fps'},
 };
 
-async function webmEncoder(W,H,fps,wantAlpha){
+async function webmEncoder(W,H,fps,wantAlpha,audio){
   if(typeof VideoEncoder==='undefined')throw new Error('codec');
   let config=null,codec=null,alpha=false;
   const tries=[];
@@ -29,7 +30,9 @@ async function webmEncoder(W,H,fps,wantAlpha){
   }
   if(!config)throw new Error('codec');
   const target=new ArrayBufferTarget();
-  const muxer=new Muxer({target,video:{codec,width:W,height:H,frameRate:fps,alpha},firstTimestampBehavior:'offset'});
+  const muxer=new Muxer({target,video:{codec,width:W,height:H,frameRate:fps,alpha},
+    audio:audio?{codec:audio.sel.codec,numberOfChannels:CH,sampleRate:RATE}:undefined,firstTimestampBehavior:'offset'});
+  if(audio)await encodeAudio(audio.buffer,audio.sel.config,(c,m)=>muxer.addAudioChunk(c,m));
   let failed=null;
   const enc=new VideoEncoder({output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta),error:e=>{failed=e;}});
   enc.configure(config);
@@ -69,10 +72,14 @@ let alphaP=null;
 const webmAlpha=()=>alphaP||(alphaP=(async()=>{if(typeof VideoEncoder==='undefined')return false;
   for(const c of ['vp09.00.40.08','vp8'])try{if((await VideoEncoder.isConfigSupported({codec:c,width:640,height:640,bitrate:2e6,framerate:30,alpha:'keep'})).supported)return true;}catch(e){/* next */}
   return false;})());
-async function encoderFor(format,W,H,fps,{alpha=false}={}){
-  if(format==='webm')return webmEncoder(W,H,fps,alpha);
-  if(format==='gif')return gifEncoder(W,H,fps,alpha);
-  const e=await mp4Encoder(W,H,fps);e.alpha=false;return e;
+/* music: an AudioBuffer (export/audio.js mixAudio) or null. MP4 and WebM get it as a track when the browser has an
+   encoder for it (enc.audio tells); a GIF has none. */
+async function encoderFor(format,W,H,fps,{alpha=false,music=null}={}){
+  if(format==='gif'){const e=gifEncoder(W,H,fps,alpha);e.audio=false;return e;}
+  const sel=music?await audioConfig(format==='webm'?'webm':'mp4'):null,audio=sel?{buffer:music,sel}:null;
+  const e=format==='webm'?await webmEncoder(W,H,fps,alpha,audio):await mp4Encoder(W,H,fps,undefined,audio);
+  if(format!=='webm')e.alpha=false;
+  e.audio=!!audio;return e;
 }
 // a rough file size (bytes) for the dialog's estimate
 const estimate=(format,W,H,fps,dur)=>format==='gif'?W*H*fps*dur*.12:bitrate(W,H,fps)*dur/8;
