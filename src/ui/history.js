@@ -1,6 +1,6 @@
 import {offer} from '../export/export.js';
-import {autosave,fromProjectFile,loadAutosave,needsZip,toProjectFile} from '../io/project.js';
-import {applyDoc,changedBoard,clearAll,doc,docSignature as signature,docSnapshot as snapshot,fillThumbs} from './boards.js';
+import {autosave,fromProjectFile,loadAutosave,loadRecent,needsZip,saveRecent,toProjectFile} from '../io/project.js';
+import {applyDoc,changedBoard,clearAll,doc,docSignature as signature,docSnapshot as snapshot,fillThumbs,storeActive} from './boards.js';
 import {fitAll} from './workspace.js';
 const activeId=()=>doc.active;
 import {canvas} from '../render/renderer.js';
@@ -127,9 +127,24 @@ function askName(def){
 }
 $('#saveProject').addEventListener('click',()=>save(false));
 $('#saveProjectAs').addEventListener('click',()=>save(true));
+/* The document about to be closed or replaced goes to the recent work (io/project.js saveRecent; the welcome card's
+   "Son çalışmalar"): its name, the active board's thumbnail and its signature (the same document again moves up). */
+function keepRecent(){
+  commitNow();if(!current||!current.boards||!current.boards.length)return Promise.resolve();
+  storeActive();  // the live board's thumbnail as it is now
+  const b=doc.boards.find(x=>x.id===doc.active)||doc.boards[0],untitled=!fileName&&$('#projName').textContent===tx('Adsız proje');
+  // an untitled document goes by its first board's name
+  return saveRecent(snapshot(),{name:untitled?(doc.boards[0]&&doc.boards[0].name)||'':fileName?fileName.replace(EXT,'').replace(/\.(json|zip)$/i,''):$('#projName').textContent,thumb:b&&b.thumb||null,sig:sigHash(currentSig)});
+}
+// a recent document back in place of the current one (one undo step); its name in the top bar, unsaved
+async function openRecent(id,name){
+  const s=await loadRecent(id);if(!s||!s.boards.length){toast(tx('Bu çalışma artık açılamıyor.'));return false;}
+  keepRecent();if(current){past.push(current);future=[];}apply(s);fitAll();fillThumbs();
+  fileHandle=null;setFileName(name||'');return true;
+}
 // file: a File / Blob (.mockup.json or .mockup.zip) or the JSON text
 async function openText(file,handle,name){
-  const s=await fromProjectFile(file);if(current){past.push(current);future=[];}apply(s);fitAll();fillThumbs();
+  const s=await fromProjectFile(file);keepRecent();if(current){past.push(current);future=[];}apply(s);fitAll();fillThumbs();
   fileHandle=handle||null;setFileName(name);setSaved();toast(tx('{p} açıldı',{p:name||tx('Proje')}));
 }
 const openEl=$('#openProject');
@@ -167,7 +182,7 @@ async function closeProject(){
     if(a==='cancel')return;
     if(a==='save'&&!(await save(false)))return;
   }
-  resetDocument();
+  keepRecent();resetDocument();
   toast(tx('Proje kapatıldı'));
   closeHooks.forEach(f=>f());
 }
@@ -205,11 +220,11 @@ const historyInfo=()=>{const f=x=>x.boards.map(b=>b.snap.devices.map(d=>d.py.toF
    put a document in place of the current one (one undo step, like opening a file); mark the current state as saved
    under a name (the top bar shows it; no file handle: a cloud project is not a file); unsaved changes since then? */
 function takeDoc(){commitNow();return snapshot();}
-function putDoc(s,name){if(current){past.push(current);future=[];}apply(s);fitAll();fillThumbs();fileHandle=null;setFileName(name);setSaved();}
+function putDoc(s,name){keepRecent();if(current){past.push(current);future=[];}apply(s);fitAll();fillThumbs();fileHandle=null;setFileName(name);setSaved();}
 // sig: the state that was saved (an upload takes a while: edits made meanwhile stay unsaved)
 function markSaved(name,sig){fileHandle=null;setFileName(name);setSaved(sig);}
 const isDirty=()=>{commitNow();return !!current&&!!(doc.boards.length||doc.assets.length)&&currentSig!==savedSig;};
 // the same without recording a pending change first (the sync asks it after every change)
 const unsaved=()=>!!current&&!!(doc.boards.length||doc.assets.length)&&currentSig!==savedSig;
 
-export {changeHooks,unsaved,closeHooks,historyInfo,historyReady,holdHistory,isDirty,markSaved,putDoc,redo,resetDocument,startHistory,takeDoc,undo};
+export {keepRecent,openRecent,changeHooks,unsaved,closeHooks,historyInfo,historyReady,holdHistory,isDirty,markSaved,putDoc,redo,resetDocument,startHistory,takeDoc,undo};

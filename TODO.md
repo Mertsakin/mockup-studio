@@ -30,7 +30,7 @@ Faz 1 tek kullanıcılı ürünü bitirir. **Ertelenenler:** 4 (yapay zekâ ile 
 - [x] Video: fotoğraf kalitesinde tek yol izleme oturumu (BVH refit, kalibrasyon önbelleği; dizüstü kare başına 8,0 → ~5,6 sn) ve hareket bulanıklığı (üç an) (8 Aralık; `node tools/video/test-photo-video.mjs`).
 - [ ] Bilinen sorun (8 Aralık, değişiklikten önce de var): fotoğraf kalitesinde bazı alçak açılarda (telefon, açık düz fon, Dönüş −30°) zemin diskinin uzak kenarı fonda ince açık bir çizgi bırakıyor.
 - [x] Bulut (8 Aralık): otomatik eşitleme (5 sn), çevrimdışı kuyruk ve yeniden deneme, üst çubukta durum; gecelik temizlik Worker'ı (`services/cleanup/`); çakışma penceresinde "Benimkini kaydet"in hiçbir şey yapmaması düzeltildi. Testler `test-sync.mjs`, `test-cleanup.mjs`.
-- [ ] Karşılama: son çalışmalar listesi, önerilerde şablon setinden sahneler.
+- [x] Karşılama: son çalışmalar (8 Aralık; kapatılan belgeler karşılama kartında, en çok 6, medyasıyla; `node tools/welcome/test-recents.mjs`). Önerilerde şablon setinden sahneler zaten vardı (18 Ekim).
 - [ ] GLB: eğri ekranlar için dosyanın kendi UV'leri, modele gölge/temas ayarı.
 - [ ] Raster'da alan ışıkları (`RectAreaLight`): softbox/strip/pencere, parlak yüzeylerde doğru şekilli vurgu (v2'den Faz 1'e alındı).
 
@@ -79,7 +79,7 @@ Bizi ayıran: tarayıcıda yol izleme + gerçek ışık kurulumu + URL'den otoma
 
 - [ ] Üretimde yakalama servisi (1 ve 2 buna bağlı).
 - [x] Düşük donanımda akıcı canlı görüntü (18 Ekim): hareket sırasında uyarlamalı çözünürlük (`accumulation.js`), SwiftShader'da yörünge 2 kat hızlı. [ ] Uzun fotoğraf render'ı için bulutta render seçeneği (v2).
-- [x] İlk 60 saniye: boş tuval yerine "URL ver → hazır görsel" karşılama akışı (17 Ekim, `ui/welcome.js`, tasarım `wireframes/onboarding.html`): adres ya da ekran görüntüsü/video → 4 önerilen sahne (gerçek artboard, küçük resimli) → seçilenler artboard olur, tek geri al adımı; amaç çipleri (açılış görseli, sosyal 1:1 + 9:16, tanıtım videosu, mağaza seti formu); bir kez "Dışa aktar" ipucu. [ ] Sonra: son çalışmalar listesi (otomatik kayıt şu an tek belge), önerilerde şablon setinden sahneler, yayınlanmış sürümde adres yolu (yakalama servisi).
+- [x] İlk 60 saniye: boş tuval yerine "URL ver → hazır görsel" karşılama akışı (17 Ekim, `ui/welcome.js`, tasarım `wireframes/onboarding.html`): adres ya da ekran görüntüsü/video → 4 önerilen sahne (gerçek artboard, küçük resimli) → seçilenler artboard olur, tek geri al adımı; amaç çipleri (açılış görseli, sosyal 1:1 + 9:16, tanıtım videosu, mağaza seti formu); bir kez "Dışa aktar" ipucu. [x] Son çalışmalar (8 Aralık), önerilerde şablonlar. [ ] Yayında: adres yolu (yakalama servisi).
 - [x] Jenerik cihaz algısı: "Neden iPhone gibi değil?" sorusuna GLB içe aktarma ve "Kendi çerçeven" ile net cevap (GLB içe aktarma 17 Ekim'de eklendi; ekran malzemesini işaretleme sonra).
 
 ## Son eklenenler (9–17 Ekim 2026)

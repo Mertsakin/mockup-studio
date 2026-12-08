@@ -196,10 +196,57 @@ async function saveNow(d){
   try{
     // blobs first (async work cannot run inside an IndexedDB transaction), then one transaction for everything
     const all=docImages(d),add=[];for(const k in all)if(!stored.has(k))add.push([k,await imageBlob(all[k])]);
-    const drop=[...stored].filter(k=>!(k in all)),data=Object.assign(plainDoc(d),{images:Object.keys(all)});
+    // media a recent document still uses stays (recents below)
+    const keep=await recentKeys(),drop=[...stored].filter(k=>!(k in all)&&!keep.has(k)),data=Object.assign(plainDoc(d),{images:Object.keys(all)});
     await idb('readwrite',st=>{add.forEach(([k,b])=>st.put(b,'img:'+k));drop.forEach(k=>st.delete('img:'+k));return st.put(data,'scene');});
     add.forEach(([k])=>stored.add(k));drop.forEach(k=>stored.delete(k));
   }catch(e){console.warn('Otomatik kayıt başarısız:',e);}
+}
+/* Recent work ("Son çalışmalar" on the welcome card, ui/welcome.js): a document that is closed or replaced (closing the
+   project, opening another file) is kept in the same database under recent:<id>, its media under the shared img:<key>
+   entries (the autosave keeps what a recent document uses). An index ('recents': [{id, name, time, thumb, sig, keys}])
+   lists them newest first, at most RECENT_MAX; the same document closed again moves to the front. Signing out or
+   another user signing in empties them (ui/projects.js), like the autosave. */
+const RECENT_MAX=6;
+async function recentIndex(){try{return (await idb('readonly',st=>st.get('recents')))||[];}catch(e){return [];}}
+async function recentKeys(){const s=new Set();(await recentIndex()).forEach(r=>(r.keys||[]).forEach(k=>s.add(k)));return s;}
+function saveRecent(d,meta){
+  chain=chain.then(async()=>{
+    try{
+      if(!d||!d.boards||!d.boards.length)return;
+      const all=docImages(d),add=[];for(const k in all)if(!stored.has(k))add.push([k,await imageBlob(all[k])]);
+      const list=await recentIndex(),same=list.find(r=>r.sig&&r.sig===meta.sig),id=same?same.id:'r'+Date.now().toString(36);
+      const entry={id,name:meta.name||'',time:Date.now(),thumb:meta.thumb||null,sig:meta.sig||'',keys:Object.keys(all)};
+      const next=[entry,...list.filter(r=>r.id!==id)],cut=next.slice(RECENT_MAX),kept=next.slice(0,RECENT_MAX);
+      const data=Object.assign(plainDoc(d),{images:Object.keys(all)});
+      await idb('readwrite',st=>{add.forEach(([k,b])=>st.put(b,'img:'+k));cut.forEach(r=>st.delete('recent:'+r.id));st.put(data,'recent:'+id);return st.put(kept,'recents');});
+      add.forEach(([k])=>stored.add(k));
+    }catch(e){console.warn('Son çalışma saklanamadı:',e);}
+  });
+  return chain;
+}
+// after any save in flight (a document closed a moment ago is listed)
+const listRecents=()=>chain.then(()=>recentIndex());
+async function loadRecent(id){
+  const data=await idb('readonly',st=>st.get('recent:'+id));if(!data)return null;
+  const images={};
+  for(const k of data.images||[]){const b=await idb('readonly',st=>st.get('img:'+k));if(!b)continue;
+    try{images[k]=adopt(await loadMedia(URL.createObjectURL(b),k),k);}catch(e){console.warn('Medya açılamadı:',k,e);}}
+  delete data.images;return attachImages(asDoc(data),images);
+}
+function removeRecent(id){
+  chain=chain.then(async()=>{try{const list=(await recentIndex()).filter(r=>r.id!==id);await idb('readwrite',st=>{st.delete('recent:'+id);return st.put(list,'recents');});}catch(e){/* best effort */}});
+  return chain;
+}
+// all of them (signing out), with the media only they used
+function clearRecents(){
+  chain=chain.then(async()=>{try{
+    const list=await recentIndex(),scene=await idb('readonly',st=>st.get('scene')),live=new Set((scene&&scene.images)||[]);
+    const gone=new Set();list.forEach(r=>(r.keys||[]).forEach(k=>{if(!live.has(k))gone.add(k);}));
+    await idb('readwrite',st=>{list.forEach(r=>st.delete('recent:'+r.id));gone.forEach(k=>st.delete('img:'+k));return st.delete('recents');});
+    gone.forEach(k=>stored.delete(k));
+  }catch(e){/* best effort */}});
+  return chain;
 }
 async function loadAutosave(){
   try{
@@ -212,4 +259,4 @@ async function loadAutosave(){
   }catch(e){return null;}
 }
 
-export {imgKey,asDoc,autosave,docFromParts,docParts,fileFromParts,needsZip,packAssets,fromProjectFile,loadAutosave,restore,signature,snapshot,toProjectFile};
+export {clearRecents,listRecents,loadRecent,removeRecent,saveRecent,imgKey,asDoc,autosave,docFromParts,docParts,fileFromParts,needsZip,packAssets,fromProjectFile,loadAutosave,restore,signature,snapshot,toProjectFile};

@@ -7,7 +7,8 @@ import {captureAvailable,captureShots,normalizeUrl,putShot,shotImage,siteName,vi
 import {applyComp} from './devices-panel.js';
 import {MOBILE,deviceTypes,dressScreens,openTemplate,templates} from './template-gallery.js';
 import {applyPreset,setMode} from './animate.js';
-import {holdHistory} from './history.js';
+import {holdHistory,openRecent} from './history.js';
+import {listRecents,removeRecent} from '../io/project.js';
 import {routeShots} from './image-input.js';
 import {layout} from './layout.js';
 import {openStoreDialog} from './store.js';
@@ -51,8 +52,26 @@ function sync(){
   if(on)$('#coach').hidden=true;  // the export hint belongs to the editor
   if(on&&!picking){if(ui.mode==='animate')setMode('design');showStart();}  // an empty document is never in Canlandır
 }
+/* Recent work (io/project.js recents): up to four cards under the goals, newest first: the thumbnail, the name, how
+   long ago. A click opens it (one undo step); the cross forgets it. */
+const ago=t=>{const s=(Date.now()-t)/1000;if(s<60)return tx('az önce');if(s<3600)return tx('{n} dk önce',{n:Math.round(s/60)});if(s<86400)return tx('{n} sa önce',{n:Math.round(s/3600)});return tx('{n} gün önce',{n:Math.round(s/86400)});};
+async function drawRecents(){
+  const box=$('#wlRecent'),list=$('#wlRlist');if(!box)return;
+  const rs=(await listRecents()).slice(0,4);box.hidden=!rs.length;list.innerHTML='';
+  rs.forEach(r=>{
+    const el=document.createElement('div');el.className='wl-rc';el.setAttribute('role','listitem');
+    el.innerHTML='<button type="button" class="wl-rbtn"><span class="wl-rth"></span><span class="wl-rnm"></span><span class="wl-rt"></span></button><button type="button" class="ib sm wl-rx"><span>✕</span></button>';
+    const name=r.name||tx('Adsız proje');el.querySelector('.wl-rnm').textContent=name;el.querySelector('.wl-rt').textContent=ago(r.time);
+    if(r.thumb){const img=document.createElement('img');img.alt='';img.src=r.thumb;el.querySelector('.wl-rth').appendChild(img);}
+    el.querySelector('.wl-rbtn').setAttribute('aria-label',tx('Aç: {n}',{n:name}));
+    const x=el.querySelector('.wl-rx');x.setAttribute('aria-label',tx('Listeden kaldır: {n}',{n:name}));x.title=tx('Listeden kaldır');
+    el.querySelector('.wl-rbtn').addEventListener('click',async()=>{if(modal){const m=modal;endModal();if(m.done)m.done();}await openRecent(r.id,r.name);});
+    x.addEventListener('click',async e=>{e.stopPropagation();await removeRecent(r.id);drawRecents();});
+    list.appendChild(el);
+  });
+}
 function showStart(){
-  start.hidden=false;pick.hidden=true;
+  start.hidden=false;pick.hidden=true;drawRecents();
   requestAnimationFrame(()=>{if(root.classList.contains('booting'))return;(!$('#wlUrlRow').hidden?$('#wlUrl'):$('#wlDrop')).focus();});
 }
 onBoards(sync);onSyncUI(sync);

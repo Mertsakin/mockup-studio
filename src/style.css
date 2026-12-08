@@ -928,6 +928,17 @@ html.wl-on .main>.panel,html.wl-on .stage>:not(.welcome){display:none!important}
 .wl-goal[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-ink);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .wl-goal[aria-pressed="true"] .ic{color:var(--accent-ink)}
 @media (max-width:480px){.wl-goal{font-size:11px;line-height:13px;gap:6px;padding:6px 4px}}
+.wl-recent{margin-top:16px}
+.wl-rlist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}
+.wl-rc{position:relative;min-width:0}
+.wl-rbtn{display:grid;gap:3px;width:100%;padding:6px;border-radius:8px;text-align:left;min-width:0}
+.wl-rbtn:hover{background:var(--field)}
+.wl-rth{display:block;aspect-ratio:4/3;border-radius:5px;background:var(--field);overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.wl-rth img{width:100%;height:100%;object-fit:cover;display:block}
+.wl-rnm{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wl-rt{font-size:11px;color:var(--muted)}
+.wl-rx{position:absolute;top:8px;right:8px;opacity:0;background:var(--panel)}
+.wl-rc:hover .wl-rx,.wl-rx:focus-visible{opacity:1}
 .wl-foot{display:flex;align-items:center;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .wl-link{color:var(--accent-ink);font-weight:500}
 .wl-link:hover{text-decoration:underline}

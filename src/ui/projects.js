@@ -7,6 +7,7 @@
 import {auth,cloudEnabled,forgetSession,loadProfile,onAuth,signOut} from '../io/cloud.js';
 import {countProjects,createProject,deleteAccount,destroyProject,duplicateProject,exportAccount,openProject,projectRow,renameProject,restoreProject,saveProject,trashProject} from '../io/cloud-projects.js';
 import {offer} from '../export/export.js';
+import {clearRecents} from '../io/project.js';
 import {doc,docSignature,storeActive} from './boards.js';
 import {busy,isCancel} from './busy.js';
 import {changeHooks,historyReady,isDirty,markSaved,putDoc,resetDocument,takeDoc,unsaved} from './history.js';
@@ -39,7 +40,7 @@ if(cloudEnabled)onAuth(async a=>{
   if(!on){launched=false;if(cur)remember(null);return;}
   await historyReady;
   const o=owner();
-  if(o&&o!==a.user.id){await resetDocument();remember(null);}
+  if(o&&o!==a.user.id){await resetDocument();await clearRecents();remember(null);}
   setOwner(a.user.id);showName();scheduleSync();
   // signing in lands on the home page; a reload with the session carried over continues with what is open; a template
   // link opens the template
@@ -48,7 +49,7 @@ if(cloudEnabled)onAuth(async a=>{
   if(a.fresh)signInHooks.forEach(f=>f());
 });
 // signing out: the document and the autosave are emptied, the work is no longer anyone's here
-async function forgetLocal(){await resetDocument();remember(null);setOwner(null);}
+async function forgetLocal(){await resetDocument();await clearRecents();remember(null);setOwner(null);}
 
 // ---------- small dialogs
 // buttons [value, label, primary, danger]; valid(text): the input must satisfy it (the primary button waits for it)
