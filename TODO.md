@@ -2,7 +2,7 @@
 
 Öncelik sırası, gerçekçilik ve iş akışı hızı birlikte düşünülerek verildi. Her maddeden sonra render düzeneğiyle görsel doğrulama yap.
 
-_Son güncelleme: 8 Aralık 2026._
+_Son güncelleme: 8 Aralık 2026 (Faz 1 kapandı)._
 
 ## Mevcut durum
 
@@ -17,7 +17,7 @@ Stüdyo uçtan uca kullanılabilir durumda: boş belgeyle açılır (ya da son �
 - **Pazarlama:** `landing/` geçici açılış sayfası (gizlilik notu taslağı, og görseli, telefon ölçüm sayfası); görselleri stüdyonun kendisiyle üretiliyor. Asıl web sitesi: içerik ve yerleşim wireframe'leri hazır (24 Ekim, `wireframes/site-map.html`, `site-wireframes.html`; İngilizce, çok sayfalı), tasarım kullanıcıda.
 - Açık dal / bekleyen iş yok; `main` temiz ve GitHub'a gönderilmiş.
 
-## Faz 1 (8 Aralık 2026 kararı)
+## Faz 1 (8 Aralık 2026 kararı) · kapandı, iki açık nokta onayda
 
 Faz 1 tek kullanıcılı ürünü bitirir. **Ertelenenler:** 4 (yapay zekâ ile sahne) ve 6 (gerçekçilikte son mil: dekor nesneleri, dokulu zemin). **Yayına çıkarken yapılacaklar bekler:** yakalama servisinin kurulumu ve ona bağlı işler (yaşayan mockup, yayınlanmış sürümde ekran kaydı ve adres yolu), barındırılan gömme (Aşama 2), mobil GPU ölçümü, İngilizce örnek ekranlar ve şablon metinleri, hukuki inceleme, alan adı, yayın. **Faz 2:** ekip özellikleri (paylaşım linki, yorumlar, ekip kütüphanesi) ve "v2" etiketli render maddeleri (raster alan ışıkları hariç: Faz 1'de).
 
@@ -32,7 +32,7 @@ Faz 1 tek kullanıcılı ürünü bitirir. **Ertelenenler:** 4 (yapay zekâ ile 
 - [x] Bulut (8 Aralık): otomatik eşitleme (5 sn), çevrimdışı kuyruk ve yeniden deneme, üst çubukta durum; gecelik temizlik Worker'ı (`services/cleanup/`); çakışma penceresinde "Benimkini kaydet"in hiçbir şey yapmaması düzeltildi. Testler `test-sync.mjs`, `test-cleanup.mjs`.
 - [x] Karşılama: son çalışmalar (8 Aralık; kapatılan belgeler karşılama kartında, en çok 6, medyasıyla; `node tools/welcome/test-recents.mjs`). Önerilerde şablon setinden sahneler zaten vardı (18 Ekim).
 - [x] GLB (8 Aralık): eğri ekranlar için dosyanın kendi UV'leri (Yansıtma: Düz / Dosyanın UV'si), modelde "Gölge düşürür" anahtarı.
-- [ ] Temas gölgesi bütün cihazlarda görünmüyor (8 Aralık'ta bulundu, başından beri): doku siyah çizildiği için şeffaflık haritası (yeşil kanal) sıfır. Düzeltmesi ve modele temas gölgesi `fix/contact-shadow` dalında, görünümü değiştirdiği için onay bekliyor.
+- [ ] Temas gölgesi bütün cihazlarda görünmüyor (8 Aralık'ta bulundu, başından beri): doku siyah çizildiği için şeffaflık haritası (yeşil kanal) sıfır. Doku düzeltmesi `fix/contact-shadow` dalında (yerel, gönderilmedi), görünümü değiştirdiği için onay bekliyor (önce/sonra `renders/temas-golgesi-once-sonra.png`); onaydan sonra modele temas gölgesi anahtarı da eklenecek.
 - [x] Raster'da alan ışıkları (8 Aralık): softbox, strip box ve pencere için `RectAreaLight` ikizi; parlak camda yuvarlak nokta yerine dikdörtgen softbox yansıması (önce/sonra `renders/alan-isiklari-once-sonra.png`).
 
 ## Sıradaki yol (14 Ekim 2026 kararı)
