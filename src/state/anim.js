@@ -31,6 +31,11 @@ function propsOf(o){
 // angles the editor wraps to ±180°: their keys are unwrapped when recorded, so a turn through 180° takes the short way
 const WRAPS={camera:['ry','rz'],light:['az'],device:[],item:[]};
 // a target's reference in the editor's selection / maps (device, item and light ids are separate counters)
+/* What plays a target's animation in an embed (embed/player.js): o.drive 'time' (a loop on the clock) | 'scroll' (the
+   page's scroll through the embed) | absent: the embed's mode decides (loop: time, scroll: scroll). Lets one embed
+   loop a text effect while the camera follows the page. Studio-side it changes nothing. */
+const DRIVES={time:'Zamanla oynar',scroll:'Kaydırmayla oynar'};
+const driveOf=o=>o&&DRIVES[o.drive]?o.drive:null;
 const refOf=o=>{const k=kindOf(o);return k==='camera'?'cam':(k==='device'?'d':k==='light'?'l':'i')+o.id;};
 const EASE={
   smooth:x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,
@@ -62,4 +67,4 @@ const designT=d=>d.designT||0;
 const keyIn=(tr,t,fps)=>tr?tr.find(k=>Math.abs(k.t-t)<halfFrame(fps)):undefined;
 const snapT=(t,fps)=>Math.round(t*(fps||30))/(fps||30);
 
-export {ANIM_PROPS,CAM_PROPS,EASE,ITEM_PROPS,LIGHT_PROPS,MAX_DUR,WRAPS,designT,isDevice,kindOf,refOf,halfFrame,hasAnim,interp,keyIn,propsOf,snapT,sortKeys,timesOf,tracked,valuesAt};
+export {ANIM_PROPS,CAM_PROPS,DRIVES,driveOf,EASE,ITEM_PROPS,LIGHT_PROPS,MAX_DUR,WRAPS,designT,isDevice,kindOf,refOf,halfFrame,hasAnim,interp,keyIn,propsOf,snapT,sortKeys,timesOf,tracked,valuesAt};

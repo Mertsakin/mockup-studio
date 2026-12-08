@@ -3,7 +3,7 @@ import {FX} from '../render/text-fx.js';
 import {modOf} from '../lights/mods.js';
 import {selLight} from '../lights/runtime.js';
 import {fmtM,mmFromFov} from '../render/lens.js';
-import {designT,halfFrame,hasAnim,isDevice,keyIn,kindOf,propsOf,refOf,timesOf,tracked} from '../state/anim.js';
+import {DRIVES,designT,driveOf,halfFrame,hasAnim,isDevice,keyIn,kindOf,propsOf,refOf,timesOf,tracked} from '../state/anim.js';
 import {sel,selItem,state} from '../state/state.js';
 import {A,CAM_PRESETS,ITEM_PRESETS,LIGHT_ANIM,PRESETS,addPoseKey,anyAnim,applyPreset,byRef,copyKeys,cutKeys,deleteSelected,duplicateKeys,entriesAt,hasFx,hasKeyClip,isSelected,keyProp,keysAt,moveSelected,onAnim,pasteKeys,play,presetsFor,seek,segKeys,selectAllKeys,selectKey,selectKeys,selectSeg,selectedKeys,setDesignFrame,setDuration,setEase,setMode,stop,stretchSelected,targets,toggleKeyAt} from './animate.js';
 import {closeMenu,openMenu} from './context-menu.js';
@@ -141,6 +141,7 @@ function build(){
       const anim=hasAnim(d),fx=kindOf(d)==='item'&&hasFx(d),ic=iconOf(d);n.setAttribute('aria-selected',String(isSel(d)));
       n.innerHTML='<button type="button" class="caret" aria-label="'+tx('Değerleri göster')+'" aria-expanded="'+open.has(ref)+'"'+(anim?'':' disabled')+'>'+icon(open.has(ref)?'alt-arrow-down':'alt-arrow-right',12)+'</button>'+icon(ic,14)+'<span class="nm"></span>'+NAV+'<span class="sub">'+(fx?tx('efekt'):'')+'</span>';
       n.querySelector('.nm').textContent=name;if(anim)n.title=tx('{n} animasyonlu değer',{n:tracked(d).length});
+      if(anim||fx)n.appendChild(driveBtn(d));
       n.querySelector('.caret').addEventListener('click',e=>{e.stopPropagation();open.has(ref)?open.delete(ref):open.add(ref);draw(true);});
     }
     if(prop!==FXROW){
@@ -222,6 +223,17 @@ function keyMenu(x,y){
   openMenu(x,y,[['copy',tx('Kopyala'),copySel,C+'C'],['scissors',tx('Kes'),cutSel,C+'X'],['clipboard',tx('İmlece yapıştır'),pasteSel,C+'V',!hasKeyClip()],['copy',tx('İmlece çoğalt'),()=>duplicateKeys(),C+'D'],null,
     ...EASES.map(([k,nm])=>['',(es.size===1&&es.has(k)?'✓ ':'')+tx('Geçiş: {e}',{e:tx(nm).toLowerCase()}),()=>setEase(k),'',last]),null,
     ['target',tx('Tasarım karesi yap'),setDesignFrame,'',!one],['trash-bin-minimalistic',n>1?tx('{n} anahtar kareyi sil',{n}):tx('Sil'),()=>deleteSelected(),'⌫']]);
+}
+/* What plays this layer in a web embed (state/anim.js DRIVES): the embed's mode, the clock, or the page's scroll */
+function driveBtn(d){
+  const v=driveOf(d),b=document.createElement('button');b.type='button';b.className='drv'+(v?' on':'');
+  b.innerHTML=icon(v==='scroll'?'mouse':v==='time'?'clock-circle':'play',13);
+  const say=v?tx(DRIVES[v]):tx('Gömme kipine göre');b.setAttribute('aria-label',tx('Web\'e gömmede')+': '+say);b.title=tx('Web\'e gömmede')+': '+say;
+  b.setAttribute('aria-haspopup','menu');
+  b.addEventListener('click',e=>{e.stopPropagation();const r=b.getBoundingClientRect(),set=k=>{if(k)d.drive=k;else delete d.drive;draw(true);};
+    openMenu(r.left,r.bottom+4,[['play',tx('Gömme kipine göre'),()=>set(null),v?'':'✓'],null,
+      ['clock-circle',tx(DRIVES.time),()=>set('time'),v==='time'?'✓':''],['mouse',tx(DRIVES.scroll),()=>set('scroll'),v==='scroll'?'✓':'']]);});
+  return b;
 }
 function laneMenu(x,y,d,prop,t,fx){
   openMenu(x,y,[['clipboard',tx('İmlece yapıştır'),pasteSel,C+'V',!hasKeyClip()],null,

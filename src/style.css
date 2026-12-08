@@ -492,6 +492,10 @@ html.present #gl{cursor:default!important}
 .knav .kd:hover i{border-color:var(--key-ink)}
 .knav .tip{top:auto;bottom:calc(100% + 6px)}
 .knav button:hover>.tip{opacity:1;transition-delay:.4s}
+.tl-name .drv{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;flex:none;color:var(--muted);opacity:0;transition:opacity .12s}
+.tl-name:hover .drv,.tl-name .drv:focus-visible,.tl-name .drv.on{opacity:1}
+.tl-name .drv.on{color:var(--accent-ink);background:var(--accent-soft)}
+.tl-name .drv:hover{background:var(--field)}
 .tl-name .caret{width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;border-radius:3px;flex:none}
 .tl-name .caret:hover{background:var(--field)}
 .tl-name.subrow{height:26px;padding-left:46px;color:var(--muted);font-size:11px}

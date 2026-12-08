@@ -8,24 +8,24 @@ import {paintItems} from '../render/items-paint.js';
 import {addFontFace,fontsReady,onFont,setTextLang} from '../render/text.js';
 import {canvas,renderer,req,setCrop} from '../render/renderer.js';
 import {applyTransform,camDist} from '../render/transform.js';
-import {designT,valuesAt} from '../state/anim.js';
+import {designT,driveOf,valuesAt} from '../state/anim.js';
 import {state,view} from '../state/state.js';
 
 /* The embed player: one artboard of a project file, drawn by the studio's own core (devices, lights, PCSS
    shadows, progressive rendering), without the editor. It runs inside an iframe (embed/mockup-view.js makes it),
    so every embed has its own copy of the core's singletons and nothing of the host page's CSS.
 
-   Parameters (query string): src (project file), board (artboard name or index, default: the active one),
-   mode: still |// mode: one of still | mouse | drag | scroll | loop, or two joined with '+' (a raw '+' in a query string reads as a
-// space, so spaces and commas split too; mouse+scroll: the pointer tilts the| drag | scroll | loop, range (degrees the mouse / drag may turn, default 14), bg: scene |
-   transparent. The host page's loader sends the// mode: one of still | mouse | drag | scroll | loop, or two joined with '+' (a raw '+' in a query string reads as a
-// space, so spaces and commas split too; mouse+scroll: the pointer tilts theprogress and the pointer as messages
-   ({mockup: 'scroll', p} with p 0..1 while the embed crosses the viewport; {mockup: 'pointer', x, y} in -1..1). */
+   Parameters (query string): src (project file), board (artboard name or index, default: the active one), mode,
+   range (degrees the mouse / drag may turn, default 14), bg: scene | transparent. The host page's loader sends the
+   page's scroll progress and the pointer as messages ({mockup: 'scroll', p} with p 0..1 while the embed crosses the
+   viewport; {mockup: 'pointer', x, y} in -1..1).
+   Drivers: each animated layer may say what plays it (o.drive, state/anim.js: 'time' loops on the clock, 'scroll'
+   follows the page); a layer without one follows the mode (loop: time, scroll: scroll, otherwise it stays as designed).
+   So one embed can loop a text effect while the camera follows the page. */
 const q=new URLSearchParams(location.search);
 // mode: one of still | mouse | drag | scroll | loop, or two joined with '+' (a raw '+' in a query string reads as a
-// space, so spaces and commas split too; mouse+scroll: the pointer tilts the| mouse | drag | scroll | loop, or two joined with '+' (mouse+scroll: the pointer tilts the
-// scene while the page's// mode: one of still | mouse | drag | scroll | loop, or two joined with '+' (a raw '+' in a query string reads as a
-// space, so spaces and commas split too; mouse+scroll: the pointer tilts theplays the animation; mouse+loop)
+// space, so spaces and commas split too; mouse+scroll: the pointer tilts the scene while the page's scroll plays the
+// animation; mouse+loop)
 const mode=q.get('mode')||'mouse',MODES=new Set(mode.split(/[+ ,]+/)),has=k=>MODES.has(k),range=+q.get('range')||14,bgMode=q.get('bg')||'scene';
 
 let base=null;  // the camera as designed; interaction adds to it
@@ -59,7 +59,7 @@ function paintBg(){
    painting as the studio's export). They stay on the page plane: the camera moving does not move them. t: the
    time for text effects and item tracks (null: as designed). */
 const back=document.getElementById('itemsBack'),front=document.getElementById('itemsFront');
-let itemT=null;
+let itemT=null;  // a time, or it => its time (items on different drivers)
 function boardRect(){
   const w=innerWidth,h=innerHeight,Ab=boardAspect();
   return w/h>=Ab?{x:(w-h*Ab)/2,y:0,w:h*Ab,h}:{x:0,y:(h-w/Ab)/2,w,h:w/Ab};
@@ -75,18 +75,25 @@ function drawItems(){
 }
 onFont(drawItems);
 
-// the scene at time t of the artboard's animation (camera, devices, lights, 2D items)
-function at(t){
-  const all=[state.scene,...state.devices,...state.lights,...state.items];
-  for(const o of all){
-    if(!o.tracks)continue;const v=valuesAt(o,t);
-    for(const k in v){if(k==='scroll'){if(Math.abs(o.scroll-v[k])>1e-6)scrollScreen(o,v[k]);}else o[k]=v[k];}
+// what plays a layer: its own driver, else the mode's (null: stays as designed)
+const modeDrive=()=>has('loop')?'time':has('scroll')?'scroll':null;
+const drv=o=>driveOf(o)||modeDrive();
+const all=()=>[state.scene,...state.devices,...state.lights,...state.items];
+const animated=o=>!!(o.tracks&&Object.keys(o.tracks).length)||!!(o.fx&&(o.fx.in||o.fx.out||o.fx.loop));
+// is anything played by this driver?
+const driven=k=>all().some(o=>animated(o)&&drv(o)===k);
+const clocks={time:null,scroll:null};
+// the layers on driver k at time t of the artboard's animation (camera, devices, lights, 2D items)
+function at(k,t){
+  clocks[k]=t;
+  for(const o of all()){
+    if(!o.tracks||drv(o)!==k)continue;const v=valuesAt(o,t);
+    for(const p in v){if(p==='scroll'){if(Math.abs(o.scroll-v[p])>1e-6)scrollScreen(o,v[p]);}else o[p]=v[p];}
+    if(o===state.scene&&'zoom' in v){zoom=state.scene.zoom;state.scene.zoom=zoom*fitK;}
   }
-  if('zoom' in valuesAt(state.scene,t)){zoom=state.scene.zoom;state.scene.zoom=zoom*fitK;}
-  if(state.items.length){itemT=t;drawItems();}
-  if(base){base.ry=state.scene.ry;base.rx=state.scene.rx;}
+  if(state.items.length){itemT=it=>{const d=drv(it);return d?clocks[d]:null;};drawItems();}
+  if(base&&drv(state.scene)===k){base.ry=state.scene.ry;base.rx=state.scene.rx;}
 }
-const hasAnim=()=>[state.scene,...state.devices,...state.lights,...state.items].some(o=>o.tracks&&Object.keys(o.tracks).length)||state.items.some(it=>it.fx&&(it.fx.in||it.fx.out||it.fx.loop));
 
 /* Samples in a moving frame: one sample shows the PCSS shadows' pattern while the scene never stops (mouse, scroll,
    loop), so a moving frame takes several, as many as fit the frame time (measured, 1-4). */
@@ -114,22 +121,23 @@ function tick(now){
   budget(now||performance.now());
   if(!base)return;
   const dur=state.anim.dur||5,sec=(now||performance.now())/1000;
-  if(has('loop')&&hasAnim())at(sec%dur);
+  const looping=driven('time');
+  if(looping)at('time',sec%dur);
   if(videos&&!reduced&&!has('scroll')){vt=has('loop')?sec%dur:sec-t0;followVideos(vt);req();moving=8;}
   const k=.12;let moved=false;
   for(const a of ['ry','rx']){const d=want[a]-off[a];if(Math.abs(d)>.01){off[a]+=d*k;moved=true;}}
-  moving=moved||has('loop')?8:Math.max(0,moving-1);  // a few frames of grace after moving stops
+  moving=moved||looping?8:Math.max(0,moving-1);  // a few frames of grace after moving stops
   if(!moving)setFirstSamples(1);
-  if(moved||has('loop')){state.scene.ry=base.ry+off.ry;state.scene.rx=base.rx+off.rx;applyTransform();}
+  if(moved||looping){state.scene.ry=base.ry+off.ry;state.scene.rx=base.rx+off.rx;applyTransform();}
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function pointer(x,y){if(reduced)return;want.ry=x*range;want.rx=-y*range*.5;}
 function scrolled(p){
   if(reduced)return;
   const t=Math.max(0,Math.min(1,p))*(state.anim.dur||5);
-  if(videos){vt=t;showFrames(t);}
-  if(hasAnim()){at(t);state.scene.ry=base.ry+off.ry;state.scene.rx=base.rx+off.rx;moving=8;applyTransform();}
-  else if(!videos)want.ry=(p-.5)*2*range*2;  // no animation: the scene turns as the page scrolls
+  if(videos&&has('scroll')){vt=t;showFrames(t);}  // screen videos follow the mode
+  if(driven('scroll')){at('scroll',t);state.scene.ry=base.ry+off.ry;state.scene.rx=base.rx+off.rx;moving=8;applyTransform();}
+  else if(has('scroll')&&!videos&&!driven('time'))want.ry=(p-.5)*2*range*2;  // nothing to play: the scene turns as the page scrolls
 }
 
 // pointer inside the frame (the loader's messages cover the whole page)
@@ -142,15 +150,15 @@ if(has('drag')){
 }else canvas.classList.add('still');
 addEventListener('message',e=>{const m=e.data;if(!m||typeof m!=='object')return;
   if(m.mockup==='pointer'&&has('mouse'))pointer(m.x,m.y);
-  else if(m.mockup==='scroll'&&has('scroll'))scrolled(m.p);});
+  else if(m.mockup==='scroll'&&(has('scroll')||driven('scroll')))scrolled(m.p);});
 addEventListener('resize',size);
 
 async function load(){
   const src=q.get('src');if(!src)throw new Error('src yok');
   const doc=await fromProjectFile(await (await fetch(src)).blob());
   const b=doc.boards.find(x=>x.name===q.get('board'))||doc.boards[+q.get('board')-1]||doc.boards.find(x=>x.id===doc.active)||doc.boards[0];
-  (doc.fonts||[]).forEach(f=>addFontFace(f.family,f.data));
-  setTextLang(doc.lang||null,(doc.langFonts||{})[doc.lang]||null);  // the shown language's font and direction  // fonts uploaded in the studio travel with the file
+  (doc.fonts||[]).forEach(f=>addFontFace(f.family,f.data));  // fonts uploaded in the studio travel with the file
+  setTextLang(doc.lang||null,(doc.langFonts||{})[doc.lang]||null);  // the shown language's font and direction
   restore(b.snap);
   state.selected=null;state.selLight=null;state.showDome=false;state.markers=false;
   zoom=state.scene.zoom;paintBg();size();

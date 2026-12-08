@@ -39,7 +39,7 @@ function paintItems(g,W,H,front,t){
     const n=nodes.get(id);if(!n)return;const it=n.it;
     if(it.kind!=='text'&&it.kind!=='frame'&&!(it.img&&it.img.complete))return;
     g.save();g.globalAlpha*=it.opacity??1;g.translate(n.x+n.w/2,n.y+n.h/2);g.rotate(n.rot*Math.PI/180);
-    if(it.kind==='text')drawTextAt(g,n.view,(it.size||.06)*W,t??null);
+    if(it.kind==='text')drawTextAt(g,n.view,(it.size||.06)*W,(typeof t==='function'?t(it):t)??null);
     else if(it.kind==='frame'){
       const r=Math.min((it.radius||0)*W,n.w/2,n.h/2);
       if(it.shadowOn)frameShadow(g,n,r,it,W);
