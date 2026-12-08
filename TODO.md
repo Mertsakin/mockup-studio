@@ -166,8 +166,5 @@ Bizi ayıran: tarayıcıda yol izleme + gerçek ışık kurulumu + URL'den otoma
 
 ## Bilinen sorunlar
 
-- Fırçalanmış metal ve dizüstü hoparlör ızgarası uzak mesafede hafif hare (moiré) oluşturabiliyor.
 - Yol izlemede zemin cihazdan uzaklaştıkça fondan %2–5 koyu kalabiliyor (yumuşak vinyet).
-- Çok geniş açılı spotlarda gölge haritası çözünürlüğü düşüyor (gölge kamerası fov = 2 × açı).
-- 3840 px dışa aktarım mobil tarayıcılarda bellek sınırına takılabilir.
 - Spot/nokta ışıkta mesafeyle zayıflama yok (`decay = 0`, r128 davranışı); fiziksel `decay = 2` preset'lerin yeniden ayarlanmasını gerektirir.

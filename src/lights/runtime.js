@@ -58,7 +58,14 @@ function updateLights(){
         sh.radius=Math.max(.5,(cam.far-cam.near)*tan/(3.4*R)*1000);
       } else if(L.type==='spot'){
         cam.far=d+R*2.5;cam.near=cam.far/10;
-        sh.radius=-Math.max(.5,S/(cam.near*2*Math.tan(Math.min(L.angle,85)*D2R))*1000);
+        // the shadow frustum covers the composition, not the whole beam: a wide spot (softbox, umbrella, octa: 65-85°)
+        // spread its map over a cone mostly outside the frame. Half-angle = the beam's, or what 1.7 framing radii
+        // (where the floor shadows fall, as the sun's frustum) plus twice the source's size (a big source's soft
+        // shadow reaches further; cut short, the frustum's edge drew a hard ring on the floor) need from here;
+        // three's fov is 2 * angle * focus.
+        // The PCSS spot parameter uses the same half-angle (render/pcss.js: the frustum's width at near).
+        const beam=Math.min(L.angle,85)*D2R,half=Math.min(beam,Math.atan((1.7*R+2*S)/d));sh.focus=half/(L.angle*D2R);
+        sh.radius=-Math.max(.5,S/(cam.near*2*Math.tan(half))*1000);
       } else {
         cam.near=Math.max(.1,d-R*1.8);cam.far=d+R*3;
         sh.radius=Math.max(.5,S*100);

@@ -63,6 +63,25 @@ const FINISHES={
   glossy:{n:'Parlak boya',metal:0,rough:.32,clear:1},
   matte:{n:'Mat',metal:0,rough:.72,n2:'blast',ns:.2,rep:.5}
 };
+/* Specular anti-aliasing for the procedural surface maps: brushed streaks and bead-blast grain are a few hundredths of a
+   millimetre wide, so a device seen from afar packs many texels into each pixel and its normal map flickers into fine
+   lines (moiré), which the path tracer, averaging many rays per pixel, never shows. The normal map's strength fades
+   with the texel footprint: full while a pixel covers up to two texels, then 2 / footprint. Up close nothing changes;
+   a bigger export keeps more detail, as it should. */
+const AA_CHUNK='mapN.xy *= normalScale;';
+function aaNormal(mat){
+  if(mat.userData.aaNormal)return;mat.userData.aaNormal=true;
+  const prev=mat.onBeforeCompile;
+  mat.onBeforeCompile=function(sh,r){
+    sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',
+      THREE.ShaderChunk.normal_fragment_maps.replace(AA_CHUNK,'{ vec2 aaT = vec2( textureSize( normalMap, 0 ) ); vec2 aaU = vNormalMapUv * aaT;'+
+        ' float aaF = max( length( dFdx( aaU ) ), length( dFdy( aaU ) ) ); mapN.xy *= normalScale * clamp( 2.0 / max( aaF, 1e-3 ), 0.0, 1.0 ); }'));
+    if(prev)prev.call(this,sh,r);
+  };
+  const key=mat.customProgramCacheKey.bind(mat);mat.customProgramCacheKey=()=>key()+'|aaN';
+  mat.needsUpdate=true;
+}
+if(!THREE.ShaderChunk.normal_fragment_maps.includes(AA_CHUNK))console.warn('materials: normal map anti-aliasing chunk not found (three upgrade?)');
 const SURF_TEX={};
 function surfTex(kind,rep){
   const key=kind+rep;if(SURF_TEX[key])return SURF_TEX[key];
@@ -74,7 +93,7 @@ function applyFinish(mat,fk,colorHex,opts){
   mat.color.set(colorHex);
   mat.metalness=opts.metal!==undefined?opts.metal:f.metal;mat.roughness=opts.rough!==undefined?opts.rough:f.rough;
   mat.clearcoat=f.clear||0;mat.clearcoatRoughness=.05;
-  if(f.n2){const t=surfTex(f.n2,f.rep);mat.normalMap=t.normal;mat.normalScale.set(f.ns,f.ns);mat.roughnessMap=t.rough;}
+  if(f.n2){const t=surfTex(f.n2,f.rep);mat.normalMap=t.normal;mat.normalScale.set(f.ns,f.ns);mat.roughnessMap=t.rough;aaNormal(mat);}
   else{mat.normalMap=null;mat.roughnessMap=null;}
   mat.needsUpdate=true;
 }

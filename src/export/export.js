@@ -23,12 +23,29 @@ const PHOTO_SAMPLES=64,PHOTO_BUDGET_MS=30000;  // OIDN cleans the rest
 // output size: width Wd at the artboard's ratio, the long edge at most cap (portrait boards: 3840 px wide would be
 // 6827 px tall at 9:16), or the custom artboard's exact size
 const MAX_EDGE=3840;
-function exportSize(Wd,cap=MAX_EDGE,st=state){
-  const [rw,rh]=st===state?ratioNums():st.ratio==='custom'?[st.customW,st.customH]:st.ratio.split(':').map(Number);
-  if(st.ratio==='custom')return [st.customW,st.customH];
-  const k=Math.min(1,cap/Math.max(Wd,Wd*rh/rw));
-  return [Math.round(Wd*k),Math.round(Wd*rh/rw*k)];
+/* What this device can render in one go: the GPU's largest render target, and on phones and tablets the canvas
+   memory (iOS refuses canvases over 16.7 MP; a 3840 x 4800 export ran out of memory there). Desktops: no pixel cap. */
+let capCache=null;
+function deviceCap(){
+  if(capCache)return capCache;
+  let edge=Infinity;
+  try{const gl=renderer.getContext();edge=Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),gl.getParameter(gl.MAX_TEXTURE_SIZE),...gl.getParameter(gl.MAX_VIEWPORT_DIMS));}catch(e){/* keep Infinity */}
+  let px=Infinity;
+  try{if(matchMedia('(pointer: coarse)').matches)px=navigator.deviceMemory&&navigator.deviceMemory<=4?8e6:16e6;}catch(e){/* desktop */}
+  return capCache={edge,px};
 }
+// the output size for width Wd, within the size cap and (device: true) what the device can render (smaller, same ratio)
+function sizeFor(Wd,cap,st,device){
+  const [rw,rh]=st===state?ratioNums():st.ratio==='custom'?[st.customW,st.customH]:st.ratio.split(':').map(Number);
+  let w,h;
+  if(st.ratio==='custom'){w=st.customW;h=st.customH;}
+  else{const k=Math.min(1,cap/Math.max(Wd,Wd*rh/rw));w=Wd*k;h=Wd*rh/rw*k;}
+  const d=device?deviceCap():{edge:Infinity,px:Infinity},f=Math.min(1,d.edge/Math.max(w,h),Math.sqrt(d.px/(w*h)));
+  return [Math.round(w*f),Math.round(h*f)];
+}
+const exportSize=(Wd,cap=MAX_EDGE,st=state)=>sizeFor(Wd,cap,st,true);
+// the size asked for was more than this device can render (the export says so)
+const deviceCapped=Wd=>exportSize(Wd)[0]<sizeFor(Wd,MAX_EDGE,state,false)[0];
 // Screens sampled without mipmaps for the export when the screen texture is not minified much (CRISP_MAX texels per
 // output pixel): the jittered samples average the texels themselves, which keeps screen text sharper than trilinear /
 // anisotropic filtering does at oblique angles (at 4 the mipmaps still blurred a laptop + phone at 1080 px, ~10 texels
@@ -55,6 +72,7 @@ function crispScreens(W){
 async function renderExport(onProgress){
   await fontsReady(state.items);  // text layers draw with their web fonts, not the fallback
   const [W,H]=exportSize(state.size);
+  if(deviceCapped(state.size))toast(t('Bu cihaz en çok {w} × {h} px dışa aktarabiliyor; görsel bu boyutta hazırlanıyor.',{w:W,h:H}));
   const pr=renderer.getPixelRatio();
   setCrop(null);renderer.setPixelRatio(1);renderer.setSize(W,H,false);view.aspect=W/H;applyTransform();  // whole frame (layout() restores the live crop)
   let src=canvas;

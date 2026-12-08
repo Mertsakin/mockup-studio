@@ -1371,4 +1371,5 @@ export default {
   'Grubu ölçekle':'Scale group',
   '+ sürükle':'+ drag',
   'Kutuyla seç (boş alanda; tuval dışında sürükle de)':'Box select (on empty space; or drag around the boards)',
+  'Bu cihaz en çok {w} × {h} px dışa aktarabiliyor; görsel bu boyutta hazırlanıyor.':'This device can export at most {w} × {h} px; the image is made at that size.',
 };
