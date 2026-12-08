@@ -462,6 +462,14 @@
           <p class="hint-sm" id="flowNote" hidden>Konumu auto layout belirliyor. Sürükleyerek ya da oklarla sırasını değiştir.</p>
           <div class="row" id="absRow" hidden><span class="lbl" data-t="Yerleşim@abs">Yerleşim</span><div class="seg" id="itemAbs" role="group" aria-label="Auto layout içinde yerleşim"><button type="button" data-v="flow">Otomatik</button><button type="button" data-v="abs">Mutlak</button></div></div>
           <div class="row" id="centerRow"><span class="lbl">Ortala</span><span class="cells"><button class="btn" type="button" id="itemCenterX">Yatay</button><button class="btn" type="button" id="itemCenterY">Dikey</button></span></div>
+          <div id="consRow">
+            <div class="row"><label class="lbl" for="consH">Yatay kısıt</label><select id="consH" title="Üst öğe (çerçeve ya da artboard) genişleyince ne sabit kalsın"><option value="">Oransal</option><option value="left">Sol</option><option value="right">Sağ</option><option value="lr">Sol ve sağ</option><option value="center" data-t="Orta@cons">Orta</option><option value="scale">Ölçekle</option></select></div>
+            <div class="row"><label class="lbl" for="consV">Dikey kısıt</label><select id="consV" title="Üst öğe (çerçeve ya da artboard) uzayınca ne sabit kalsın"><option value="">Oransal</option><option value="top">Üst</option><option value="bottom">Alt</option><option value="tb">Üst ve alt</option><option value="center" data-t="Orta@cons">Orta</option><option value="scale">Ölçekle</option></select></div>
+          </div>
+          <details class="more" id="mmMore"><summary>Boyut sınırları</summary>
+            <div class="nfgrid" id="mmGrid"></div>
+            <p class="hint-sm">Boş ya da 0: sınır yok. Doldur, % ve içeriğe saran boyutlar da bu sınırlarda kalır.</p>
+          </details>
         </section>
         <section class="sec" id="alSec" data-sec="item-al" hidden>
           <h3 class="sh">Auto layout</h3>
@@ -473,8 +481,10 @@
                 <div class="nfgrid one" id="alGap"></div>
                 <label class="chk"><input type="checkbox" id="alBetween"> Eşit aralık</label>
                 <label class="chk"><input type="checkbox" id="alStretch"> Esnet</label>
+                <label class="chk" id="alWrapRow" data-t="Sar@wrap"><input type="checkbox" id="alWrap"> Sar</label>
               </div>
             </div>
+            <div class="nfgrid" id="alCgap" hidden></div>
             <div class="nfgrid" id="alPad"></div>
             <label class="chk"><input type="checkbox" id="alPadEach"> Her kenar ayrı</label>
           </div>

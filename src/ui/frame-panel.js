@@ -114,6 +114,23 @@ const padFields=PADS.map(d=>({d,f:lenField(padBox,d.id,tx(d.label),tx(d.title),l
 let padEach=false;
 $('#alPadEach').addEventListener('change',e=>{padEach=e.target.checked;syncAll();});
 
+/* ---------- constraints: what stays put when the parent (a frame, or the board) changes size (render/item-layout.js);
+   setting one keeps the item where it is (its ref becomes the parent's current size: syncRefs) */
+const consSel={h:$('#consH'),v:$('#consV')};
+Object.entries(consSel).forEach(([ax,sel])=>sel.addEventListener('change',()=>{const i=selItem();if(!i)return;
+  const c=Object.assign({},i.cons||{});if(sel.value)c[ax]=sel.value;else delete c[ax];
+  if(c.h||c.v)i.cons=c;else{delete i.cons;delete i.ref;}
+  after();}));
+// min / max size (board px; 0 or empty: none)
+const mmField=(id,label,title,k)=>add($('#mmGrid'),{id,label,title,min:0,
+  get:()=>{const i=selItem();return i&&i[k]!=null?round(i[k]*BW()):null;},
+  set:v=>{const i=selItem();if(!i||typeof v!=='number')return;if(v<=0)delete i[k];else i[k]=+(v/BW()).toFixed(5);after();}});
+mmField('nf-wmin',tx('Min G'),tx('En küçük genişlik (px)'),'wMin');mmField('nf-wmax',tx('Maks G'),tx('En büyük genişlik (px)'),'wMax');
+const hMin=mmField('nf-hmin',tx('Min Y'),tx('En küçük yükseklik (px)'),'hMin'),hMax=mmField('nf-hmax',tx('Maks Y'),tx('En büyük yükseklik (px)'),'hMax');
+// wrap (rows): children that do not fit go to the next line, cgap apart
+$('#alWrap').addEventListener('change',e=>setL({wrap:e.target.checked||undefined}));
+lenField($('#alCgap'),'nf-cgap',tx('Satır aralığı@wrap'),tx('Sarılan satırlar arası boşluk (px)'),l=>l.cgap??l.gap??0,(l,v)=>setL({cgap:+v.toFixed(5)})).el.classList.add('wide');
+
 /* ---------- frame look */
 $('#frFillOn').addEventListener('change',e=>{const i=selItem();if(isFrame(i)){i.fillOn=e.target.checked;if(!i.fill)i.fill='#ffffff';after();}});
 $('#frFill').addEventListener('input',e=>{const i=selItem();if(isFrame(i)){i.fill=e.target.value;i.fillOn=true;renderItems();}});
@@ -149,6 +166,8 @@ onSyncUI(()=>{
   $('#flowNote').hidden=!flow;$('#absRow').hidden=!(p&&lay(p).dir!=='none');$('#centerRow').hidden=flow;
   $$('#itemAbs button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='abs')===!!i.abs)));
   $('#alSec').hidden=!fr;$('#frameSec').hidden=!fr;
+  $('#consRow').hidden=flow;consSel.h.value=(i.cons&&i.cons.h)||'';consSel.v.value=(i.cons&&i.cons.v)||'';
+  hMin.el.hidden=hMax.el.hidden=!fr;
   if(fr){
     $$('#alDir button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===l.dir)));
     $('#alBody').hidden=l.dir==='none';
@@ -156,6 +175,7 @@ onSyncUI(()=>{
     grid.querySelectorAll('button').forEach(b=>{const r=+b.dataset.r,c=+b.dataset.c,on=(row?c:r)===mi&&(row?r:c)===ci;b.setAttribute('aria-pressed',String(on));});
     grid.dataset.dir=l.dir;
     $('#alBetween').checked=l.justify==='between';$('#alStretch').checked=l.align==='stretch';
+    $('#alWrapRow').hidden=l.dir!=='row';$('#alWrap').checked=!!l.wrap;$('#alCgap').hidden=!(l.dir==='row'&&l.wrap);
     padFields.forEach(({d,f})=>{f.el.hidden=padEach?!!d.both:!d.both;});$('#alPadEach').checked=padEach;
     $('#frFillOn').checked=i.fillOn!==false&&!!i.fill;$('#frFill').value=i.fill||'#ffffff';$('#frClip').checked=!!i.clip;
     $('#frStrokeOn').checked=!!i.strokeOn;$('#frStroke').value=lookOf(i,'stroke');$('#frStrokeGrid').hidden=!i.strokeOn;

@@ -1,7 +1,7 @@
 import {gradCss,paintGradient} from '../render/backgrounds.js';
 import {onChange,renderer,setCrop} from '../render/renderer.js';
 import {backgroundBlurPx} from '../render/lens.js';
-import {rectOf,resolve} from '../render/item-layout.js';
+import {rectOf,resolve,syncRefs} from '../render/item-layout.js';
 import {onFont,textPad} from '../render/text.js';
 import {drawTextAt,fxPad} from '../render/text-fx.js';
 import {frameCss,paintItems} from '../render/items-paint.js';
@@ -129,6 +129,7 @@ function drawTextEl(el,it,r,W,t){
 const tagOf=it=>it.kind==='text'?'CANVAS':it.kind==='frame'?'DIV':'IMG';
 function renderItems(){
   if(!board)return;
+  syncRefs(state.items,board.w,board.h);  // constrained items edited since the last draw measure against their parent now
   const {w:W,h:H,x,y}=board,seen=new Set(),t=clock(),{nodes,roots}=resolve(state.items,W,H);
   for(const k in itemLayers){const L=itemLayers[k];L.style.width=W+'px';L.style.height=H+'px';L.style.transform='translate('+x+'px,'+y+'px)';}
   // depth first, so the DOM order is the paint order and children sit inside their frame's element
