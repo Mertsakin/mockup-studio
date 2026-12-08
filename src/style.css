@@ -984,6 +984,11 @@ html.wl-on .main>.panel,html.wl-on .stage>:not(.welcome){display:none!important}
 .lang-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;margin:10px 0}
 .lang-grid .lang{display:flex;align-items:center;gap:8px}
 .lang-dlg .row{gap:8px}
+.lang-dlg .db{max-height:min(78vh,720px);overflow:auto}
+.lang-dlg .dsub{margin:16px 0 4px;font-size:12px;font-weight:600}
+.lang-fonts{display:grid;gap:4px}
+.lang-fonts .row .lbl{flex:0 0 150px}
+.lang-fonts select{flex:1;min-width:0}
 
 /* the account (ui/account.js): top bar button, avatar, menu, sign-in dialog */
 .acct-foot{flex:none;margin-top:auto;padding:8px;border-top:1px solid var(--line)}

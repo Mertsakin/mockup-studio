@@ -2,7 +2,7 @@ import {gradCss,paintGradient} from '../render/backgrounds.js';
 import {onChange,renderer,setCrop} from '../render/renderer.js';
 import {backgroundBlurPx} from '../render/lens.js';
 import {rectOf,resolve,syncRefs} from '../render/item-layout.js';
-import {onFont,textPad} from '../render/text.js';
+import {fontEpoch,onFont,textPad} from '../render/text.js';
 import {drawTextAt,fxPad} from '../render/text-fx.js';
 import {frameCss,paintItems} from '../render/items-paint.js';
 import {applyTransform} from '../render/transform.js';
@@ -121,7 +121,7 @@ function drawTextEl(el,it,r,W,t){
   if(!it.fx||!(it.fx.in||it.fx.out||it.fx.loop))t=null;  // no effect: the time does not change the drawing
   const px=(it.size||.06)*W,pad=(textPad(it)+fxPad(it))*px,cw=r.w+2*pad,ch=r.h+2*pad;
   const k=Math.min(window.devicePixelRatio||1,2,4096/Math.max(cw,ch)),bw=Math.max(1,Math.round(cw*k)),bh=Math.max(1,Math.round(ch*k));
-  const key=JSON.stringify([it.text,it.font,it.weight,it.italic,it.color,it.color2,it.fill,it.align,it.lh,it.ls,it.wrap,it.shadow,it.fx,t,bw,bh,r.w]);
+  const key=JSON.stringify([fontEpoch(),it.text,it.font,it.weight,it.italic,it.color,it.color2,it.fill,it.align,it.lh,it.ls,it.wrap,it.shadow,it.fx,t,bw,bh,r.w]);
   if(el.dataset.key!==key){el.dataset.key=key;el.width=bw;el.height=bh;
     const g=el.getContext('2d');g.setTransform(k,0,0,k,cw*k/2,ch*k/2);drawTextAt(g,it,px,t);}
   return pad;

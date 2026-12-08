@@ -5,7 +5,7 @@ import {fromProjectFile,restore} from '../io/project.js';
 import {setFirstSamples,startLoop} from '../render/accumulation.js';
 import {gradCss} from '../render/backgrounds.js';
 import {paintItems} from '../render/items-paint.js';
-import {addFontFace,fontsReady,onFont} from '../render/text.js';
+import {addFontFace,fontsReady,onFont,setTextLang} from '../render/text.js';
 import {canvas,renderer,req,setCrop} from '../render/renderer.js';
 import {applyTransform,camDist} from '../render/transform.js';
 import {designT,valuesAt} from '../state/anim.js';
@@ -149,7 +149,8 @@ async function load(){
   const src=q.get('src');if(!src)throw new Error('src yok');
   const doc=await fromProjectFile(await (await fetch(src)).blob());
   const b=doc.boards.find(x=>x.name===q.get('board'))||doc.boards[+q.get('board')-1]||doc.boards.find(x=>x.id===doc.active)||doc.boards[0];
-  (doc.fonts||[]).forEach(f=>addFontFace(f.family,f.data));  // fonts uploaded in the studio travel with the file
+  (doc.fonts||[]).forEach(f=>addFontFace(f.family,f.data));
+  setTextLang(doc.lang||null,(doc.langFonts||{})[doc.lang]||null);  // the shown language's font and direction  // fonts uploaded in the studio travel with the file
   restore(b.snap);
   state.selected=null;state.selLight=null;state.showDome=false;state.markers=false;
   zoom=state.scene.zoom;paintBg();size();

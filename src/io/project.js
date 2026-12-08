@@ -21,7 +21,7 @@ import {t as tx} from '../lang.js';
    the same way under 'v…' keys: a blob in the autosave, a media file in a .mockup.zip project; imported 3D models
    (d.model, devices/model.js) under 'm…' keys, the same way. */
 const SKIP_STATE=new Set(['devices','lights','selected','selLight','mode','gizmo','bgImg','items','selItem']);
-const SKIP_DEVICE=new Set(['img','frameImg','video','model']);
+const SKIP_DEVICE=new Set(['img','frameImg','video','model','loc']);
 const ids=new WeakMap();let nextImg=0;
 const imgKey=img=>{if(!img)return null;if(!ids.has(img))ids.set(img,(img.isModel?'m':img.tagName==='VIDEO'?'v':'i')+(++nextImg));return ids.get(img);};
 const isVideoKey=k=>/^v/.test(k),isModelKey=k=>/^m/.test(k);
@@ -48,7 +48,10 @@ function snapshot(){
     // animated values are stored at the design frame, not at the editor's playhead (moving the playhead is not an edit)
     tracked(d).forEach(k=>{o[k]=interp(d.tracks[k],designT(d));});
     if(d.img){o.img=imgKey(d.img);images[o.img]=d.img;}if(d.frameImg){o.frameImg=imgKey(d.frameImg);images[o.frameImg]=d.frameImg;}
-    if(d.video){o.video=imgKey(d.video);images[o.video]=d.video;}if(d.model){o.model=imgKey(d.model);images[o.model]=d.model;}return o;});
+    if(d.video){o.video=imgKey(d.video);images[o.video]=d.video;}if(d.model){o.model=imgKey(d.model);images[o.model]=d.model;}
+    // screenshots of the document's other languages (ui/i18n.js): {code: {img, imgName}} -> {code: {img: key, imgName}}
+    if(d.loc){o.loc={};for(const c in d.loc){const v=d.loc[c];if(!v||!v.img)continue;const k=imgKey(v.img);images[k]=v.img;o.loc[c]={img:k,imgName:v.imgName||''};}}
+    return o;});
   return {v:1,state:st,devices,lights,selected:state.selected,selLight:state.selLight,
     frame:{comp:comp.position.toArray(),fitRadius:view.fitRadius},images};
 }
@@ -81,7 +84,8 @@ function restore(s){
   // fields newer than the snapshot get their defaults AFTER the stored keys: the key order, and so the signature of
   // the next snapshot, stays as stored (defaults in front made the first return to a board an empty undo step)
   state.devices=s.devices.map(o=>{const d=copy(o);for(const k in DEV_DEFAULTS)if(!(k in d))d[k]=DEV_DEFAULTS[k];
-    return Object.assign(d,{img:o.img?s.images[o.img]||null:null,frameImg:o.frameImg?s.images[o.frameImg]||null:null,video:o.video?s.images[o.video]||null:null,model:o.model?s.images[o.model]||null:null});});
+    return Object.assign(d,{img:o.img?s.images[o.img]||null:null,frameImg:o.frameImg?s.images[o.frameImg]||null:null,video:o.video?s.images[o.video]||null:null,model:o.model?s.images[o.model]||null:null},
+      o.loc?{loc:Object.fromEntries(Object.entries(o.loc).map(([c,v])=>[c,{img:s.images[v.img]||null,imgName:v.imgName||''}]).filter(([,v])=>v.img))}:{});});
   state.lights=copy(s.lights);
   reserveDeviceIds(Math.max(0,...state.devices.map(d=>d.id)));reserveLightIds(Math.max(0,...state.lights.map(l=>l.id)));
   state.selected=state.devices.some(d=>d.id===s.selected)?s.selected:(state.devices[0]&&state.devices[0].id);
@@ -109,7 +113,7 @@ const docImages=d=>{const m={};d.boards.forEach(b=>Object.assign(m,b.snap.images
 const SNAP_KEYS=['v','state','devices','lights','selected','selLight','frame'];
 const plainSnap=s=>{const o={};SNAP_KEYS.forEach(k=>{o[k]=s[k];});return o;};
 // thumbnails (small data URLs) travel along, so a loaded document shows every board without re-rendering it
-const plainDoc=d=>({v:2,layout:d.layout,active:d.active,boards:d.boards.map(b=>({id:b.id,name:b.name,x:b.x,y:b.y,snap:plainSnap(b.snap),thumb:b.thumb||null})),assets:d.assets||[],fonts:d.fonts||[],langs:d.langs||[],lang:d.lang||null,sequence:d.sequence||null});
+const plainDoc=d=>({v:2,layout:d.layout,active:d.active,boards:d.boards.map(b=>({id:b.id,name:b.name,x:b.x,y:b.y,snap:plainSnap(b.snap),thumb:b.thumb||null})),assets:d.assets||[],fonts:d.fonts||[],langs:d.langs||[],lang:d.lang||null,langFonts:d.langFonts||{},sequence:d.sequence||null});
 /* The asset library (left panel) belongs to the document: assets [{img: key, name}] + assetImages {key: image}. */
 function packAssets(list){const assetImages={},assets=list.map(a=>{const k=imgKey(a.img);assetImages[k]=a.img;return {img:k,name:a.name};});return {assets,assetImages};}
 // a single-scene snapshot (v1 files, old autosaves) becomes a one-board document
@@ -205,4 +209,4 @@ async function loadAutosave(){
   }catch(e){return null;}
 }
 
-export {asDoc,autosave,docFromParts,docParts,fileFromParts,needsZip,packAssets,fromProjectFile,loadAutosave,restore,signature,snapshot,toProjectFile};
+export {imgKey,asDoc,autosave,docFromParts,docParts,fileFromParts,needsZip,packAssets,fromProjectFile,loadAutosave,restore,signature,snapshot,toProjectFile};

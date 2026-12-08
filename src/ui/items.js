@@ -1,5 +1,5 @@
 import {canvas} from '../render/renderer.js';
-import {TEXT_DEFAULTS,keepAnchor,textLayout} from '../render/text.js';
+import {TEXT_DEFAULTS,alignOf,dirOf,familyOf,keepAnchor,textLayout} from '../render/text.js';
 import {anchorOff,inFlow,parentOf,resolve} from '../render/item-layout.js';
 import {nextItemId,selItem,state} from '../state/state.js';
 import {sizeOf} from './boards.js';
@@ -222,8 +222,8 @@ function editText(it,selectAll){
   const fit=()=>{const s=boardScreen(),r=screenRect(it);if(!s||!r){endEdit();return;}
     const px=it.size*s.w,L=textLayout(it);
     Object.assign(ta.style,{width:(r.w+px*.6)+'px',height:(r.h+2)+'px',transform:'translate('+(r.cx-r.w/2-px*.3)+'px,'+(r.cy-r.h/2-1)+'px) rotate('+r.rot+'deg)',
-      font:(it.italic?'italic ':'')+it.weight+' '+px+'px "'+it.font+'",sans-serif',lineHeight:(it.lh*px)+'px',letterSpacing:(it.ls*px)+'px',
-      textAlign:it.align,color:it.color,padding:'1px '+(px*.3)+'px',whiteSpace:it.wrap?'pre-wrap':'pre',opacity:String(it.opacity??1)});
+      font:(it.italic?'italic ':'')+it.weight+' '+px+'px "'+familyOf(it)+'",sans-serif',lineHeight:(it.lh*px)+'px',letterSpacing:(it.ls*px)+'px',
+      textAlign:alignOf(it),direction:dirOf(it),color:it.color,padding:'1px '+(px*.3)+'px',whiteSpace:it.wrap?'pre-wrap':'pre',opacity:String(it.opacity??1)});
     ta.rows=L.lines.length;};
   editor.fit=fit;fit();
   ta.addEventListener('input',()=>{const [bw,bh]=sizeOf(state);keepAnchor(it,bw,bh,()=>{it.text=ta.value;});changed();fit();});
