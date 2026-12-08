@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {areaUniforms} from './arealights.js';
 import {apertureCm,apertureSample,dof,dofOn,focusDistance} from './lens.js';
 import {camera,crop,onIdle,redraw,renderer,scene,shift} from './renderer.js';
 
@@ -7,7 +8,7 @@ const seedU={value:0};
 function hookSeed(mat){
   if(!mat||mat.isShaderMaterial||mat.userData.seedHooked)return;
   const prev=mat.onBeforeCompile;
-  mat.onBeforeCompile=function(sh,r){sh.uniforms.pcssSeed=seedU;if(prev)prev.call(this,sh,r);};
+  mat.onBeforeCompile=function(sh,r){sh.uniforms.pcssSeed=seedU;areaUniforms(sh);if(prev)prev.call(this,sh,r);};
   mat.userData.seedHooked=true;mat.needsUpdate=true;
 }
 function hookAll(){scene.traverse(o=>{const m=o.material;if(Array.isArray(m))m.forEach(hookSeed);else hookSeed(m);});}

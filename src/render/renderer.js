@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import {patchAreaLights} from './arealights.js';
 import {patchShadows} from './pcss.js';
 import {$} from '../util.js';
 
-patchShadows();
+patchShadows();patchAreaLights();
 const canvas=$('#gl');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true});
 renderer.setClearColor(0x000000,0);

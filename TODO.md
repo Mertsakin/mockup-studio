@@ -33,7 +33,7 @@ Faz 1 tek kullanıcılı ürünü bitirir. **Ertelenenler:** 4 (yapay zekâ ile 
 - [x] Karşılama: son çalışmalar (8 Aralık; kapatılan belgeler karşılama kartında, en çok 6, medyasıyla; `node tools/welcome/test-recents.mjs`). Önerilerde şablon setinden sahneler zaten vardı (18 Ekim).
 - [x] GLB (8 Aralık): eğri ekranlar için dosyanın kendi UV'leri (Yansıtma: Düz / Dosyanın UV'si), modelde "Gölge düşürür" anahtarı.
 - [ ] Temas gölgesi bütün cihazlarda görünmüyor (8 Aralık'ta bulundu, başından beri): doku siyah çizildiği için şeffaflık haritası (yeşil kanal) sıfır. Düzeltmesi ve modele temas gölgesi `fix/contact-shadow` dalında, görünümü değiştirdiği için onay bekliyor.
-- [ ] Raster'da alan ışıkları (`RectAreaLight`): softbox/strip/pencere, parlak yüzeylerde doğru şekilli vurgu (v2'den Faz 1'e alındı).
+- [x] Raster'da alan ışıkları (8 Aralık): softbox, strip box ve pencere için `RectAreaLight` ikizi; parlak camda yuvarlak nokta yerine dikdörtgen softbox yansıması (önce/sonra `renders/alan-isiklari-once-sonra.png`).
 
 ## Sıradaki yol (14 Ekim 2026 kararı)
 
@@ -124,7 +124,7 @@ Bizi ayıran: tarayıcıda yol izleme + gerçek ışık kurulumu + URL'den otoma
 - [x] **Zemin kalibrasyonu kararlı** (15 Ekim): `calibrateFloor` sabit tohumla (`stableNoise`) 64 örnek alır, ana render da sabit tohumla; `ensurePT` paketin rastgelelik kaynaklarını (mavi gürültü ofsetleri, örnekleyici sıfırlaması, uuid sırası) sabitler. Ölçek çalıştırmalar arasında ≈ %2–3, zemin ±1 seviye; telefon ve dizüstü sabit örnek sayısında bayt bayt aynı.
 - [x] **Zeminde ince dalgalı çizgiler (raster PCSS)** (18 Ekim, `dfd78bf`): zemin gölgesinin yarı gölgesindeki sabit moiré; PCSS çekirdek döndürmeleri piksel başına eşit dağıtıldı (`render/pcss.js`), stüdyo, dışa aktarım ve gömmede.
 - [x] **Şeffaf arka planda zemin gölgesi** (yol izleme, 18 Ekim): gri yakalayıcı disk, render sonrası gölge alfaya çevrilir.
-- [ ] **Alan ışıkları (raster)** (v2): `RectAreaLight` ile softbox/strip/pencere; parlak yüzeylerde doğru şekilli vurgu.
+- [x] **Alan ışıkları (raster)** (8 Aralık, Faz 1'e alındı): `RectAreaLight` ile softbox/strip/pencere; parlak yüzeylerde doğru şekilli vurgu.
 - [ ] Ekranın gövdeye yansıyan ışığı (`SCREEN_GLOW`) ve ortam kalibrasyonu: farklı sahnelerle ince ayar (v2).
 - [x] Ekran camı yansımasına kullanıcı ayarı (yoğunluk %0–150, 18 Ekim). [ ] Sıyırma açısında ekranı soldurmasın (v2).
 - [x] **Alan derinliği (bokeh)** ve odak noktası seçimi: objektif hazırları (24–200 mm), mm alanı, Bokeh anahtarı (diyafram, odak: cihaz ya da sahneden nokta, diyafram şekli, arka planı bulanıklaştır); Hızlı ve Fotoğraf kalitesinde, videoda.

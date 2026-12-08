@@ -30,10 +30,13 @@ function panelTex(kind){
 const PANEL_TEX={soft:panelTex('soft'),hot:panelTex('hot'),window:panelTex('window')};
 let envSig='',envTimer=null,envRT=null;
 function envSignature(){return state.ambient.toFixed(2)+'|'+state.lights.map(L=>[L.mod,L.type,L.az,L.el,L.dist,L.size,L.intensity,L.color].join(',')).join(';');}
+const AREA_MODS=new Set(['softbox','strip','window']);
 function rebuildEnv(){
   envLights.children.slice().forEach(m=>{envLights.remove(m);m.geometry.dispose();m.material.dispose();});
   roomMat.color.setScalar(.25+.75*state.ambient);
   state.lights.forEach(L=>{
+    // a softbox, strip box or window has an area light twin for its highlight (render/arealights.js): not here as well
+    if(AREA_MODS.has(L.mod)&&L.intensity>0&&!window.__noAreaLights)return;
     const az=L.az*D2R,el=L.el*D2R,dir=new V3(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az)),dist=8.5;
     const tan=lightTan(L),w=Math.max(.3,Math.min(14,dist*tan));let geo,kind='soft',val=3.2*L.intensity;
     switch(L.mod){

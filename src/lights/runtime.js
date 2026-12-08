@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {lightTan} from './mods.js';
 import {scheduleEnv} from '../render/environment.js';
+import {AREA_MAX,dirOffU,spotOffU} from '../render/arealights.js';
 import {LIGHT_SCALE,req,scene} from '../render/renderer.js';
 import {ambU,hemi,lightRoot,pivot} from '../render/stage.js';
 import {state,view} from '../state/state.js';
@@ -15,13 +16,15 @@ function buildLight(L){
   else if(L.type==='point'){l=new THREE.PointLight();l.distance=0;l.decay=0;}
   else l=new THREE.DirectionalLight();
   lightRoot.add(l);if(l.target)lightRoot.add(l.target);
+  // a rectangular source's highlight (render/arealights.js): a RectAreaLight twin, placed and sized by updateLights
+  const area=new THREE.RectAreaLight(0xffffff,0,1,1);area.visible=false;lightRoot.add(area);
   const marker=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}));
   marker.castShadow=false;marker.receiveShadow=false;lightRoot.add(marker);
-  LRT.set(L.id,{light:l,marker});
+  LRT.set(L.id,{light:l,marker,area});
 }
 function disposeLight(id){
   const o=LRT.get(id);if(!o)return;
-  lightRoot.remove(o.light);if(o.light.target)lightRoot.remove(o.light.target);lightRoot.remove(o.marker);
+  lightRoot.remove(o.light);if(o.light.target)lightRoot.remove(o.light.target);lightRoot.remove(o.marker);if(o.area){lightRoot.remove(o.area);o.area.dispose();}
   if(o.light.shadow&&o.light.shadow.map){o.light.shadow.map.dispose();o.light.shadow.map=null;}
   if(o.light.dispose)o.light.dispose();
   o.marker.geometry.dispose();o.marker.material.dispose();LRT.delete(id);
@@ -72,11 +75,31 @@ function updateLights(){
       }
       cam.updateProjectionMatrix();
     }
+    // the twin: the rectangle as the reflection environment draws it (environment.js), facing the composition, with the
+    // same radiance (env panel value × colour), so the highlight matches what the environment showed before
+    const sh=AREA_SHAPES[L.mod],a=o.area;
+    if(sh&&L.intensity>0&&!window.__noAreaLights){
+      const S=Math.max(lightTan(L)*d,R*.02);a.width=S*sh[0];a.height=S*sh[1];a.position.copy(l.position);a.lookAt(c);
+      a.color.set(L.color);a.intensity=sh[2]*L.intensity;a.visible=true;
+    }else a.visible=false;
     o.marker.position.copy(l.position);o.marker.scale.setScalar(R*.045);
     o.marker.material.color.set(L.color);o.marker.visible=state.markers&&markerShown(L.id);
   });
+  specOff();
   uiHooks.forEach(f=>f());
 }
+/* Which spot / directional lights give up their highlight to an area twin, by their index in three's light arrays:
+   the visible lights in scene order, shadow casters first (three's shadowCastingAndTexturingLightsFirst, a stable sort). */
+function specOff(){
+  const spots=[],dirs=[],twin=new Set();LRT.forEach(o=>{if(o.area&&o.area.visible)twin.add(o.light);});
+  scene.traverseVisible(x=>{if(x.isSpotLight)spots.push(x);else if(x.isDirectionalLight)dirs.push(x);});
+  const order=a=>a.map((x,i)=>[x,i]).sort((p,q)=>((q[0].castShadow?2:0)+(q[0].map?1:0))-((p[0].castShadow?2:0)+(p[0].map?1:0))||p[1]-q[1]).map(p=>p[0]);
+  spotOffU.value.fill(0);dirOffU.value.fill(0);
+  order(spots).forEach((x,i)=>{if(i<AREA_MAX&&twin.has(x))spotOffU.value[i]=1;});
+  order(dirs).forEach((x,i)=>{if(i<AREA_MAX&&twin.has(x))dirOffU.value[i]=1;});
+}
+// the rectangular sources (width and height × the source size, radiance as environment.js's panels)
+const AREA_SHAPES={softbox:[1.25,.85,3.2],strip:[.3,1.5,3.2],window:[1,1.3,2.6]};
 
 /* The light spheres in the live view are an editing aid: the UI decides when they show (ui/lights-panel.js: while a
    light is selected); exports and thumbnails hide them anyway. */
