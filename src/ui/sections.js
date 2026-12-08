@@ -23,7 +23,7 @@ const SUMMARY={
   'board-size':()=>{const [w,h]=sizeOf(state);return (state.ratio==='custom'?t('Özel'):state.ratio)+' · '+w+' × '+h;},
   'board-camera':()=>{const S=state.scene,d=state.dof;return Math.round(mmFromFov(S.fov))+' mm'+(d&&d.on?' f/'+(+fnum().toFixed(1)):'')+' · '+deg(S.ry)+' · '+deg(S.rx)+' · '+S.zoom.toFixed(2)+'×';},
   'board-bg':()=>t(BG[state.bg]||''),
-  'board-env':()=>t(state.env==='space'?'Uzay':'Stüdyo')+(state.env!=='space'&&state.floor?' · '+t('gölge %{n}',{n:Math.round(state.shadowOpacity*100)}):''),
+  'board-env':()=>t(state.env==='space'?'Uzay':'Stüdyo')+(state.env!=='space'&&state.floor?' · '+t('gölge %{n}',{n:Math.round(state.shadowOpacity*100)}):'')+(state.env!=='space'&&state.floorGloss?' · '+t('parlak'):''),
   'board-light':()=>{const n=state.lights.length;return n?t(modOf(state.lights[0].mod).n)+(n>1?' + '+(n-1):''):t('Işık yok');},
   'dev-screen':()=>{const d=sel();return d&&d.video?d.videoName||t('Video'):d&&d.img?d.imgName||t('Görsel'):t('Görsel yok');},
   'dev-model':()=>{const d=sel();if(!d)return '';const c=COLORS.find(x=>x.k===d.colorKey);return t(typeName(d))+(c&&d.type!=='model'?' · '+t(c.n):'');},

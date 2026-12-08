@@ -29,7 +29,7 @@ function onGlobal(key){
 const bindColor=(id,key,fn)=>{const el=$('#'+id);el.value=state[key];el.addEventListener('input',()=>{state[key]=el.value;fn();});};
 bindColor('solid','solid',bgCss);bindColor('bg1','bg1',bgCss);bindColor('bg2','bg2',bgCss);
 const bindSwitch=(id,key,fn)=>{const el=$('#'+id);el.checked=state[key];el.addEventListener('change',()=>{state[key]=el.checked;if(fn)fn();applyTransform();syncUI();});};
-bindSwitch('showDome','showDome',()=>renderDome());bindSwitch('floor','floor');bindSwitch('wall','wall');bindSwitch('markers','markers');
+bindSwitch('showDome','showDome',()=>renderDome());bindSwitch('floor','floor');bindSwitch('wall','wall');bindSwitch('floorGloss','floorGloss');bindSwitch('markers','markers');
 bindSwitch('selfShadow','selfShadow',()=>RT.forEach(o=>o.holder.traverse(x=>{if(x.isMesh)x.receiveShadow=state.selfShadow&&!x.material.userData.glare;})));
 bindColor('shadowColor','shadowColor',applyTransform);
 bindSwitch('worldLights','worldLights');
@@ -46,7 +46,7 @@ makeSlider($('#gradAngleSlot'),{id:'g-gang',k:'gradAngle',l:t('Açı'),min:0,max
 onSyncUI(()=>{
   // inputs bound once at start-up; templates change state underneath them
   ['solid','bg1','bg2','shadowColor'].forEach(k=>{const el=$('#'+k);if(el&&document.activeElement!==el)el.value=state[k];});
-  ['floor','wall','markers','selfShadow','showDome','worldLights'].forEach(k=>{const el=$('#'+k);if(el)el.checked=!!state[k];});
+  ['floor','wall','floorGloss','markers','selfShadow','showDome','worldLights'].forEach(k=>{const el=$('#'+k);if(el)el.checked=!!state[k];});
   // studio-only and space-only rows ([data-env], style.css)
   document.documentElement.dataset.env=state.env||'studio';
   sizeEl.value=String(state.size);formatEl.value=state.format;previewEl.checked=state.photoPreview;
@@ -57,6 +57,7 @@ onSyncUI(()=>{
   $('#gradAngleSlot').hidden=state.bg!=='gradient'||state.gradType==='radial';  // the angle is for linear gradients
   $('#shadowSlot').hidden=state.env==='space'||!(state.floor||state.wall);
   $('#wallSlot').hidden=!state.wall;
+  $('#glossSlot').hidden=!state.floorGloss;
   $('#export').textContent=t('{f} indir',{f:state.format==='jpg'?'JPG':'PNG'});  // png24: still a .png
 });
 

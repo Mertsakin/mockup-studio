@@ -75,6 +75,8 @@ const G=()=>state.scene;
 makeSlider($('#lidSlot'),{id:'d-lid',k:'lidAngle',l:t('Kapak açısı'),s:t('Kapak'),min:70,max:170,step:1,reset:112,f:fDeg},sel);
 makeSlider($('#shadowSlot'),{id:'g-shadow',k:'shadowOpacity',l:t('Yoğunluk'),min:.05,max:1,step:.01,reset:.55,f:fPct},()=>state);
 makeSlider($('#wallSlot'),{id:'g-wall',k:'wallGap',l:t('Duvar mesafesi'),s:t('Duvar'),min:0,max:1.5,step:.01,reset:.35,f:fPct},()=>state);
+makeSlider($('#glossSlot'),{id:'g-refl',k:'floorReflect',l:t('Yansıma opaklığı'),s:t('Opaklık'),min:0,max:1,step:.01,reset:.45,f:fPct},()=>state);
+makeSlider($('#glossSlot'),{id:'g-gblur',k:'floorBlur',l:t('Yansıma bulanıklığı'),s:t('Bulanıklık'),min:0,max:1,step:.01,reset:.5,f:fPct},()=>state);
 makeSlider($('#ambientSlot'),{id:'g-exp',k:'exposure',l:t('Pozlama'),min:.4,max:2.2,step:.01,reset:1,f:v=>v.toFixed(2),after:()=>{renderer.toneMappingExposure=state.exposure;}},()=>state);
 makeSlider($('#ambientSlot'),{id:'g-amb',k:'ambient',l:t('Ortam ışığı'),s:t('Ortam'),min:0,max:2,step:.01,reset:1,f:fPct,note:t('Işıkların dışında kalan genel aydınlık. Azaldıkça gölgeler koyulaşır.'),after:applyAmbient},()=>state);
 function syncSliders(){SLIDERS.forEach(syncOne);}

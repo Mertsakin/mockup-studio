@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {RT,setHolder} from '../devices/rt.js';
 import {updateLights} from '../lights/runtime.js';
 import {updateFocus} from './lens.js';
+import {placeReflection} from './reflection.js';
 import {camera,req,scene,shift} from './renderer.js';
 import {comp,ground,groundMat,pivot,wall} from './stage.js';
 import {byId,floorOn,state,view} from '../state/state.js';
@@ -75,6 +76,7 @@ function applyTransform(){
   RT.forEach(o=>o.holder.traverse(x=>{if(x.userData.ao)x.visible=floorOn()&&aoN.set(0,0,1).transformDirection(x.matrixWorld).dot(aoUp)>.97;}));
   const ex=extents(),R=view.fitRadius;
   ground.position.set(pivot.position.x,ex.y-.004,0);ground.visible=floorOn();
+  placeReflection();  // the glossy floor's mirror plane follows the floor (after the floor is placed)
   wall.position.set(pivot.position.x,ex.y-.004+2000,ex.z-state.wallGap*R);wall.visible=state.wall&&state.env!=='space';
   groundMat.opacity=state.shadowOpacity;groundMat.color.set(state.shadowColor);
   updateLights();

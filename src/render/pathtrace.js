@@ -9,6 +9,7 @@ import {byId,floorOn as floorShown,state,view} from '../state/state.js';
 import {D2R,V3,mkCanvas} from '../util.js';
 import {paintGradient} from './backgrounds.js';
 import {apertureCm,dof,dofOn,focusDistance} from './lens.js';
+import {reflectionLayer,reflectionPlane} from './reflection.js';
 
 /* Photo quality (three-gpu-pathtracer): the export (renderPathTraced) and the idle preview (previewTick) share one
    studio set-up (setupStudio), applied to the live scene and undone right after; nothing else ever sees it, because
@@ -175,7 +176,7 @@ function orderedIds(scene,fn){
 function setupStudio(env){
   const R=view.fitRadius,undo=[],added=[];
   const set=(o,k,v)=>{undo.push([o,k,o[k]]);o[k]=v;};
-  set(lightRoot,'visible',false);set(hemi,'visible',false);set(ground,'visible',false);set(wall,'visible',false);
+  set(lightRoot,'visible',false);set(hemi,'visible',false);set(ground,'visible',false);set(wall,'visible',false);set(reflectionPlane,'visible',false);
   overlays.forEach(o=>set(o,'visible',false));
   const coatless=new Map();
   RT.forEach((o,id)=>{
@@ -448,6 +449,8 @@ async function renderPathTraced(samples,onProgress,budgetMs=60000,backdrop=null)
     catch(e){console.warn('OIDN kullanılamadı, basit gürültü giderme ile devam:',e);}
   if(fix)fixFloor(raw,fix);
   if(fix&&fix.clear)shadowToAlpha(raw,fix);
+  // the glossy floor: its reflection (raster, behind the devices' depth) laid over the finished picture
+  const refl=reflectionLayer(raw.width,raw.height);if(refl)raw.getContext('2d').drawImage(refl,0,0);
   if(onProgress)onProgress(1);
   return raw;
 }

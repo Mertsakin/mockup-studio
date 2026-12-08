@@ -32,6 +32,8 @@ const state={
   pano:null,
   // env 'space' (Uzay): no floor, wall or contact shadows, free orbit over the top (render/transform.js orbit);
   // worldLights: the lights turn with the scene instead of staying with the camera
+  // glossy floor (render/reflection.js): on/off, the reflection's opacity, and how soft it gets with height
+  floorGloss:false,floorReflect:.45,floorBlur:.5,
   env:'studio',worldLights:false,
   // depth of field (render/lens.js): null = off; {on, f, focus, blades, bg}
   dof:null,
