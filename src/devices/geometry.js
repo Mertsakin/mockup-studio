@@ -57,10 +57,19 @@ function slotTexture(n,wpx,hpx,color){
    right under where a device touches it (w x d in cm, local XZ). Hidden by applyTransform unless the floor is on and
    the plane faces up; skipped by the path tracer, which computes real contact shadows. */
 const AO_TEX={};
+/* The contact shadow's strength over the plane, for an alpha map: three reads alpha maps from the green channel, so
+   the falloff is written as grey levels on an opaque canvas (it was a black shape on a transparent one: zero green, so
+   the shadows never showed). Full strength inside a rectangle inset by the soft margin, falling smoothly to nothing at
+   the plane's edge (a squared smoothstep on the distance outside the rectangle, rounded at the corners). */
 function aoTexture(w,d,soft){
   const key=(w/d).toFixed(2)+'/'+soft;if(AO_TEX[key])return AO_TEX[key];
-  const W=512,H=Math.max(48,Math.round(512*d/w)),c=mkCanvas(W,H),g=c.getContext('2d'),pad=soft*Math.min(W,H)*.22;
-  g.filter='blur('+(pad*.55).toFixed(1)+'px)';g.fillStyle='#000';g.fillRect(pad*1.1,pad*1.1,W-2.2*pad,H-2.2*pad);
+  const W=256,H=Math.max(32,Math.round(256*d/w)),c=mkCanvas(W,H),g=c.getContext('2d'),img=g.createImageData(W,H),px=img.data;
+  const pad=Math.max(2,soft*Math.min(W,H)*.3),x0=pad,x1=W-pad,y0=pad,y1=H-pad;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const dx=Math.max(x0-(x+.5),0,(x+.5)-x1),dy=Math.max(y0-(y+.5),0,(y+.5)-y1),t=Math.min(1,Math.hypot(dx,dy)/pad);
+    const s=1-t*t*(3-2*t),v=Math.round(255*s*s),i=(y*W+x)*4;px[i]=px[i+1]=px[i+2]=v;px[i+3]=255;
+  }
+  g.putImageData(img,0,0);
   return AO_TEX[key]=new THREE.CanvasTexture(c);
 }
 function aoPlane(w,d,opacity,y,soft){
