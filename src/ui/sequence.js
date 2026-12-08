@@ -180,6 +180,7 @@ function drawCard(){
 // a transition's duration kept within its clips (and clear of the clips' other transitions)
 function clampTr(i){const s=seq(),t=s.transitions[i];if(t.kind==='cut'){t.dur=0;return;}t.dur=Math.round(Math.max(TR_MIN,Math.min(t.dur,maxTrDur(s,i,boardDur)))*100)/100;}
 function moveHead(){
+  if(!S.on)return;  // playing elsewhere (the presentation): the strip and the bar's fields are not shown
   const ph=$('#seqPh');if(ph)ph.style.left=xOf(S.t)+'px';
   const tf=$('#tlT');if(document.activeElement!==tf)tf.value=fmtT(S.t);$('#tlDur').textContent='/ '+fmtT(total())+' '+tx('sn');
   view.querySelectorAll('.seq-clip').forEach(el=>{const c=L[+el.dataset.i];if(!c)return;const u=Math.max(0,Math.min(1,(S.t-c.start)/c.dur));el.querySelector('.seq-prog').style.width=(u*100)+'%';el.classList.toggle('active',c.board===doc.active);});
@@ -255,7 +256,9 @@ function trimKey(e,c,end){
 function scrub(e){if(e.button!==0)return;e.preventDefault();stop();const r=view.getBoundingClientRect();loop(e,ev=>seekTo(Math.round(tOf(ev.clientX-r.left)*fps())/fps()));}
 
 /* ---------- playback */
-const live={win:null,frozen:null,mixed:null};  // mixed: the board whose camera / devices / lights hold mixed values now
+const live={win:null,frozen:null,mixed:null};
+// how a board that comes up is framed while playing: the workspace's fit, or the presentation's (setFit)
+let fit=fitActive;  // mixed: the board whose camera / devices / lights hold mixed values now
 let over=null,og=null,raf=0,last=0;
 function overlay(){
   if(!over){over=document.createElement('canvas');over.className='seq-over';over.hidden=true;frame.appendChild(over);og=over.getContext('2d');}
@@ -274,12 +277,12 @@ function captureLive(t){
 }
 let switched=false;  // a board came up during this tick: the clock restarts after it (the switch takes a moment)
 // while playing the stage frames the board that came up (it may be off screen on the canvas); scrubbing leaves the view
-function showBoard(id,t){if(doc.active!==id){activate(id,S.playing);if(S.playing)fitActive();switched=true;}seekBoard(t);}
+function showBoard(id,t){if(doc.active!==id){activate(id,S.playing);if(S.playing)fit();switched=true;}seekBoard(t);}
 // the transition window opens: the outgoing board's frame is frozen (shown by the live scene when it is the active
 // board; otherwise it is brought up for that: playback started inside the window)
 function enterWindow(f){
   live.win=f.clip;live.frozen=null;
-  if(doc.active!==f.a.board){activate(f.a.board,true);fitActive();switched=true;}
+  if(doc.active!==f.a.board){activate(f.a.board,true);fit();switched=true;}
   seekBoard(f.a.t);live.frozen=captureLive(f.a.t);
 }
 // the window closed (or playback stopped in it): the live board gets its own values back
@@ -325,13 +328,13 @@ function drawOverlay(f,e){
 function play(){
   if(S.playing){stop();return;}
   relayout();if(!L.length)return;
-  stopBoard();S.playing=true;A.mute=true;holdHistory(true);fitActive();
+  stopBoard();S.playing=true;A.mute=true;holdHistory(true);fit();
   if(S.t>=total()-1e-6)S.t=0;last=performance.now();
   seekTo(S.t,true);
   const tick=now=>{
     if(!S.playing)return;
     let t=S.t+(now-last)/1000;last=now;
-    if(t>=total()){if(seq().loop)t%=total();else{t=total();seekTo(t,true);stop();return;}}
+    if(t>=total()){if(seq().loop||S.loopAlways)t%=total();else{t=total();seekTo(t,true);stop();return;}}
     seekTo(t,true);if(switched){switched=false;last=performance.now();}raf=requestAnimationFrame(tick);
   };
   raf=requestAnimationFrame(tick);emitBoards();
@@ -375,10 +378,14 @@ new ResizeObserver(()=>{if(S.on)draw();}).observe(view);
 // not on the card itself, a chip, a clip, the + button or a menu drops the selection and closes the card (the canvas,
 // the panels, the bar, the strip's empty parts alike)
 document.addEventListener('pointerdown',e=>{
-  if(S.playing&&!e.target.closest('#tlPlay,#tlLoop'))stop();
+  if(S.playing&&!e.target.closest('#tlPlay,#tlLoop,.present-bar'))stop();
   if(S.sel&&S.on&&!e.target.closest('#seqView .kpop,#seqView .seq-tr,#seqView .seq-clip,#seqView .seq-add,.menu')){S.sel=null;draw();}
 },true);
 // the loop toggle of the bar applies to the sequence here
 const toggleLoop=()=>{seq().loop=!seq().loop;dirty();draw();};
-const SEQ={active,setView,draw,play,stop,seek,key,toggleLoop,playing:()=>S.playing,loop:()=>seq().loop!==false,count:()=>seq().clips.length,time:()=>S.t,parseSeek:t=>{if(Number.isFinite(t))seek(t);}};
+/* For the presentation (present.js): the framing, always looping, the clip under the playhead, a jump between clips */
+function setFit(fn,loopAlways){fit=fn||fitActive;S.loopAlways=!!loopAlways;}
+function clipNow(){relayout();const f=seqAt(L,S.t);return f?{i:f.clip,n:L.length,board:L[f.clip].board}:null;}
+function jump(d){relayout();if(!L.length)return;const f=seqAt(L,S.t),i=f?(f.clip+d+L.length)%L.length:0,was=S.playing;stop();seekTo(L[i].start+L[i].tin+1e-3,false);fit();if(was)play();}  // past the transition into it: the clip itself
+const SEQ={active,setView,draw,play,stop,seek,key,toggleLoop,setFit,clipNow,jump,playing:()=>S.playing,loop:()=>seq().loop!==false,count:()=>seq().clips.length,time:()=>S.t,parseSeek:t=>{if(Number.isFinite(t))seek(t);}};
 export {SEQ};

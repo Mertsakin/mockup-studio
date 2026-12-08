@@ -428,6 +428,8 @@ html.present #gl{cursor:default!important}
 .present-bar.idle{opacity:0;pointer-events:none}
 .present-bar .ib{color:var(--present-ink)}
 .present-bar .ib:disabled{opacity:.35}
+.present-bar .pb-seq{width:auto;padding:0 9px 0 7px;gap:5px;font-size:12px}
+.present-bar .pb-seq[aria-pressed="true"]{background:var(--present-field)}
 .present-bar .tip{background:var(--present-ink);color:var(--present-bar);top:auto;bottom:calc(100% + 8px)}
 .pb-name{display:inline-flex;align-items:baseline;gap:8px;padding:0 10px;font-size:12px;line-height:16px;white-space:nowrap;max-width:36ch;overflow:hidden;text-overflow:ellipsis}
 .pb-name b{font-weight:600}
