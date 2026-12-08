@@ -53,8 +53,9 @@ function itemsFor(){
   }
   return out;
 }
-// the timeline's key menu uses the same element (timeline.js)
-export {open as openMenu,close as closeMenu};
+// the timeline's key menu uses the same element (timeline.js); the layer tree opens the selection's menu (shell.js)
+const openSelectionMenu=(x,y)=>{at={x,y};open(x,y,itemsFor());};
+export {open as openMenu,close as closeMenu,openSelectionMenu};
 // where the menu was opened: "Buraya … ekle" puts the new item there
 let at={x:0,y:0};
 canvas.addEventListener('contextmenu',e=>{

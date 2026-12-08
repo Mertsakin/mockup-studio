@@ -183,7 +183,7 @@ function onMove(e){
       // anchor = opposite corner; new size from the pointer's projection on the item's axes
       const ax=r.cx+(-drag.sx*r.w/2)*cos-(-drag.sy*r.h/2)*sin,ay=r.cy+(-drag.sx*r.w/2)*sin+(-drag.sy*r.h/2)*cos;
       const dx=p.x-ax,dy=p.y-ay,lx=(dx*cos+dy*sin)*drag.sx,ly=(-dx*sin+dy*cos)*drag.sy;
-      const k=scale(Math.max(lx/r.w,ly/r.h)),w=r.w*k,h=r.h*k;
+      const q=scale(Math.max(lx/r.w,ly/r.h)),w=r.w*q,h=r.h*q;  // (q, not k: k converts screen to board px below)
       const cx=ax+(drag.sx*w/2)*cos-(drag.sy*h/2)*sin,cy=ay+(drag.sx*w/2)*sin+(drag.sy*h/2)*cos;
       if(!drag.flow)setCenter(it,(cx-s.x)*k,(cy-s.y)*k);
     }

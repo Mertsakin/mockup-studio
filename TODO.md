@@ -110,7 +110,7 @@ Bizi ayıran: tarayıcıda yol izleme + gerçek ışık kurulumu + URL'den otoma
 - [ ] Ekranın gövdeye yansıyan ışığı (`SCREEN_GLOW`) ve ortam kalibrasyonu: farklı sahnelerle ince ayar (v2).
 - [x] Ekran camı yansımasına kullanıcı ayarı (yoğunluk %0–150, 18 Ekim). [ ] Sıyırma açısında ekranı soldurmasın (v2).
 - [x] **Alan derinliği (bokeh)** ve odak noktası seçimi: objektif hazırları (24–200 mm), mm alanı, Bokeh anahtarı (diyafram, odak: cihaz ya da sahneden nokta, diyafram şekli, arka planı bulanıklaştır); Hızlı ve Fotoğraf kalitesinde, videoda.
-- [x] **Kameraya bağlı odak kipleri** (17 Ekim): Odak segmenti Hedef / Kadraj noktası (tuvalde sürüklenen artı; altındaki cihaz netleşir, kamera animasyonunda öne gelen netleşir, kare üretmez) / Uzaklık (`scene.focusDist`, m olarak; "Buna odakla" ile odak çekme anahtar kareleri); diyafram da kameranın animasyonlanabilir alanı. Odak etiketi tuvalde. [x] Odak çekme hazır hareketi, kayıtlı açılarda diyafram/odak (8 Aralık). [ ] Sonra: kadraj kipinde boş alanda yumuşak geçiş (şu an en yakın cihaza atlıyor).
+- [x] **Kameraya bağlı odak kipleri** (17 Ekim): Odak segmenti Hedef / Kadraj noktası (tuvalde sürüklenen artı; altındaki cihaz netleşir, kamera animasyonunda öne gelen netleşir, kare üretmez) / Uzaklık (`scene.focusDist`, m olarak; "Buna odakla" ile odak çekme anahtar kareleri); diyafram da kameranın animasyonlanabilir alanı. Odak etiketi tuvalde. [x] Odak çekme hazır hareketi, kayıtlı açılarda diyafram/odak (8 Aralık). [x] Kadraj kipinde boş alanda yumuşak geçiş (8 Aralık).
 - [ ] **Yansıtıcı / dokulu zemin** (v2): parlak masa, mermer, ahşap, beton; raster'da ayna geçişi + lisanslı/prosedürel dokular.
 - [x] **GLB içe aktarma** (17 Ekim): Varlıklar sekmesine ya da cihaz menüsünden `.glb` yüklenir, cihaz gibi yerleşir (gizmo, kaydırıcılar, katman ağacı, Zemine oturt, Odakla, animasyon izleri), Boyut (cm) + "Gerçek ölçü", malzemeler dosyadan, Hızlı ve Fotoğraf kalitesinde; `.mockup.zip` içinde saklanır. [x] Model açılırken ilerleme kartı (8 Aralık). [ ] Sonra: ekran malzemesini işaretleme (GLB'deki bir yüzeye ekran görüntüsü), modelden gölge/temas ayarı.
 - [ ] Cihaz detayları devamı (v2): jenerik kamera lensleri, monitör ayağı formu.
@@ -129,8 +129,8 @@ Bizi ayıran: tarayıcıda yol izleme + gerçek ışık kurulumu + URL'den otoma
 
 **Sıradaki öncelik:** yukarıdaki "Sıradaki yol" bölümüne bak.
 
-- [x] **Çoklu seçim:** Shift/⌘ ile cihaz ve 2B öğe seçip birlikte taşıma, silme, çoğaltma, kopyalama. (Grubu birlikte döndürme / ölçekleme ve sürükleyerek kutu seçimi henüz yok.)
-- [x] **Sağ tık bağlam menüsü:** kopyala, yapıştır, çoğalt, sil, katman sırası, odakla, metni düzenle. (Katman ağacında sağ tık henüz yok.)
+- [x] **Çoklu seçim:** Shift/⌘ ile cihaz ve 2B öğe seçip birlikte taşıma, silme, çoğaltma, kopyalama; kutu seçimi (boş tuvalde ya da ⌘ + sürükle), grubu birlikte döndürme ve ölçekleme (8 Aralık).
+- [x] **Sağ tık bağlam menüsü:** kopyala, yapıştır, çoğalt, sil, katman sırası, odakla, metni düzenle; katman ağacında da (8 Aralık).
 - [x] Artboard'lar arası cihaz ve öğe kopyalama (⌘C → başka artboard → ⌘V). [x] Artboard çoğaltırken yerleşim seçimi (yanına / altına, 18 Ekim).
 - [x] **Metin katmanı** (14 Ekim): bkz. "Sıradaki yol" 1.
 - [x] **Mağaza görseli üretici** (14 Ekim; yerelleştirme hariç): bkz. "Sıradaki yol" 4.

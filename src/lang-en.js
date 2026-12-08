@@ -1367,4 +1367,8 @@ export default {
   'Gölgenin opaklığı (%)':'Shadow opacity (%)',
   'Odak çekme':'Rack focus',
   '0,4 – 1,8 sn':'0.4 – 1.8 s',
+  'Grubu döndür':'Rotate group',
+  'Grubu ölçekle':'Scale group',
+  '+ sürükle':'+ drag',
+  'Kutuyla seç (boş alanda; tuval dışında sürükle de)':'Box select (on empty space; or drag around the boards)',
 };

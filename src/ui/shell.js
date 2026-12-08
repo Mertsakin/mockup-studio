@@ -9,6 +9,7 @@ import {renderDome} from './dome.js';
 import {setGizmoMode,showGizmo} from './gizmo.js';
 import {hydrateIcons,icon} from './icons.js';
 import {removeItem,selectItem} from './items.js';
+import {openMenu as openCtxMenu,openSelectionMenu} from './context-menu.js';
 import {isMulti,selection,toggle} from './selection.js';
 import {onSyncUI,syncAll} from './sync.js';
 import {boardScreen} from './layout.js';
@@ -68,6 +69,10 @@ function node(o){
     b.addEventListener('click',e=>{e.stopPropagation();fn(el);});act.appendChild(b);});
   el.addEventListener('click',e=>{if(e.target.closest('.tw')){o.toggle();return;}o.pick(e);});
   if(o.rename)el.querySelector('.nm').addEventListener('dblclick',e=>{e.stopPropagation();o.rename(el);});
+  // right-click: the canvas's menu for devices and items (after selecting the row), the row's own actions otherwise
+  el.addEventListener('contextmenu',e=>{e.preventDefault();
+    if(o.menu){o.menu(e);return;}
+    const acts=o.actions||[];if(acts.length)openCtxMenu(e.clientX,e.clientY,acts.map(([ic,label,fn])=>[ic,label,()=>fn(el)]));});
   return el;
 }
 function startRename(el,b){
@@ -98,12 +103,14 @@ function renderTree(){
     // frames show their children under them, indented (topmost first, like the canvas)
     const isRoot=it=>!(it.parent!=null&&items.some(x=>x.id===it.parent&&x.kind==='frame'));
     const itemNode=(it,depth=0)=>{tree.appendChild(node({child:true,depth,name:it.name,icon:it.kind==='text'?'text-square':it.kind==='frame'?'hashtag':'gallery',anim:hasAnim(it)||!!it.fx,sel:picked(it),
-      pick:e=>{if(!multiPick(e,it))go(()=>selectItem(it.id));},actions:live?[['trash-bin-minimalistic',t('Sil'),()=>removeItem(it.id)]]:[]}));
+      pick:e=>{if(!multiPick(e,it))go(()=>selectItem(it.id));},actions:live?[['trash-bin-minimalistic',t('Sil'),()=>removeItem(it.id)]]:[],
+      menu:e=>{go(()=>{if(!picked(it))selectItem(it.id);});openSelectionMenu(e.clientX,e.clientY);}}));
       if(it.kind==='frame')items.filter(x=>x.parent===it.id).reverse().forEach(x=>itemNode(x,depth+1));};
     items.filter(it=>it.front&&isRoot(it)).reverse().forEach(it=>itemNode(it));
     devNames(devs).forEach((n,i)=>{const d=devs[i];
       tree.appendChild(node({child:true,name:n,icon:DEV_ICON[d.type]||'smartphone',anim:hasAnim(d),sel:picked(d),
         pick:e=>{if(!multiPick(e,d))go(()=>{state.selected=d.id;syncAll();setUi({kind:'device'});syncTool();});},
+        menu:e=>{go(()=>{if(!picked(d)){state.selected=d.id;syncAll();setUi({kind:'device'});syncTool();}});openSelectionMenu(e.clientX,e.clientY);},
         actions:live?[['trash-bin-minimalistic',t('Sil'),()=>{state.selected=d.id;syncAll();$('#removeDevice').click();}]]:[]}));});
     lightNames(lights).forEach((n,i)=>{const L=lights[i];
       tree.appendChild(node({child:true,name:n,dot:L.color,anim:hasAnim(L),sel:live&&ui.kind==='light'&&state.selLight===L.id,

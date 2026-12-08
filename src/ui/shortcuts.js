@@ -14,7 +14,7 @@ const C=MAC?'⌘':'Ctrl',S='⇧',O=MAC?'⌥':'Alt';
 const SHEET=()=>[
   [t('Araçlar'),[['V',t('Seç')],['W',t('Taşı (eksenler)')],['E',t('Döndür (eksenler)')],['O',t('Yörünge')],['H',t('Kaydır (basılı Boşluk da)')],[C+' T',t('Cihazı ölçekle (serbest dönüştürme)')+(MAC?'; '+t('tarayıcı ⌘T’yi alırsa Ctrl T'):'')]]],
   [t('Ekle'),[['T',t('Metin aracı: tıkladığın yere')],['F',t('Çerçeve aracı: tıkla ya da sürükleyerek çiz ({s} kare, {o} merkezden)',{s:S,o:O})],['A',t('Artboard')],['D',t('Cihaz menüsü')],['L',t('Işık menüsü')]]],
-  [t('Düzen'),[[C+' Z',t('Geri al')],[S+' '+C+' Z',t('Yinele')],[C+' C / X / V',t('Kopyala / kes / yapıştır')],[C+' D',t('Çoğalt')],[C+' A',t('Tümünü seç')],[t('Sil'),t('Sil')],
+  [t('Düzen'),[[C+' Z',t('Geri al')],[S+' '+C+' Z',t('Yinele')],[C+' C / X / V',t('Kopyala / kes / yapıştır')],[C+' D',t('Çoğalt')],[C+' A',t('Tümünü seç')],[C+' '+t('+ sürükle'),t('Kutuyla seç (boş alanda; tuval dışında sürükle de)')],[t('Sil'),t('Sil')],
     [S+' '+t('tıklama'),t('Seçime ekle / çıkar')],[t('Oklar'),t('Kaydır (1 px, {s} 10 px); auto layout içinde sırayı değiştir',{s:S})],['Enter',t('Metni düzenle')],['Esc',t('Seçimi bırak / aracı iptal et')]]],
   [t('Çerçeve'),[[O+' '+C+' G',t('Seçimi çerçeveye al')],[S+' A',t('Auto layout ekle')],[S+' '+C+' G',t('Çerçeveden çıkar')]]],
   [t('Sıra'),[[C+' ]',t('Öne')],[C+' [',t('Arkaya')],[S+' '+C+' ]',t('En öne')],[S+' '+C+' [',t('En arkaya')]]],

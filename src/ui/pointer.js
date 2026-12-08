@@ -11,6 +11,7 @@ import {lightMoved} from './dome.js';
 import {gizmoDown,gizmoHot,gizmoMove,gizmoUp,showGizmo} from './gizmo.js';
 import {itemAt,startItemDrag} from './items.js';
 import {frame,renderItems} from './layout.js';
+import {startMarquee} from './marquee.js';
 import {inSel,isMulti,moveGroupFrom,saveGroup,toggle} from './selection.js';
 import {syncSliders} from './sliders.js';
 import {syncAll,syncUI} from './sync.js';
@@ -79,6 +80,8 @@ canvas.addEventListener('pointerdown',e=>{
   const id=!front&&!lidHit?pick(e.clientX,e.clientY):null,dev=id&&state.devices.find(d=>d.id===id);
   const hit=front||dev||(!lidHit&&itemAt(e.clientX,e.clientY,false))||null;
   if(hit&&(e.shiftKey||e.metaKey||e.ctrlKey)){release();showGizmo(false);toggle(hit);return;}
+  // ⌘ / Ctrl + drag on empty space: box selection (marquee.js) instead of orbiting
+  if(!hit&&!lidHit&&(e.metaKey||e.ctrlKey)&&startMarquee(e)){release();showGizmo(false);return;}
   const multi=hit&&isMulti()&&inSel(hit);
   if(hit&&!hit.type){release();showGizmo(false);startItemDrag(e,hit,multi);return;}
   if(lidHit){lightDrag=lidHit;if(state.selLight!==lidHit){state.selLight=lidHit;syncAll();}setUi({kind:'light'});return;}

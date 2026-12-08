@@ -88,8 +88,8 @@ function frameRay(fx,fy){
 }
 const okHit=h=>h.object.visible&&!h.object.userData.ao&&!h.object.userData.decal;
 /* What the frame point lands on: the nearest device or model along the ray (a model by its bounding box: cheap, and
-   close enough for a focus plane). Nothing there: the device whose centre is nearest the ray, so the focus is still a
-   pure function of the scene (a video frame does not depend on the frames before it). */
+   close enough for a focus plane). Nothing there: the devices' depths blended by how near the ray passes each (the
+   nearest one names it), still a pure function of the scene (a video frame does not depend on the frames before it). */
 function updateFocus(){
   if(hold.on||focusMode()!=='frame'||!dofOn())return;
   const [fx,fy]=dof().focus.frame;frameRay(fx,fy);
@@ -100,9 +100,12 @@ function updateFocus(){
     if(h&&h.distance<bt){bt=h.distance;best={id,p:h.point};}
   });
   if(best){frameFocus.dist=depthOf(best.p);frameFocus.dev=best.id;frameFocus.hit=true;return;}
-  let near=null,nd=Infinity;
-  state.devices.forEach(d=>{const c=deviceCenter(d);if(!c)return;const k=ray.ray.distanceToPoint(c)/Math.max(1,c.distanceTo(ray.ray.origin));if(k<nd){nd=k;near={id:d.id,c};}});
-  if(near){frameFocus.dist=depthOf(near.c);frameFocus.dev=near.id;frameFocus.hit=false;}
+  // nothing under the point: a blend of the devices' depths weighted by how near the ray passes each (inverse square of
+  // the angular miss), so the focus glides across empty space instead of jumping from one device to the next
+  let near=null,nd=Infinity,sw=0,sd=0;
+  state.devices.forEach(d=>{const c=deviceCenter(d);if(!c)return;const k=ray.ray.distanceToPoint(c)/Math.max(1,c.distanceTo(ray.ray.origin));
+    const w=1/(k*k+1e-4);sw+=w;sd+=w*depthOf(c);if(k<nd){nd=k;near={id:d.id,c};}});
+  if(near){frameFocus.dist=sd/sw;frameFocus.dev=near.id;frameFocus.hit=false;}
 }
 // distance from the camera to the focus plane, by mode
 function focusDistance(){

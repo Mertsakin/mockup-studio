@@ -26,6 +26,8 @@ import './ui/navigator.js';
 import './ui/arrange.js';
 import './render/photo-preview.js';
 import './ui/pointer.js';
+import './ui/marquee.js';
+import './ui/group-box.js';
 import './ui/dome.js';
 import './export/export.js';
 import './ui/shell.js';

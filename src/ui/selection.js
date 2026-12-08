@@ -163,17 +163,18 @@ addEventListener('keydown',e=>{
 /* ---------- outlines of the group's members (the single selection has its own boxes) */
 const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('msel');svg.setAttribute('aria-hidden','true');$('#stagearea').appendChild(svg);
 let raf=0;
+// a device's or item's outline on screen (stage px): the device's projected hull, the item's rotated rectangle
+function screenPoly(o){
+  if(o.type)return outline(o.id);
+  const s=boardScreen();if(!s)return null;
+  const r=itemRect(o,s.w,s.h),a=r.rot*D2R,c=Math.cos(a),n=Math.sin(a);
+  return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>({x:s.x+r.cx+(u*r.w/2)*c-(v*r.h/2)*n,y:s.y+r.cy+(u*r.w/2)*n+(v*r.h/2)*c}));
+}
 function draw(){
   raf=0;
   if(!isMulti()){svg.innerHTML='';return;}
-  const s=boardScreen();let h='';
-  selection().forEach(o=>{
-    let pts=null;
-    if(o.type)pts=outline(o.id);
-    else if(s){const r=itemRect(o,s.w,s.h),a=r.rot*D2R,c=Math.cos(a),n=Math.sin(a);
-      pts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>({x:s.x+r.cx+(u*r.w/2)*c-(v*r.h/2)*n,y:s.y+r.cy+(u*r.w/2)*n+(v*r.h/2)*c}));}
-    if(pts)h+='<polygon points="'+pts.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ')+'"/>';
-  });
+  let h='';
+  selection().forEach(o=>{const pts=screenPoly(o);if(pts)h+='<polygon points="'+pts.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ')+'"/>';});
   svg.innerHTML=h;
 }
 const schedule=()=>{if(!raf)raf=requestAnimationFrame(draw);};
@@ -250,4 +251,4 @@ addEventListener('keydown',e=>{
   if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();select([]);}
 },true);
 
-export {copyToClipboard,deleteSelection,frameSelection,unframeSelection,duplicateSelection,hasClip,inSel,isMulti,moveGroupFrom,nudge,paste,copySelection,saveGroup,select,selectAll,selection,toggle};
+export {screenPoly,copyToClipboard,deleteSelection,frameSelection,unframeSelection,duplicateSelection,hasClip,inSel,isMulti,moveGroupFrom,nudge,paste,copySelection,saveGroup,select,selectAll,selection,toggle};
