@@ -18,25 +18,27 @@ const LIGHT_PROPS=['az','el','dist','intensity','size','angle','penumbra'];
 const ITEM_PROPS=['x','y','w','h','size','rot','opacity'];
 const MAX_DUR=30;
 // what a target is: the camera has a lens, a light a direction, a device a type; the rest are 2D items
-const kindOf=o=>o.fov!==undefined?'camera':o.az!==undefined?'light':o.type?'device':'item';
+// a music layer (state/music.js) says so
+const kindOf=o=>o.music?'music':o.fov!==undefined?'camera':o.az!==undefined?'light':o.type?'device':'item';
 const isDevice=o=>kindOf(o)==='device';
 function propsOf(o){
   switch(kindOf(o)){
     case 'camera':return CAM_PROPS;
     case 'light':return LIGHT_PROPS.filter(k=>(k!=='dist'&&k!=='size'||o.mod!=='sun')&&(k!=='angle'&&k!=='penumbra'||o.type==='spot'));
+    case 'music':return ['vol'];  // the volume
     case 'device':return ANIM_PROPS.filter(k=>(k!=='lidAngle'||o.type==='laptop')&&(k!=='scroll'||!o.video&&o.type!=='model'));  // a video screen does not scroll, a model has none
     default:return ITEM_PROPS.filter(k=>o.kind==='text'?k!=='w'&&k!=='h':o.kind==='frame'?k!=='size':k!=='size'&&k!=='h');
   }
 }
 // angles the editor wraps to ±180°: their keys are unwrapped when recorded, so a turn through 180° takes the short way
-const WRAPS={camera:['ry','rz'],light:['az'],device:[],item:[]};
+const WRAPS={camera:['ry','rz'],light:['az'],device:[],item:[],music:[]};
 // a target's reference in the editor's selection / maps (device, item and light ids are separate counters)
 /* What plays a target's animation in an embed (embed/player.js): o.drive 'time' (a loop on the clock) | 'scroll' (the
    page's scroll through the embed) | absent: the embed's mode decides (loop: time, scroll: scroll). Lets one embed
    loop a text effect while the camera follows the page. Studio-side it changes nothing. */
 const DRIVES={time:'Zamanla oynar',scroll:'Kaydırmayla oynar'};
 const driveOf=o=>o&&DRIVES[o.drive]?o.drive:null;
-const refOf=o=>{const k=kindOf(o);return k==='camera'?'cam':(k==='device'?'d':k==='light'?'l':'i')+o.id;};
+const refOf=o=>{const k=kindOf(o);return k==='camera'?'cam':(k==='device'?'d':k==='light'?'l':k==='music'?'m':'i')+o.id;};
 const EASE={
   smooth:x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,
   linear:x=>x,

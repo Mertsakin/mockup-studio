@@ -1,4 +1,5 @@
 import {isModelFile} from '../devices/model.js';
+import {isAudioFile} from '../io/audio.js';
 import {RT,setHolder} from '../devices/rt.js';
 import {rebuild} from '../devices/runtime.js';
 import {detectScreen,setScreenTexture} from '../devices/screen.js';
@@ -116,11 +117,14 @@ const dropTarget=e=>{if(!e.dataTransfer||!e.dataTransfer.types.includes('Files')
   return !t?'shot':t.closest('#frameDrop')?'frame':t.closest('#bgDrop')?'bg':t.closest('#assetsGroup')?'asset':'shot';};
 window.addEventListener('dragover',e=>{const t=dropTarget(e);if(!t)return;e.preventDefault();frameDrop.classList.toggle('over',t==='frame');bgDrop.classList.toggle('over',t==='bg');drop.classList.toggle('over',t==='shot');});
 // another part of the UI can take dropped / pasted files first (the welcome card while it shows): true = taken
-let router=null;
+let router=null,audioDrop=null;
+const onAudioDrop=fn=>{audioDrop=fn;};
 const routeShots=fn=>{router=fn;};
 window.addEventListener('drop',e=>{
   e.preventDefault();dragDepth=0;[drop,frameDrop,bgDrop].forEach(el=>el.classList.remove('over'));
   const f=e.dataTransfer&&e.dataTransfer.files[0];if(!f)return;
+  // audio files anywhere: music layers (ui/music.js, through the hook: no import cycle)
+  const aud=[...e.dataTransfer.files].filter(isAudioFile);if(aud.length&&audioDrop){audioDrop(aud);return;}
   if(router&&router([...e.dataTransfer.files]))return;
   const t=dropTarget(e);if(t==='frame')loadFrame(f);else if(t==='bg')loadBg(f);else if(t==='shot')loadShot(f);
 });
@@ -146,4 +150,4 @@ onSyncUI(d=>{
   else{$('#frameMain').textContent=tx('Çerçeve PNG\u2019si seç');$('#frameSub').textContent=tx('Ekran bölümü şeffaf bir cihaz çerçevesi. Ekran görüntün o alana yerleşir.');frameDrop.classList.remove('has');}
 });
 
-export {loadShot,loadShotVideo,routeShots};
+export {loadShot,loadShotVideo,routeShots,onAudioDrop};

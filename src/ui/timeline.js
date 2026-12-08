@@ -4,6 +4,7 @@ import {modOf} from '../lights/mods.js';
 import {selLight} from '../lights/runtime.js';
 import {fmtM,mmFromFov} from '../render/lens.js';
 import {DRIVES,designT,driveOf,halfFrame,hasAnim,isDevice,keyIn,kindOf,propsOf,refOf,timesOf,tracked} from '../state/anim.js';
+import {musicLen} from '../state/music.js';
 import {sel,selItem,state} from '../state/state.js';
 import {A,CAM_PRESETS,ITEM_PRESETS,LIGHT_ANIM,PRESETS,addPoseKey,anyAnim,applyPreset,byRef,copyKeys,cutKeys,deleteSelected,duplicateKeys,entriesAt,hasFx,hasKeyClip,isSelected,keyProp,keysAt,moveSelected,onAnim,pasteKeys,play,presetsFor,seek,segKeys,selectAllKeys,selectKey,selectKeys,selectSeg,selectedKeys,setDesignFrame,setDuration,setEase,setMode,stop,stretchSelected,targets,toggleKeyAt} from './animate.js';
 import {closeMenu,openMenu} from './context-menu.js';
@@ -51,15 +52,16 @@ const tl=$('#timeline'),names=$('#tlNames'),lanes=$('#tlLanes');
 const LABEL={px:'Yatay',py:'Dikey',pz:'Derinlik',ry:'Dönüş',rx:'Eğim',rz:'Yatış',scale:'Ölçek',lidAngle:'Kapak açısı',scroll:'Kaydırma',
   x:'Yatay',y:'Dikey',w:'Genişlik',h:'Yükseklik',size:'Boyut',rot:'Döndürme',opacity:'Opaklık',
   zoom:'Yakınlık',fov:'Objektif',panX:'Yatay kayma',panY:'Dikey kayma',fnum:'Diyafram',focusDist:'Odak uzaklığı',
-  az:'Yön',el:'Yükseklik',dist:'Uzaklık',intensity:'Yoğunluk',angle:'Huzme açısı',penumbra:'Huzme kenarı'};
+  az:'Yön',el:'Yükseklik',dist:'Uzaklık',intensity:'Yoğunluk',angle:'Huzme açısı',penumbra:'Huzme kenarı',vol:'Ses düzeyi'};
 const lbl=k=>tx(LABEL[k]);  // a value's label in the UI language
 // the value field of each animatable value, per target kind (the ◆ attaches to its label)
 const SLIDER={
   device:{px:'s-d-px',py:'s-d-py',pz:'s-d-pz',ry:'s-d-ry',rx:'s-d-rx',rz:'s-d-rz',scale:'s-d-scale',lidAngle:'s-d-lid',scroll:'s-d-scroll'},
   item:{x:'nf-x',y:'nf-y',w:'nf-w',h:'nf-h',size:'nf-fs',rot:'nf-r',opacity:'nf-op'},
   camera:{ry:'s-g-ry',rx:'s-g-rx',rz:'s-g-rz',zoom:'s-g-zoom',fov:'s-g-mm',panX:'s-g-panX',panY:'s-g-panY',fnum:'s-g-fnum',focusDist:'s-g-focus'},
-  light:{intensity:'s-l-int',az:'s-l-az',el:'s-l-el',dist:'s-l-dist',size:'s-l-size',angle:'s-l-angle',penumbra:'s-l-pen'}};
-const POSE_BTN={device:'#poseKey',item:'#itemPoseKey',camera:'#camPoseKey',light:'#lightPoseKey'};
+  light:{intensity:'s-l-int',az:'s-l-az',el:'s-l-el',dist:'s-l-dist',size:'s-l-size',angle:'s-l-angle',penumbra:'s-l-pen'},
+  music:{vol:'s-mu-vol'}};
+const POSE_BTN={device:'#poseKey',item:'#itemPoseKey',camera:'#camPoseKey',light:'#lightPoseKey',music:'#musicKey'};
 const EASES=[['smooth','Yumuşak','M2 20 C 14 20, 22 2, 34 2'],['linear','Doğrusal','M2 20 L 34 2'],['hold','Ani','M2 20 L 30 20 L 30 2 L 34 2'],['back','Geri tepme','M2 20 C 12 20, 18 -6, 34 2']];
 const DEV_ICON={phone:'smartphone',tablet:'tablet',laptop:'laptop',monitor:'monitor',browser:'window-frame',page:'display',custom:'gallery-wide'};
 const fmtT=t=>fmt(t,2);
@@ -67,6 +69,7 @@ const deg=v=>Math.round(v)+'°',pct=v=>Math.round(v*100)+'%';
 function fmtV(o,k,v){
   switch(kindOf(o)){
     case 'camera':return k==='zoom'?v.toFixed(2)+'×':k==='fov'?Math.round(mmFromFov(v))+' mm':k==='fnum'?'f/'+(+v.toFixed(1)):k==='focusDist'?fmtM(v):/^pan/.test(k)?pct(v):deg(v);
+    case 'music':return pct(v);
     case 'light':return k==='intensity'?v.toFixed(2):k==='dist'?v.toFixed(2)+'×':k==='size'||k==='penumbra'?pct(v):deg(v);
     default:return /^(scroll|x|y|opacity)$/.test(k)?pct(v):/^(size|w|h)$/.test(k)?Math.round(v*sizeOf(state)[0])+' px':k==='scale'?v.toFixed(2)+'×':/^r|lid/.test(k)?deg(v):v.toFixed(1);
   }
@@ -77,14 +80,14 @@ function labels(list,base){const n={},seen={};list.forEach(x=>{const b=base(x);n
 const devNames=()=>labels(state.devices,d=>tx(typeName(d)));
 const lightNames=()=>labels(state.lights,L=>L.mod==='custom'?tx('Işık'):tx(modOf(L.mod).n));
 function nameOf(o){
-  switch(kindOf(o)){case 'camera':return tx('Kamera');case 'light':return lightNames()[state.lights.indexOf(o)];case 'device':return devNames()[state.devices.indexOf(o)];default:return o.name;}
+  switch(kindOf(o)){case 'music':return o.name||tx('Müzik');case 'camera':return tx('Kamera');case 'light':return lightNames()[state.lights.indexOf(o)];case 'device':return devNames()[state.devices.indexOf(o)];default:return o.name;}
 }
 const fps=()=>state.anim.fps||30;
 const open=new Set();  // target refs whose value rows are unfolded
 // the target the inspector shows: the item, the light, the camera (artboard panel), else the selected device
-const cur=()=>ui.kind==='item'?selItem():ui.kind==='light'?selLight():ui.kind==='board'?state.scene:sel();
+const cur=()=>ui.kind==='music'?(ui.musicSeq?null:(state.music||[]).find(m=>m.id===ui.music)):ui.kind==='item'?selItem():ui.kind==='light'?selLight():ui.kind==='board'?state.scene:sel();
 const itemIcon=it=>it.kind==='text'?'text-square':it.kind==='frame'?'hashtag':'gallery';
-const iconOf=o=>{switch(kindOf(o)){case 'camera':return 'camera';case 'light':return 'lamp';case 'device':return DEV_ICON[o.type]||'smartphone';default:return itemIcon(o);}};
+const iconOf=o=>{switch(kindOf(o)){case 'music':return 'music-note-2';case 'camera':return 'camera';case 'light':return 'lamp';case 'device':return DEV_ICON[o.type]||'smartphone';default:return itemIcon(o);}};
 
 /* ---------- geometry */
 const W=()=>Math.max(40,lanes.clientWidth-44);
@@ -117,7 +120,7 @@ function rows(){const r=[];
     if(kindOf(o)==='item'&&hasFx(o)&&(o.fx.in||o.fx.out))r.push({d:o,name,prop:FXROW});
     if(open.has(refOf(o)))tracked(o).forEach(k=>r.push({d:o,name,prop:k}));});return r;}
 const FXROW='@fx';
-const isSel=o=>{switch(kindOf(o)){case 'camera':return ui.kind==='board';case 'light':return ui.kind==='light'&&o.id===state.selLight;
+const isSel=o=>{switch(kindOf(o)){case 'music':return ui.kind==='music'&&ui.music===o.id;case 'camera':return ui.kind==='board';case 'light':return ui.kind==='light'&&o.id===state.selLight;
   case 'device':return ui.kind==='device'&&o.id===state.selected;default:return ui.kind==='item'&&o.id===state.selItem;}};
 function build(){
   const R=rows(),dur=state.anim.dur;
@@ -171,6 +174,13 @@ function build(){
       const b=document.createElement('div');b.className='fx-bar '+ph;b.style.left=xOf(f.t)+'px';b.style.width=Math.max(6,xOf(f.t+f.dur)-xOf(f.t))+'px';
       b.textContent=tx(FX[f.type].n);b.title=tx(ph==='in'?'Giriş efekti: {fx} · {a}–{b} sn (sürükle: zamanı değiştir)':'Çıkış efekti: {fx} · {a}–{b} sn (sürükle: zamanı değiştir)',{fx:tx(FX[f.type].n),a:fmtT(f.t),b:fmtT(f.t+f.dur)});
       b.addEventListener('pointerdown',e=>dragFx(e,d,ph));lane.appendChild(b);});
+    // a music layer: its span on the board's timeline (drag: move it in time; the volume keys stay where they are)
+    if(!prop&&kindOf(d)==='music'){
+      const L=musicLen(d,dur),b=document.createElement('div');b.className='mu-bar'+(d.mute?' mute':'');b.style.left=xOf(d.start)+'px';b.style.width=Math.max(6,xOf(d.start+L)-xOf(d.start))+'px';
+      b.innerHTML='<span></span>';b.firstChild.textContent=(d.asset&&d.asset.name)||d.name;
+      b.title=tx('{n} · {a}–{b} sn (sürükle: zamanı değiştir)',{n:d.name||tx('Müzik'),a:fmtT(d.start),b:fmtT(d.start+L)});
+      b.addEventListener('pointerdown',e=>dragMusic(e,d));lane.appendChild(b);
+    }
     lane.dataset.ref=ref;if(prop&&prop!==FXROW)lane.dataset.prop=prop;
     ts.forEach(t=>{
       // a summary diamond where only some values have a key is half filled
@@ -191,8 +201,16 @@ function build(){
   const vids=state.devices.filter(hasVideo).map(d=>duration(d.video)).filter(Boolean);
   end.title=tx('Süreyi değiştirmek için sürükle (en fazla 30 sn)')+(vids.length?'. '+tx('Ekran videosu: {v}',{v:vids.map(fmtDur).join(', ')}):'');end.addEventListener('pointerdown',dragEnd);lanes.appendChild(end);
   const ph=document.createElement('div');ph.className='ph';ph.id='tlPh';lanes.appendChild(ph);
-  $('#tlEmpty').hidden=anyAnim()||state.devices.some(hasVideo);
+  $('#tlEmpty').hidden=anyAnim()||state.devices.some(hasVideo)||!!(state.music&&state.music.length);
   drawCard();drawRange();
+}
+// a music layer moved in time: whole frames, within the board
+function dragMusic(e,m){
+  if(e.button!==0)return;e.preventDefault();e.stopPropagation();stop();pickTarget(m,true);
+  const x0=e.clientX,s0=m.start,k=pps();dragging=true;
+  const mv=ev=>{m.start=Math.max(0,Math.min(state.anim.dur-1/fps(),Math.round((s0+(ev.clientX-x0)/k)*fps())/fps()));draw(true);};
+  const up=()=>{dragging=false;removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);draw(true);};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
 }
 /* ---------- the selection's range: a dashed line through its rows with a stretch handle at each end */
 function drawRange(){
@@ -324,6 +342,7 @@ new ResizeObserver(()=>draw(true)).observe(lanes);
 const diamondOn=(d,t,prop)=>{const es=entriesAt(d,t,prop);return es.length>0&&es.every(e=>isSelected(e.ref,e.t,e.prop));};
 function pickTarget(o,keepKey){
   switch(kindOf(o)){
+    case 'music':setUi({kind:'music',music:o.id,musicSeq:false});break;
     case 'camera':setUi({kind:'board'});break;
     case 'light':if(state.selLight!==o.id){state.selLight=o.id;syncAll();}setUi({kind:'light'});break;
     case 'device':if(state.selected!==o.id){state.selected=o.id;syncAll();}setUi({kind:'device'});break;
@@ -464,6 +483,7 @@ $('#poseKey').addEventListener('click',()=>addPoseKey(sel()));
 $('#itemPoseKey').addEventListener('click',()=>addPoseKey(selItem()));
 $('#camPoseKey').addEventListener('click',()=>addPoseKey(state.scene));
 $('#lightPoseKey').addEventListener('click',()=>addPoseKey(selLight()));
+$('#musicKey').addEventListener('click',()=>{const m=cur();if(m&&kindOf(m)==='music')addPoseKey(m);});  // a sequence layer: ui/music.js
 const dots=[];  // {kind, prop, el}
 function ensureDots(){
   for(const kind in SLIDER)for(const k in SLIDER[kind]){

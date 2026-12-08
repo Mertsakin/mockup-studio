@@ -26,7 +26,7 @@ Faz 1 tek kullanıcılı ürünü bitirir. **Ertelenenler:** 4 (yapay zekâ ile 
 - [x] Video: klip kırpma ve yeni geçişler (8 Aralık: yakınlaşarak geç, silme, bulanık geçiş; canlı ve dışa aktarım ortak `render/seq-blend.js`).
 - [x] Video: Sunum kipinde Sıra (8 Aralık; çubukta Sıra anahtarı, S; `node tools/sequence/test-present.mjs`).
 - [x] Video: gömme oynatıcısında Sıra (8 Aralık; Web'e göm › Kaynak: Sıra, `seq=1`; zamanla ya da kaydırmayla; `node tools/embed/test-seq.mjs`).
-- [x] Video: müzik (8 Aralık; belge başına ses dosyası, zaman çizelgesinde Müzik penceresi, oynatırken çalar, MP4'e AAC / WebM'e Opus; `node tools/video/test-audio.mjs`).
+- [x] Video: müzik katmanları (8 Aralık): artboard başına ve Sıra'ya istenen sayıda katman, zaman çizelgesinde satır olarak, ses düzeyi anahtar kareli; oynatırken çalar, MP4'e AAC / WebM'e Opus; `node tools/video/test-audio.mjs`. Yolda düzeltildi: Sıra videosu dışa aktarılınca etkin artboard'un görsel biçimi JPG'ye dönüyordu.
 - [x] Video: fotoğraf kalitesinde tek yol izleme oturumu (BVH refit, kalibrasyon önbelleği; dizüstü kare başına 8,0 → ~5,6 sn) ve hareket bulanıklığı (üç an) (8 Aralık; `node tools/video/test-photo-video.mjs`).
 - [x] Fotoğraf kalitesinde zemin diskinin uzak kenarındaki ince açık çizgi (8 Aralık): beyaza yakın fonlarda zemin düzeltmesi kenardaki fonu da parlatıyordu; artık zeminin kaplamasıyla ağırlıklı (önce/sonra `renders/zemin-cizgisi-once-sonra.png`).
 - [x] Bulut (8 Aralık): otomatik eşitleme (5 sn), çevrimdışı kuyruk ve yeniden deneme, üst çubukta durum; gecelik temizlik Worker'ı (`services/cleanup/`); çakışma penceresinde "Benimkini kaydet"in hiçbir şey yapmaması düzeltildi. Testler `test-sync.mjs`, `test-cleanup.mjs`.

@@ -35,7 +35,7 @@ try{
   ok(await ev(()=>!document.querySelector('.panel-right,#insp')||getComputedStyle(document.querySelector('#timeline')).display==='none'),'the timeline is hidden in the presentation');
   // ← / →: the clips
   await ev(()=>window.__app('SEQ').seek(0));await wait(100);await ev(()=>window.__app('SEQ').play());
-  await p.keyboard.press('ArrowRight');await wait(300);s=await st();
+  await p.keyboard.press('ArrowRight');for(let i=0;i<10;i++){await wait(150);s=await st();if(/2 \/ 3/.test(s.n))break;}  // the bar follows within a quarter second
   ok(s.active===ids[1]&&/2 \/ 3/.test(s.n)&&s.playing,'→ jumps to the second clip and keeps playing ('+s.n+')');
   await p.keyboard.press('ArrowLeft');await wait(150);await p.keyboard.press('ArrowLeft');
   for(let i=0;i<10;i++){await wait(150);s=await st();if(/3 \/ 3/.test(s.n))break;}  // the bar follows within a quarter second

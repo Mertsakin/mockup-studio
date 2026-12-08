@@ -36,10 +36,10 @@ const devNames=list=>labels(list,d=>t(typeName(d)));
 const lightNames=list=>labels(list,L=>L.mod==='custom'?t('Işık'):t(modOf(L.mod).n));
 
 /* ---------- inspector ---------- */
-const insp={board:$('#inspBoard'),device:$('#inspDevice'),light:$('#inspLight'),item:$('#inspItem'),multi:$('#inspMulti')};
+const insp={board:$('#inspBoard'),device:$('#inspDevice'),light:$('#inspLight'),item:$('#inspItem'),multi:$('#inspMulti'),music:$('#inspMusic')};
 let lastDevIcon='';
 function syncInspector(){
-  if((ui.kind==='light'&&!state.lights.length)||(ui.kind==='item'&&!selItem())||(ui.kind==='device'&&!state.devices.length)||(ui.kind==='multi'&&!isMulti())){setUi({kind:'board'});return;}
+  if((ui.kind==='light'&&!state.lights.length)||(ui.kind==='item'&&!selItem())||(ui.kind==='device'&&!state.devices.length)||(ui.kind==='multi'&&!isMulti())||(ui.kind==='music'&&!((ui.musicSeq?doc.music:state.music)||[]).some(m=>m.id===ui.music))){setUi({kind:'board'});return;}
   // no artboard: an empty state with a way to make one
   const none=!hasBoard();$('#inspEmpty').hidden=!none;$('#exportMenuBtn').disabled=none||document.documentElement.classList.contains('wl-on');
   for(const k in insp)insp[k].hidden=none||k!==ui.kind;
@@ -285,6 +285,7 @@ addEventListener('keydown',e=>{
   if(e.key==='Delete'||e.key==='Backspace'){
     if(ui.kind==='device'&&state.devices.length){e.preventDefault();$('#removeDevice').click();}
     else if(ui.kind==='light'){e.preventDefault();$('#removeLight').click();}
+    else if(ui.kind==='music'){e.preventDefault();$('#removeMusic').click();}
     // the artboard itself (the last one too: the canvas is then empty; undo brings it back)
     else if(ui.kind==='board'&&hasBoard()){e.preventDefault();removeBoard(doc.active);}
   }

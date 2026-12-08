@@ -2,6 +2,7 @@ import {RT} from '../devices/rt.js';
 import {loadModel} from '../devices/model.js';
 import {loadVideo} from '../devices/video.js';
 import {loadAudio} from './audio.js';
+import {musicPlain,reserveMusicIds} from '../state/music.js';
 import {buildRT,disposeRT} from '../devices/runtime.js';
 import {rebuildLights} from '../lights/actions.js';
 import {reserveLightIds} from '../lights/mods.js';
@@ -21,7 +22,7 @@ import {t as tx} from '../lang.js';
    store the images themselves (see packImages / unpackImages). Screen videos (d.video, an HTMLVideoElement) travel
    the same way under 'v…' keys: a blob in the autosave, a media file in a .mockup.zip project; imported 3D models
    (d.model, devices/model.js) under 'm…' keys, the same way. */
-const SKIP_STATE=new Set(['devices','lights','selected','selLight','mode','gizmo','bgImg','items','selItem']);
+const SKIP_STATE=new Set(['devices','lights','selected','selLight','mode','gizmo','bgImg','items','selItem','music']);
 const SKIP_DEVICE=new Set(['img','frameImg','video','model','loc']);
 const ids=new WeakMap();let nextImg=0;
 const imgKey=img=>{if(!img)return null;if(!ids.has(img))ids.set(img,(img.isModel?'m':img.isAudio?'a':img.tagName==='VIDEO'?'v':'i')+(++nextImg));return ids.get(img);};
@@ -42,6 +43,8 @@ function snapshot(){
   tracked(state.scene).forEach(k=>{st.scene[k]=interp(state.scene.tracks[k],designT(state.scene));});
   const lights=state.lights.map(L=>{const o=copy(L);tracked(L).forEach(k=>{o[k]=interp(L.tracks[k],designT(L));});return o;});
   st.bgImg=imgKey(state.bgImg);if(state.bgImg)images[st.bgImg]=state.bgImg;
+  // the music layers: the file by its key; the volume, like other values, at the design frame
+  st.music=(state.music||[]).filter(m=>m.asset).map(m=>{const o=musicPlain(m,a=>{const k=imgKey(a);images[k]=a;return k;});tracked(m).forEach(k=>{o[k]=interp(m.tracks[k],designT(m));});return o;});
   // text items have no image (kind 'text'): their content is plain data
   st.items=state.items.map(it=>{
     const o=it.img?Object.assign({},it,{img:imgKey(it.img)}):Object.assign({},it);if(it.img)images[o.img]=it.img;
@@ -66,6 +69,8 @@ function restore(s){
   const cur=new Set(Object.keys(state));
   for(const k in s.state)if(cur.has(k)&&k!=='scene'&&k!=='bgImg')state[k]=copy(s.state[k]);
   state.bgImg=s.state.bgImg&&s.images[s.state.bgImg]||null;
+  state.music=(s.state.music||[]).map(o=>Object.assign(copy(o),{asset:s.images[o.asset]||null})).filter(m=>m.asset);
+  reserveMusicIds(Math.max(0,...state.music.map(m=>m.id)));
   // text and frames carry no image
   state.items=(s.state.items||[]).map(o=>o.kind==='text'||o.kind==='frame'?copy(o):Object.assign(copy(o),{img:s.images[o.img]||null})).filter(o=>o.img||o.kind==='text'||o.kind==='frame');
   reserveItemIds(Math.max(0,...state.items.map(i=>i.id)));if(!state.items.some(i=>i.id===state.selItem))state.selItem=null;
@@ -118,7 +123,7 @@ const docImages=d=>{const m={};d.boards.forEach(b=>Object.assign(m,b.snap.images
 const SNAP_KEYS=['v','state','devices','lights','selected','selLight','frame'];
 const plainSnap=s=>{const o={};SNAP_KEYS.forEach(k=>{o[k]=s[k];});return o;};
 // thumbnails (small data URLs) travel along, so a loaded document shows every board without re-rendering it
-const plainDoc=d=>({v:2,layout:d.layout,active:d.active,boards:d.boards.map(b=>({id:b.id,name:b.name,x:b.x,y:b.y,snap:plainSnap(b.snap),thumb:b.thumb||null})),assets:d.assets||[],fonts:d.fonts||[],langs:d.langs||[],lang:d.lang||null,langFonts:d.langFonts||{},audio:d.audio||null,sequence:d.sequence||null});
+const plainDoc=d=>({v:2,layout:d.layout,active:d.active,boards:d.boards.map(b=>({id:b.id,name:b.name,x:b.x,y:b.y,snap:plainSnap(b.snap),thumb:b.thumb||null})),assets:d.assets||[],fonts:d.fonts||[],langs:d.langs||[],lang:d.lang||null,langFonts:d.langFonts||{},music:d.music||[],sequence:d.sequence||null});
 /* The asset library (left panel) belongs to the document: assets [{img: key, name}] + assetImages {key: image}. */
 function packAssets(list){const assetImages={},assets=list.map(a=>{const k=imgKey(a.img);assetImages[k]=a.img;return {img:k,name:a.name};});return {assets,assetImages};}
 // a single-scene snapshot (v1 files, old autosaves) becomes a one-board document

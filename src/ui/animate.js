@@ -34,7 +34,7 @@ const emit=()=>subs.forEach(f=>f());
 const fps=()=>state.anim.fps||30;
 const applied=new Map();  // target ref -> {prop: value last applied or seen}
 // in timeline order: the camera, the devices, the 2D items, the lights
-const targets=()=>[state.scene].concat(state.devices,state.items,state.lights);
+const targets=()=>[state.scene].concat(state.devices,state.items,state.lights,state.music||[]);
 const byRef=ref=>ref?targets().find(o=>refOf(o)===ref):undefined;
 const hasFx=it=>!!(it.fx&&(it.fx.in||it.fx.out||it.fx.loop));
 
@@ -286,7 +286,7 @@ const LIGHT_ANIM=[
   {id:'l-orbit',n:'Işık turu',hint:'tüm süre',make:D=>({az:[[0,D.az,'linear'],[state.anim.dur,D.az+360,'linear']]})},
   {id:'l-pulse',n:'Nabız',hint:'tüm süre',make:D=>{const v=[];for(let i=0;i<=4;i++)v.push([state.anim.dur*i/4,D.intensity*(i%2?.6:1),'smooth']);return {intensity:v};}}
 ];
-const presetsFor=o=>{switch(o?kindOf(o):'device'){case 'camera':return CAM_PRESETS;case 'light':return LIGHT_ANIM;case 'item':return ITEM_PRESETS;default:return PRESETS;}};
+const presetsFor=o=>{switch(o?kindOf(o):'device'){case 'music':return [];case 'camera':return CAM_PRESETS;case 'light':return LIGHT_ANIM;case 'item':return ITEM_PRESETS;default:return PRESETS;}};
 function applyPreset(id,o){
   const p=presetsFor(o).find(x=>x.id===id);if(!p||!o||(p.ok&&!p.ok(o)))return [];
   const v=valuesAt(o,designT(o)),D={};propsOf(o).forEach(k=>{D[k]=k in v?v[k]:o[k];});

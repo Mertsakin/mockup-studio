@@ -4,6 +4,7 @@ import {overlays,renderer,req,setCrop} from '../render/renderer.js';
 import {addFontFace,setTextLang} from '../render/text.js';
 import {applyTransform} from '../render/transform.js';
 import {asDoc,imgKey,packAssets,restore,signature,snapshot} from '../io/project.js';
+import {musicPlain,reserveMusicIds} from '../state/music.js';
 import {state,view} from '../state/state.js';
 import {bgCss,invalidateLayout,layout,paintBg,paintItems} from './layout.js';
 import {syncAll} from './sync.js';
@@ -20,7 +21,7 @@ const GAP=160;
 // langs: the document's languages (ui/i18n.js; empty: not localised, else the first is the base), lang: the one shown;
 // sequence: the boards joined into one video (state/sequence.js, ui/sequence.js); emptiedByUser: the last board was
 // deleted by hand (the editor stays, with its empty state, instead of the welcome card: ui/welcome.js)
-const doc={boards:[],active:null,assets:[],fonts:[],langs:[],lang:null,langFonts:{},audio:null,sequence:newSequence(),emptiedByUser:false};
+const doc={boards:[],active:null,assets:[],fonts:[],langs:[],lang:null,langFonts:{},music:[],sequence:newSequence(),emptiedByUser:false};
 let uid=0,DEFAULT=null;
 const subs=[];
 function onBoards(fn){subs.push(fn);}
@@ -108,7 +109,7 @@ const emptySnap=()=>{const s=JSON.parse(JSON.stringify(Object.assign({},DEFAULT,
 // no board at all: the live scene is emptied and the stage shows nothing (layout hides the canvas). why: 'user' (the
 // last board deleted by hand), 'keep' (undo / redo into an empty document: the reason stays what it was), else a
 // closed / new / loaded document (the welcome card, or the home page)
-function clearAll(why){if(why!=='keep')doc.emptiedByUser=why==='user';doc.boards=[];doc.active=null;doc.langs=[];doc.lang=null;doc.langFonts={};doc.audio=null;setTextLang(null,null);doc.sequence=newSequence();restore(emptySnap());layout();syncAll();emit();}
+function clearAll(why){if(why!=='keep')doc.emptiedByUser=why==='user';doc.boards=[];doc.active=null;doc.langs=[];doc.lang=null;doc.langFonts={};doc.music=[];setTextLang(null,null);doc.sequence=newSequence();restore(emptySnap());layout();syncAll();emit();}
 const hasBoard=()=>!!activeBoard();
 // adding something with no board open first opens an empty one for it
 function ensureBoard(){if(!hasBoard()){addBoard(emptySnap());return true;}return false;}
@@ -146,12 +147,11 @@ function moveBoard(id,x,y){const b=boardById(id);if(!b)return;b.x=Math.round(x);
 /* --- whole document, for undo / redo, autosave and project files */
 function docSnapshot(){
   const a=activeBoard();if(a){a.snap=snapshot();syncPano(a);}
-  // the music (ui/audio.js): its settings, its file among the asset images under its media key
-  const pa=packAssets(doc.assets),au=doc.audio&&doc.audio.asset?Object.assign({},doc.audio,{asset:undefined,media:imgKey(doc.audio.asset)}):null;
-  if(au){delete au.asset;pa.assetImages[au.media]=doc.audio.asset;}
-  return Object.assign({v:2,layout:LAYOUT,active:doc.active,audio:au,boards:doc.boards.map(b=>({id:b.id,name:b.name,x:b.x,y:b.y,snap:b.snap,thumb:b.thumb})),fonts:doc.fonts.slice(),langs:doc.langs.slice(),lang:doc.lang,langFonts:Object.assign({},doc.langFonts),sequence:JSON.parse(JSON.stringify(doc.sequence))},pa);
+  // the sequence's music layers (state/music.js): their files among the asset images under their media keys
+  const pa=packAssets(doc.assets),music=doc.music.filter(m=>m.asset).map(m=>musicPlain(m,a=>{const k=imgKey(a);pa.assetImages[k]=a;return k;}));
+  return Object.assign({v:2,layout:LAYOUT,active:doc.active,music,boards:doc.boards.map(b=>({id:b.id,name:b.name,x:b.x,y:b.y,snap:b.snap,thumb:b.thumb})),fonts:doc.fonts.slice(),langs:doc.langs.slice(),lang:doc.lang,langFonts:Object.assign({},doc.langFonts),sequence:JSON.parse(JSON.stringify(doc.sequence))},pa);
 }
-const docSignature=d=>JSON.stringify([d.boards.map(b=>[b.id,b.name,b.x,b.y,signature(b.snap)]),d.assets||[],(d.fonts||[]).map(f=>f.family),d.langs||[],d.lang||null,d.langFonts||{},d.audio||null,d.sequence||null]);
+const docSignature=d=>JSON.stringify([d.boards.map(b=>[b.id,b.name,b.x,b.y,signature(b.snap)]),d.assets||[],(d.fonts||[]).map(f=>f.family),d.langs||[],d.lang||null,d.langFonts||{},d.music||[],d.sequence||null]);
 // first board whose content differs between two documents (undo jumps there)
 function changedBoard(from,to){
   const fm=new Map(from.boards.map(b=>[b.id,signature(b.snap)]));
@@ -163,7 +163,11 @@ function applyDoc(d,prefer){
   doc.fonts=(d.fonts||[]).slice();doc.fonts.forEach(f=>addFontFace(f.family,f.data));
   doc.langs=(d.langs||[]).slice();doc.lang=doc.langs.includes(d.lang)?d.lang:doc.langs[0]||null;
   doc.langFonts=Object.assign({},d.langFonts||{});
-  {const a=d.audio,m=a&&(d.assetImages||{})[a.media];doc.audio=m&&m.isAudio?Object.assign({},a,{asset:m}):null;if(doc.audio)delete doc.audio.media;}setTextLang(doc.lang,doc.langFonts[doc.lang]||null);
+  {const imgs=d.assetImages||{};
+    // documents from the single-music days (doc.audio, 8 Dec): that music becomes the sequence's first layer
+    const list=(d.music||[]).slice();if(!list.length&&d.audio&&imgs[d.audio.media])list.push(Object.assign({},d.audio,{music:true,id:1,asset:d.audio.media,in:d.audio.start||0,start:0,len:0,tracks:{}}));
+    doc.music=list.map(o=>Object.assign(JSON.parse(JSON.stringify(Object.assign({},o,{asset:null,media:undefined}))),{asset:imgs[o.asset]})).filter(m=>m.asset&&m.asset.isAudio);
+    reserveMusicIds(Math.max(0,...doc.music.map(m=>m.id)));}setTextLang(doc.lang,doc.langFonts[doc.lang]||null);
   if(!d.boards.length){const imgs=d.assetImages||{};doc.assets=(d.assets||[]).map(a=>({img:imgs[a.img],name:a.name})).filter(a=>a.img);clearAll('keep');return;}
   if(d.layout!==LAYOUT){
     // older layout: positions were in the export size's pixels; scale them with each board's own growth

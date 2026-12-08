@@ -562,6 +562,23 @@
       </div>
 
       <!-- light -->
+      <div id="inspMusic" hidden>
+        <div class="head"><span data-icon="music-note-2"></span><span class="t" id="musicTitle">Müzik</span><button class="ib sm" type="button" id="removeMusic" aria-label="Müzik katmanını sil"><span data-icon="trash-bin-minimalistic"></span></button></div>
+        <section class="sec" data-sec="music-file">
+          <h3 class="sh">Dosya</h3>
+          <div class="row"><label class="lbl" for="musicName">Ad</label><input type="text" id="musicName" spellcheck="false"></div>
+          <p class="hint-sm" id="musicInfo"></p>
+          <div class="row"><button class="btn" type="button" id="musicReplace">Dosyayı değiştir…</button></div>
+          <input type="file" id="musicFile" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac" hidden>
+        </section>
+        <section class="sec" data-sec="music-play">
+          <h3 class="sh">Çalma<span class="sh-acts"><button class="keybtn anim-only" type="button" id="musicKey"><i aria-hidden="true"></i>Anahtar kare<span class="tip">Ses düzeyi için bu anda anahtar kare <kbd>K</kbd></span></button></span></h3>
+          <div id="musicSliders" class="slgrid"></div>
+          <div class="row"><span class="lbl">Döngü</span><label class="switch"><input type="checkbox" id="musicLoop" aria-label="Müzik bitince başa dönsün"><span></span></label></div>
+          <div class="row"><span class="lbl">Sessiz</span><label class="switch"><input type="checkbox" id="musicMute" aria-label="Bu katmanı sustur"><span></span></label></div>
+          <p class="hint-sm" id="musicHint">Ses düzeyini Canlandır'da anahtar karelerle artırıp azaltabilirsin. Videoya MP4 ve WebM'de girer.</p>
+        </section>
+      </div>
       <div id="inspLight" hidden>
         <div class="head"><span data-icon="sun-2"></span><span class="t" id="lightTitle">Işık</span><button class="ib sm" type="button" id="removeLight" aria-label="Işığı sil"><span data-icon="trash-bin-minimalistic"></span></button></div>
         <div class="lightbox" id="lightBox">

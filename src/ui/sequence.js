@@ -13,7 +13,8 @@ import {holdHistory} from './history.js';
 import {icon} from './icons.js';
 import {boardRect,frame,paintBg,paintItems} from './layout.js';
 import {toast} from './toast.js';
-import {setUi} from './ui-state.js';
+import {setUi,ui} from './ui-state.js';
+import {musicLen} from '../state/music.js';
 import {fitActive} from './workspace.js';
 import {fmt,t as tx} from '../lang.js';
 import {$,mkCanvas} from '../util.js';
@@ -74,7 +75,8 @@ function relayout(){
 
 /* ---------- drawing */
 let sig='';
-const structure=()=>JSON.stringify([doc.sequence,doc.boards.map(b=>[b.id,b.name,b.thumb?b.thumb.length:0]),doc.active,S.sel,view.clientWidth]);
+const structure=()=>JSON.stringify([doc.sequence,doc.boards.map(b=>[b.id,b.name,b.thumb?b.thumb.length:0]),doc.active,S.sel,view.clientWidth,
+  (doc.music||[]).map(m=>[m.id,m.name,m.start,m.in,m.len,m.loop,m.mute,m.tracks]),ui.kind==='music'&&ui.musicSeq?ui.music:null]);
 function draw(){
   if(!S.on)return;relayout();
   const s=structure();if(s!==sig){sig=s;build();}
@@ -128,6 +130,21 @@ function build(){
     el.addEventListener('click',e=>{e.stopPropagation();stop();S.sel=S.sel&&S.sel.tr===i-1?null:{tr:i-1};draw();});
     lane.appendChild(el);
   });
+  // the sequence's music layers (ui/music.js): a lane each under the clips, the span as a bar (click: select, drag:
+  // move in time), the volume keys on it (click: the playhead goes there)
+  (doc.music||[]).forEach((m,k)=>{
+    const ml=document.createElement('div');ml.className='seq-mlane';ml.style.top=(150+k*30)+'px';
+    const Lm=musicLen(m,T),b=document.createElement('div');b.className='mu-bar seq-mu'+(m.mute?' mute':'')+(ui.kind==='music'&&ui.musicSeq&&ui.music===m.id?' sel':'');
+    b.style.left=xOf(m.start)+'px';b.style.width=Math.max(8,xOf(m.start+Lm)-xOf(m.start))+'px';
+    b.innerHTML=icon('music-note-2',12)+'<span></span>';b.querySelector('span').textContent=m.name||tx('Müzik');
+    b.title=tx('{n} · {a}–{b} sn (sürükle: zamanı değiştir)',{n:m.name||tx('Müzik'),a:fmtT(m.start),b:fmtT(m.start+Lm)});
+    b.addEventListener('pointerdown',e=>dragMusic(e,m));
+    ((m.tracks&&m.tracks.vol)||[]).forEach(key=>{const d=document.createElement('button');d.type='button';d.className='kf small';d.style.left=(xOf(key.t)-xOf(m.start))+'px';
+      d.title=fmtT(key.t)+' '+tx('sn')+' · '+Math.round(key.v*100)+'%';d.setAttribute('aria-label',tx('Ses düzeyi')+', '+tx('anahtar kare, {t} sn',{t:fmtT(key.t)}));
+      d.addEventListener('pointerdown',e=>{e.stopPropagation();});d.addEventListener('click',e=>{e.stopPropagation();seek(key.t);});b.appendChild(d);});
+    ml.appendChild(b);view.appendChild(ml);
+  });
+  view.style.minHeight=(doc.music&&doc.music.length)?(160+doc.music.length*30)+'px':'';
   const add=document.createElement('button');add.type='button';add.className='seq-add';add.style.left=(L.length?xOf(T)+12:PAD)+'px';add.setAttribute('aria-label',tx('Sıraya artboard ekle'));
   add.innerHTML=icon('add-circle',18)+'<span class="tip">'+tx('Sıraya artboard ekle')+'</span>';add.addEventListener('click',e=>{e.stopPropagation();addMenu(e.clientX,e.clientY);});lane.appendChild(add);
   const ph=document.createElement('div');ph.className='ph';ph.id='seqPh';view.appendChild(ph);
@@ -252,6 +269,13 @@ function trimKey(e,c,end){
   const d=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;if(!d)return;e.preventDefault();e.stopPropagation();
   setTrim(c,end,(end==='in'?c.t0:c.t0+c.dur)+d*(e.shiftKey?1:1/fps()));dirty();draw();
   view.querySelector('.seq-clip[data-i="'+c.i+'"] .seq-trim.'+(end==='in'?'l':'r'))?.focus();
+}
+// a sequence music layer: a click selects it, a drag moves it (whole frames)
+function dragMusic(e,m){
+  if(e.button!==0)return;e.preventDefault();e.stopPropagation();stop();
+  setUi({kind:'music',music:m.id,musicSeq:true});
+  const x0=e.clientX,s0=m.start,k=pps();let moved=false;
+  loop(e,ev=>{if(!moved&&Math.abs(ev.clientX-x0)<4)return;moved=true;m.start=Math.max(0,Math.round((s0+(ev.clientX-x0)/k)*fps())/fps());sig='';draw();},()=>{dirty();sig='';draw();});
 }
 function scrub(e){if(e.button!==0)return;e.preventDefault();stop();const r=view.getBoundingClientRect();loop(e,ev=>seekTo(Math.round(tOf(ev.clientX-r.left)*fps())/fps()));}
 

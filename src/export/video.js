@@ -21,7 +21,7 @@ import {fmt,t as tx} from '../lang.js';
 import {$,$$,mkCanvas} from '../util.js';
 import {exportSize,offer} from './export.js';
 import {FORMATS,encoderFor,estimate,webmAlpha} from './encoders.js';
-import {mixAudio} from './audio.js';
+import {mixTracks} from './audio.js';
 
 import {dofOn,holdFocus} from '../render/lens.js';
 import {scheduleEnv} from '../render/environment.js';
@@ -69,11 +69,22 @@ const frames=()=>Math.round(duration()*fps());
 // a transparent board stays transparent where the format can carry it (WebM with alpha, GIF); MP4 gets white
 const transparent=()=>shapeState().bg==='transparent';
 
+/* The music of this video (state/music.js): the board's layers; for the sequence, its own layers over the whole of it
+   plus each clip's board layers, in that clip's time (its trim) and only while the clip shows */
+function musicLayers(){
+  if(!useSeq())return (state.music||[]).filter(m=>m.asset).map(m=>({m,shift:0,total:state.anim.dur}));
+  storeActive(true);const L=seqLayout(),total=seqTotal(L),out=(doc.music||[]).filter(m=>m.asset).map(m=>({m,shift:0,total}));
+  L.forEach(c=>{const b=boardById(c.board);if(!b||!b.snap)return;
+    ((b.snap.state&&b.snap.state.music)||[]).forEach(o=>{const asset=b.snap.images&&b.snap.images[o.asset];if(!asset)return;
+      out.push({m:Object.assign({},o,{asset}),shift:c.start-c.t0,total:c.full,from:c.start,to:c.end});});});
+  return out;
+}
 let cancel=false;
 async function renderVideo(onProgress){
   await fontsReady(state.items);
-  // the music (doc.audio, ui/audio.js) mixed for the video's length, when there is one and it is wanted
-  let music=null;if(doc.audio&&X.audio&&X.format!=='gif'){try{music=await mixAudio(doc.audio,duration());}catch(e){console.warn('Müzik çözülemedi:',e);toast(tx('Müzik dosyası çözülemedi; video sessiz.'));}}
+  // the music layers mixed for the video's length, when there are some and they are wanted
+  let music=null;const layers=musicLayers();
+  if(layers.length&&X.audio&&X.format!=='gif'){try{music=await mixTracks(layers,duration());}catch(e){console.warn('Müzik çözülemedi:',e);toast(tx('Müzik dosyası çözülemedi; video sessiz.'));}}
   const [W,H]=size(),n=frames(),enc=await encoderFor(X.format,W,H,fps(),{alpha:transparent(),music});  // throws 'codec' when the size cannot be encoded
   if(music&&!enc.audio)toast(tx('Bu tarayıcı bu biçimde ses kodlayamıyor; video sessiz.'));
   const pr=renderer.getPixelRatio(),out=mkCanvas(W,H),g=out.getContext('2d');
@@ -92,7 +103,7 @@ async function renderVideo(onProgress){
     const dt=1/fps(),S=dofOn()?DOF_SAMPLES:SAMPLES;  // the aperture needs more samples (bokeh)
     // what the live board has: anything in 3D moving (devices, camera, lights) gets motion blur; moving lights also
     // rebuild the reflections per frame; its screen videos get a frame source (the decoder, or the seek path)
-    let F=null;const flags=async()=>{F={moving:targets().some(o=>kindOf(o)!=='item'&&hasAnim(o)),lightsMove:state.lights.some(hasAnim),dur:state.anim.dur};
+    let F=null;const flags=async()=>{F={moving:targets().some(o=>kindOf(o)!=='item'&&kindOf(o)!=='music'&&hasAnim(o)),lightsMove:state.lights.some(hasAnim),dur:state.anim.dur};
       if(screens){await screens.close();screens=null;}screens=state.devices.some(hasVideo)?await openExportFrames(videoDevices()):null;};
     await flags();
     /* one frame of the live board at its local time t into a context (W x H). mix(t): in a camera flight, the values in
@@ -171,7 +182,9 @@ async function renderVideo(onProgress){
     state.format=stillFormat;enc.close();holdFocus(false);
     if(screens)await screens.close();  // the screens back on their <video> frames
     hidden.forEach(o=>{o.visible=true;});
-    if(seq&&home){restore(home.snap);applyTransform();scheduleEnv(true);}  // the board the user had, as it was stored
+    // the board the user had, as it was stored (its snapshot was taken after the format switch above: the still format
+    // goes back after it, or the board kept the video's)
+    if(seq&&home){restore(home.snap);state.format=stillFormat;applyTransform();scheduleEnv(true);}
     pauseLive(false);renderer.setPixelRatio(pr);invalidateLayout();layout();
     applyNow();req();
     if(seq){await new Promise(r=>setTimeout(r,0));A.mute=false;holdHistory(false);}  // the recorder has seen the home board's values again
@@ -192,7 +205,8 @@ function syncSetup(){
   $$('#vFps button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===X.fps)));
   $('#vRes').closest('.row').hidden=st.ratio==='custom';
   $('#vBlur').checked=X.blur;
-  const au=doc.audio;$('#vAudioRow').hidden=!au||X.format==='gif';if(au){$('#vAudioName').textContent=au.name||au.asset.name||tx('Müzik');$('#vAudio').checked=X.audio;}
+  const ml=musicLayers();$('#vAudioRow').hidden=!ml.length||X.format==='gif';
+  if(ml.length){$('#vAudioName').textContent=ml.length===1?(ml[0].m.name||tx('Müzik')):tx('{n} müzik katmanı',{n:ml.length});$('#vAudio').checked=X.audio;}
   $('#vDur').textContent=fmtDur(duration());
   $('#vFrames').textContent=String(frames());$('#vSize').textContent=w+' × '+h;
   $('#vMb').textContent='~'+Math.max(1,Math.round(estimate(X.format,w,h,fps(),duration())/1e6))+' MB';
