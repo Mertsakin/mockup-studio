@@ -172,53 +172,68 @@ function orderedIds(scene,fn){
   try{return fn();}
   finally{idDepth--;old.forEach((u,o)=>{o.uuid=u;});}
 }
-// Prepares the live scene for path tracing; returns the function that undoes it.
+/* Prepares the live scene for path tracing; returns the function that undoes it. The function also carries refresh():
+   a video in photo quality keeps one set-up for all its frames (startSession) and refreshes it per frame, since a
+   frame's applyTransform shows the floor, wall and contact shadows again and moves things: refresh hides them again,
+   swaps the materials of any mesh that came up since (cached per source material, so the path tracer sees the same
+   materials), moves the floor disc and rebuilds the lights. With the meshes and their materials unchanged the package
+   refits its BVH instead of building it again (a laptop: ≈ 1,5 s a frame less). Every change is recorded once. */
 function setupStudio(env){
-  const R=view.fitRadius,undo=[],added=[];
-  const set=(o,k,v)=>{undo.push([o,k,o[k]]);o[k]=v;};
-  set(lightRoot,'visible',false);set(hemi,'visible',false);set(ground,'visible',false);set(wall,'visible',false);set(reflectionPlane,'visible',false);
-  overlays.forEach(o=>set(o,'visible',false));
-  const coatless=new Map();
-  RT.forEach((o,id)=>{
-    const gd=byId(id),ga=gd?glareAmt(gd):1;  // the cover glass reflection's amount scales the screen's specular
-    o.holder.traverse(x=>{if(x.userData.ao||x===o.glare)set(x,'visible',false);});
-    // an imported model's screen only where one is marked (o.screen); its other materials are the file's
-    if(!o.model||o.screen)[[o.screen,o.custom?o.mats.custom:o.mats.screen],...(o.mats.chrome.map?[[null,o.mats.chrome]]:[])].forEach(([meshArg,src])=>{
-      const glow=new THREE.MeshPhysicalMaterial({color:0x000000,emissive:0xffffff,emissiveMap:src.map,emissiveIntensity:SCREEN_GLOW,
-        roughness:.06,specularIntensity:SCREEN_SPEC*ga,map:o.custom?src.map:null,transparent:!!o.custom,alphaTest:o.custom?.01:0,side:src.side});
-      const targets=meshArg?[meshArg]:[];if(!meshArg)o.holder.traverse(x=>{if(x.material===src)targets.push(x);});
-      targets.forEach(m=>set(m,'material',glow));added.push(glow);
-    });
-    // clearcoat renders black in this path tracer: use a coat-less copy whose roughness leans toward the coat's
-    o.holder.traverse(x=>{const m=x.material;if(!x.isMesh||!m||!(m.clearcoat>0)||added.includes(m))return;
-      if(!coatless.has(m)){const c=m.clone();c.clearcoat=0;c.roughness=m.roughness+(m.clearcoatRoughness-m.roughness)*Math.min(1,m.clearcoat)*.5;coatless.set(m,c);added.push(c);}
-      set(x,'material',coatless.get(m));});
-  });
-  // the render is always transparent and composited over the chosen background (image backgrounds and 2D items
-  // behind the devices show through); the floor disc only comes with a solid / gradient colour it can be painted in
-  // a transparent background gets the disc too, calibrated to a neutral grey (CATCH_GREY): afterwards the floor's
-  // pixels become the shadow colour with alpha = how much darker than that grey they came out (shadowToAlpha)
-  const clearBg=state.bg==='transparent';
-  const floorOn=floorShown()&&(state.bg==='solid'||state.bg==='gradient'||clearBg)&&!state.items.some(i=>!i.front);
-  set(scene,'environment',env);set(scene,'environmentIntensity',ENV_SCALE*(.25+.75*state.ambient));
-  set(scene,'background',null);
+  const undo=[],added=new Set(),done=new Map();
+  const set=(o,k,v)=>{let ks=done.get(o);if(!ks){ks=new Set();done.set(o,ks);}if(!ks.has(k)){ks.add(k);undo.push([o,k,o[k]]);}o[k]=v;};
+  const glows=new Map(),coatless=new Map();
   const extra=new THREE.Group();scene.add(extra);
-  if(floorOn){
-    // a shadow catcher in the background colour: white and glow-less until calibrateFloor measures it (after the path
-    // tracer has the scene; both maps exist from the start so the texture set does not change). Lambertian only: a
-    // dielectric's grazing-angle sheen would brighten a dark floor with the environment
-    const tex=fill=>{const c=mkCanvas(FLOOR_N,FLOOR_N),g=c.getContext('2d');g.fillStyle=fill;g.fillRect(0,0,FLOOR_N,FLOOR_N);return new THREE.CanvasTexture(c);};  // linear values (the tracer stores textures as 8-bit linear)
-    const albedo=tex('#fff'),glow=tex('#000');
-    const mat=new THREE.MeshPhysicalMaterial({roughness:1,metalness:0,specularIntensity:0,side:THREE.DoubleSide,map:albedo,emissive:0,emissiveMap:glow,transparent:true,alphaMap:floorRimMap()});
-    const floor=new THREE.Mesh(new THREE.PlaneGeometry(R*FLOOR_FADE*2,R*FLOOR_FADE*2),mat);
-    floor.rotation.x=-Math.PI/2;floor.position.set(pivot.position.x,ground.position.y,0);extra.add(floor);added.push(mat,floor.geometry,albedo,glow);
-    // the background as painted behind the render, small, to sample where each floor point lands on screen
-    const bw=BG_N,bh=Math.max(1,Math.round(BG_N/view.aspect)),bc=mkCanvas(bw,bh),bgc=bc.getContext('2d');
-    if(clearBg||state.bg==='solid'){bgc.fillStyle=clearBg?CATCH_GREY:state.solid;bgc.fillRect(0,0,bw,bh);}else paintGradient(bgc,bw,bh,state);
-    floorCal={mesh:floor,mat,albedo,glow,disc:R*FLOOR_FADE,bgPx:bgc.getImageData(0,0,bw,bh).data,bw,bh,le:envUp(env)*scene.environmentIntensity,clear:clearBg};
-  }else floorCal=null;
-  studioLights().forEach(l=>extra.add(l));
-  return ()=>{floorCal=null;scene.remove(extra);for(let i=undo.length-1;i>=0;i--){const [o,k,v]=undo[i];o[k]=v;}added.forEach(a=>a.dispose&&a.dispose());};
+  let lights=[],floor=null,fmat=null,falbedo=null,fglow=null,R0=0;
+  function refresh(){
+    const R=view.fitRadius;
+    set(lightRoot,'visible',false);set(hemi,'visible',false);set(ground,'visible',false);set(wall,'visible',false);set(reflectionPlane,'visible',false);
+    overlays.forEach(o=>set(o,'visible',false));
+    RT.forEach((o,id)=>{
+      const gd=byId(id),ga=gd?glareAmt(gd):1;  // the cover glass reflection's amount scales the screen's specular
+      o.holder.traverse(x=>{if(x.userData.ao||x===o.glare)set(x,'visible',false);});
+      // an imported model's screen only where one is marked (o.screen); its other materials are the file's
+      if(!o.model||o.screen)[[o.screen,o.custom?o.mats.custom:o.mats.screen],...(o.mats.chrome.map?[[null,o.mats.chrome]]:[])].forEach(([meshArg,src])=>{
+        const key=src.uuid+'|'+ga+'|'+(o.custom?1:0);let glow=glows.get(key);
+        if(!glow){glow=new THREE.MeshPhysicalMaterial({color:0x000000,emissive:0xffffff,emissiveMap:src.map,emissiveIntensity:SCREEN_GLOW,
+          roughness:.06,specularIntensity:SCREEN_SPEC*ga,map:o.custom?src.map:null,transparent:!!o.custom,alphaTest:o.custom?.01:0,side:src.side});glows.set(key,glow);added.add(glow);}
+        const targets=meshArg?[meshArg]:[];if(!meshArg)o.holder.traverse(x=>{if(x.material===src)targets.push(x);});
+        targets.forEach(m=>set(m,'material',glow));
+      });
+      // clearcoat renders black in this path tracer: use a coat-less copy whose roughness leans toward the coat's
+      o.holder.traverse(x=>{const m=x.material;if(!x.isMesh||!m||!(m.clearcoat>0)||added.has(m))return;
+        if(!coatless.has(m)){const c=m.clone();c.clearcoat=0;c.roughness=m.roughness+(m.clearcoatRoughness-m.roughness)*Math.min(1,m.clearcoat)*.5;coatless.set(m,c);added.add(c);}
+        set(x,'material',coatless.get(m));});
+    });
+    // the render is always transparent and composited over the chosen background (image backgrounds and 2D items
+    // behind the devices show through); the floor disc only comes with a solid / gradient colour it can be painted in
+    // a transparent background gets the disc too, calibrated to a neutral grey (CATCH_GREY): afterwards the floor's
+    // pixels become the shadow colour with alpha = how much darker than that grey they came out (shadowToAlpha)
+    const clearBg=state.bg==='transparent';
+    const floorOn=floorShown()&&(state.bg==='solid'||state.bg==='gradient'||clearBg)&&!state.items.some(i=>!i.front);
+    set(scene,'environment',env);set(scene,'environmentIntensity',ENV_SCALE*(.25+.75*state.ambient));
+    set(scene,'background',null);
+    if(floorOn){
+      if(!floor){
+        // a shadow catcher in the background colour: white and glow-less until calibrateFloor measures it (after the
+        // path tracer has the scene; both maps exist from the start so the texture set does not change). Lambertian
+        // only: a dielectric's grazing-angle sheen would brighten a dark floor with the environment
+        const tex=fill=>{const c=mkCanvas(FLOOR_N,FLOOR_N),g=c.getContext('2d');g.fillStyle=fill;g.fillRect(0,0,FLOOR_N,FLOOR_N);return new THREE.CanvasTexture(c);};  // linear values (the tracer stores textures as 8-bit linear)
+        falbedo=tex('#fff');fglow=tex('#000');
+        fmat=new THREE.MeshPhysicalMaterial({roughness:1,metalness:0,specularIntensity:0,side:THREE.DoubleSide,map:falbedo,emissive:0,emissiveMap:fglow,transparent:true,alphaMap:floorRimMap()});
+        R0=R;floor=new THREE.Mesh(new THREE.PlaneGeometry(R*FLOOR_FADE*2,R*FLOOR_FADE*2),fmat);floor.rotation.x=-Math.PI/2;extra.add(floor);[fmat,floor.geometry,falbedo,fglow].forEach(a=>added.add(a));
+      }
+      floor.visible=true;floor.position.set(pivot.position.x,ground.position.y,0);floor.scale.setScalar(R/R0);
+      // the background as painted behind the render, small, to sample where each floor point lands on screen
+      const bw=BG_N,bh=Math.max(1,Math.round(BG_N/view.aspect)),bc=mkCanvas(bw,bh),bgc=bc.getContext('2d');
+      if(clearBg||state.bg==='solid'){bgc.fillStyle=clearBg?CATCH_GREY:state.solid;bgc.fillRect(0,0,bw,bh);}else paintGradient(bgc,bw,bh,state);
+      floorCal={mesh:floor,mat:fmat,albedo:falbedo,glow:fglow,disc:R*FLOOR_FADE,bgPx:bgc.getImageData(0,0,bw,bh).data,bw,bh,le:envUp(env)*scene.environmentIntensity,clear:clearBg};
+    }else{if(floor)floor.visible=false;floorCal=null;}
+    lights.forEach(l=>extra.remove(l));lights=studioLights();lights.forEach(l=>extra.add(l));
+  }
+  refresh();
+  const undoAll=()=>{floorCal=null;scene.remove(extra);for(let i=undo.length-1;i>=0;i--){const [o,k,v]=undo[i];o[k]=v;}added.forEach(a=>a.dispose&&a.dispose());};
+  undoAll.refresh=refresh;
+  return undoAll;
 }
 /* Floor calibration, once the path tracer has the scene (setScene). The floor is a shadow catcher: an albedo map
    plus a self-glow map that together show the background wherever nothing blocks the light, and darken where the
@@ -322,17 +337,23 @@ function boardUv(p,out){
   if(cv&&cv.enabled){u=(cv.offsetX+u*cv.width)/cv.fullWidth;v=(cv.offsetY+v*cv.height)/cv.fullHeight;}
   out[0]=Math.min(1,Math.max(0,u));out[1]=Math.min(1,Math.max(0,v));return out;
 }
-async function calibrateFloor(){
-  const fc=floorCal;if(!fc)return;
-  const {mesh,mat,albedo,glow,disc,bgPx,bw,bh,le}=fc,W=renderer.domElement.width,H=renderer.domElement.height,scale=pt.renderScale,tiles=pt.tiles.clone();
+/* cal (optional): {k, Lref} measured before, for a video in photo quality whose lighting did not change since (the
+   measurement is 64 samples; the maps follow the camera and the background every frame either way). Returns {k, Lref}. */
+async function calibrateFloor(cal){
+  const fc=floorCal;if(!fc)return null;
+  const {mesh,mat,albedo,glow,disc,bgPx,bw,bh,le}=fc,lights=lightModel(),gy=mesh.position.y,q=new V3();
+  let k,Lref;
+  if(cal){({k,Lref}=cal);}
+  else{
+  const W=renderer.domElement.width,H=renderer.domElement.height,scale=pt.renderScale,tiles=pt.tiles.clone();
   pt.renderScale=Math.min(1,CAL_PX/Math.max(W,H));pt.tiles.set(1,1);
   mat.color.setScalar(1);mat.emissive.setScalar(0);pt.updateMaterials();
   pt.stableNoise=true;pt.reset();  // fixed seed: the same scene always measures the same
   try{
-    for(let i=0;pt.samples<CAL_SAMPLES&&i<200;i++){for(let b=0;b<CAL_BATCH&&pt.samples<CAL_SAMPLES;b++)pt.renderSample();await new Promise(r=>setTimeout(r,0));if(floorCal!==fc)return;}
+    for(let i=0;pt.samples<CAL_SAMPLES&&i<200;i++){for(let b=0;b<CAL_BATCH&&pt.samples<CAL_SAMPLES;b++)pt.renderSample();await new Promise(r=>setTimeout(r,0));if(floorCal!==fc)return null;}
   }finally{pt.stableNoise=false;}
   const w=pt.target.width,h=pt.target.height,px=new Float32Array(w*h*4);renderer.readRenderTargetPixels(pt.target,0,0,w,h,px);
-  const mask=floorMask(mesh,w,h),lum=new Float32Array(w*h),meas=[],mod=[],lights=lightModel(),gy=mesh.position.y,cam=camera.position,q=new V3();
+  const mask=floorMask(mesh,w,h),lum=new Float32Array(w*h),meas=[],mod=[],cam=camera.position;
   for(let i=0;i<w*h;i++)lum[i]=.2126*px[i*4]+.7152*px[i*4+1]+.0722*px[i*4+2];
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     if(!mask[y*w+x])continue;
@@ -344,9 +365,11 @@ async function calibrateFloor(){
     meas.push(s/n);
   }
   const ratios=meas.map((m,i)=>Math.max(0,m-le)/mod[i]).filter((r,i)=>mod[i]>1e-4);
-  const k=ratios.length>=16?p80(ratios):1,Lref=k*(mod.length?p80(mod):0),O=state.shadowOpacity;  // too little floor in view: trust the model
-  const s=Math.min(1,O/Math.max(1e-3,Lref),1/Math.max(1e-3,Lref+le));
-  if(window.__ptDebug)console.log('floor: scale',k.toFixed(3),'lights',Lref.toFixed(3),'env',le.toFixed(3),'pixels',meas.length,'albedo',s.toFixed(3));
+  k=ratios.length>=16?p80(ratios):1;Lref=k*(mod.length?p80(mod):0);  // too little floor in view: trust the model
+  pt.renderScale=scale;pt.tiles.copy(tiles);
+  }
+  const O=state.shadowOpacity,s=Math.min(1,O/Math.max(1e-3,Lref),1/Math.max(1e-3,Lref+le));
+  if(window.__ptDebug)console.log('floor: scale',k.toFixed(3),'lights',Lref.toFixed(3),'env',le.toFixed(3),cal?'(önceki ölçüm)':'','albedo',s.toFixed(3));
   // the maps over the disc (canvas row 0 = far side, z = -disc): first the target colour c and the factors per
   // texel (preTone cached per background colour), then bytes as ratios to the brightest colour c0
   const N=FLOOR_N,col=new Float32Array(N*N*3),fa=new Float32Array(N*N),fg=new Float32Array(N*N),c0=[0,0,0];
@@ -364,7 +387,8 @@ async function calibrateFloor(){
   for(let i=0;i<N*N;i++)for(let ch=0;ch<3;ch++){const r=c0[ch]>0?col[i*3+ch]/c0[ch]:0;da[i*4+ch]=Math.round(255*r*fa[i]);dg[i*4+ch]=Math.round(255*r*fg[i]);da[i*4+3]=dg[i*4+3]=255;}
   ga.putImageData(ia,0,0);gg.putImageData(ig,0,0);albedo.needsUpdate=true;glow.needsUpdate=true;
   mat.color.setRGB(c0[0],c0[1],c0[2]);mat.emissive.setRGB(c0[0],c0[1],c0[2]);pt.updateMaterials();
-  pt.renderScale=scale;pt.tiles.copy(tiles);pt.reset();
+  pt.reset();
+  return {k,Lref};
 }
 function floorMask(mesh,w,h,whole){
   const rt=new THREE.WebGLRenderTarget(w,h),buf=new Uint8Array(w*h*4),out=new Uint8Array(w*h);
@@ -407,38 +431,79 @@ function present(threshold){
    never denoised, and coverage noise (out-of-focus edges with depth of field: a pixel's samples are part device, part
    background) stayed as grain on the backdrop. Where nothing is hit, the albedo guide holds the backdrop's colour.
    Returns a 2D canvas with the final image. onProgress(0..1): sampling up to .9, denoising the rest. */
-async function renderPathTraced(samples,onProgress,budgetMs=60000,backdrop=null){
+/* A video in photo quality (export/video.js): one studio set-up for all frames. startSession() before the first,
+   renderPathTraced(…, {session}) per frame (the set-up is refreshed, the package refits its BVH while the meshes stay
+   the same; the floor's calibration is measured again only when the lighting changes: lights, ambient, shadow
+   opacity, background), session.end() after the last (puts the scene back). */
+function startSession(){return {undo:null,cal:null,calKey:null,end(){if(this.undo){this.undo();this.undo=null;}this.cal=null;req();}};}
+const calKeyOf=()=>JSON.stringify([state.lights.map(L=>[L.mod,L.type,L.az,L.el,L.dist,L.size,L.intensity,L.color,L.angle,L.penumbra]),state.ambient,state.shadowOpacity,state.bg,state.solid,state.bg1,state.bg2,state.worldLights,view.fitRadius]);
+async function renderPathTraced(samples,onProgress,budgetMs=60000,backdrop=null,opts={}){
   stopPreview();
   const tune=window.__ptTune||{};if(tune.samples)samples=tune.samples;if(tune.budget)budgetMs=tune.budget;  // test hook (harness PT_TUNE)
-  const env=await loadHdri().catch(()=>null)||gradientEnv(),undoStudio=setupStudio(env),t0=performance.now();
+  const ses=opts.session||null,env=await loadHdri().catch(()=>null)||gradientEnv(),t0=performance.now();
+  let undoStudio;
+  if(ses){if(!ses.undo)ses.undo=setupStudio(env);else ses.undo.refresh();undoStudio=()=>{};}
+  else undoStudio=setupStudio(env);
+  // a moment of the motion blur moves the scene through applyTransform, which shows the floor, wall and contact shadows again
+  const restudio=(ses?ses.undo:undoStudio).refresh;
   let raw,aux=null,fix=null;const gl=renderer.getContext(),fences=[];
   try{
-    ensurePT();pt.renderScale=1;{const s=textureSizeFor(scene);pt.textureSize.set(s,s);}applyLens();pt.setScene(scene,camera);await calibrateFloor();
+    const ts=performance.now();ensurePT();pt.renderScale=1;{const s=textureSizeFor(scene);pt.textureSize.set(s,s);}applyLens();pt.setScene(scene,camera);const tsc=performance.now();
+    if(ses){const key=calKeyOf(),cal=await calibrateFloor(ses.calKey===key&&!window.__ptNoCalCache?ses.cal:null);ses.cal=cal;ses.calKey=cal?key:null;}else await calibrateFloor();
+    if(window.__ptDebug)console.info('Hazırlık: stüdyo '+Math.round(ts-t0)+' ms, sahne '+Math.round(tsc-ts)+' ms, kalibrasyon '+Math.round(performance.now()-tsc)+' ms');
     // one call per tile of about TRACE_TILE_PX pixels: the page keeps repainting at export sizes (a whole 3840 px
     // sample would block the tab for seconds); pt.samples advances by a fraction per tile
     const n=Math.max(1,Math.ceil(Math.sqrt(renderer.domElement.width*renderer.domElement.height/TRACE_TILE_PX)));pt.tiles.set(n,n);
     // fixed seed: the tracer hands every pixel the same samples, so the error of ~24 of them is shared by the whole
     // image (a brightness shift of a few levels from run to run, not grain OIDN could remove). Spreading it per pixel
     // cost speed and left blotches at this sample count; frozen, the same scene always renders the same.
-    pt.stableNoise=true;pt.reset();
     // whole samples only: stopping mid-sample would leave some tiles one sample ahead of the others
     const t1=performance.now(),whole=()=>Math.abs(pt.samples-Math.round(pt.samples))<1e-6;
-    while(!whole()||pt.samples<samples&&(pt.samples<8||performance.now()-t0<budgetMs)){
-      pt.renderSample();
-      // at most TRACE_QUEUE tiles in flight: the GPU queue stays short (no context loss, the system stays responsive),
-      // and the next tile is already queued when one finishes. A one-pixel read after every tile used to drain the
-      // queue: the GPU idled between tiles (5-10% of the time). Fences are polled: a wait blocks nothing.
-      fences.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0));gl.flush();
-      while(fences.length>TRACE_QUEUE){
-        if(gl.clientWaitSync(fences[0],0,0)===gl.TIMEOUT_EXPIRED){await new Promise(r=>setTimeout(r,1));continue;}
-        gl.deleteSync(fences.shift());
+    const trace=async(want,budget)=>{
+      while(!whole()||pt.samples<want&&(pt.samples<Math.min(8,want)||performance.now()-t0<budget)){
+        pt.renderSample();
+        // at most TRACE_QUEUE tiles in flight: the GPU queue stays short (no context loss, the system stays responsive),
+        // and the next tile is already queued when one finishes. A one-pixel read after every tile used to drain the
+        // queue: the GPU idled between tiles (5-10% of the time). Fences are polled: a wait blocks nothing.
+        fences.push(gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0));gl.flush();
+        while(fences.length>TRACE_QUEUE){
+          if(gl.clientWaitSync(fences[0],0,0)===gl.TIMEOUT_EXPIRED){await new Promise(r=>setTimeout(r,1));continue;}
+          gl.deleteSync(fences.shift());
+        }
+        if(onProgress)onProgress(.9*Math.min(1,Math.max((done+pt.samples)/samples,(performance.now()-t0)/budgetMs)));
+        await new Promise(r=>setTimeout(r,0));
       }
-      if(onProgress)onProgress(.9*Math.min(1,Math.max(pt.samples/samples,(performance.now()-t0)/budgetMs)));
-      await new Promise(r=>setTimeout(r,0));
+    };
+    let done=0;
+    /* motion blur (a video in photo quality, opts.subframes = {n, at(j)}): the samples are split over n moments of the
+       shutter; at(j) puts the scene at moment j, the package refits its BVH, each moment gets its own seed (the same
+       one would repeat its noise), and the moments' pictures are averaged (by coverage: a transparent background stays
+       right). The guides and the floor mask come from the middle moment. */
+    const subs=opts.subframes&&opts.subframes.n>1?opts.subframes:null;
+    if(!subs){
+      pt.stableNoise=true;pt.reset();
+      await trace(samples,budgetMs);done=pt.samples;
+      present(1e-3);  // practically unfiltered (0 would divide by zero in the filter)
+      raw=copyCanvas(renderer.domElement);
+    }else{
+      const K=subs.n,per=Math.max(1,Math.round(samples/K)),W=renderer.domElement.width,H=renderer.domElement.height,sum=new Float32Array(W*H*4);
+      for(let j=0;j<K;j++){
+        if(j){subs.at(j);restudio();applyLens();pt.setScene(scene,camera);}
+        pt.stableNoise=true;pt.reset();
+        const ptm=pt._pathTracer.material,st=ptm.stratifiedTexture;ptm.seed=j*per;if(st&&st.generator){st.generator.seed=j*7919+1;st.sampler=null;st.init();}
+        await trace(per,budgetMs*(j+1)/K);done+=pt.samples;
+        present(1e-3);
+        const d=copyCanvas(renderer.domElement).getContext('2d').getImageData(0,0,W,H).data;
+        for(let i=0;i<d.length;i+=4){const a=d[i+3];sum[i]+=d[i]*a;sum[i+1]+=d[i+1]*a;sum[i+2]+=d[i+2]*a;sum[i+3]+=a;}
+      }
+      raw=mkCanvas(W,H);const g=raw.getContext('2d'),img=g.createImageData(W,H),o=img.data;
+      for(let i=0;i<o.length;i+=4){const a=sum[i+3];if(a>0){o[i]=sum[i]/a;o[i+1]=sum[i+1]/a;o[i+2]=sum[i+2]/a;}o[i+3]=Math.round(a/K);}
+      g.putImageData(img,0,0);
+      subs.at(Math.floor(K/2));restudio();  // the guides and the floor mask: the middle moment
+      if(window.__ptDebug)console.info('Hareket bulanıklığı: '+K+' an × '+per+' örnek');
     }
-    console.info(`Yol izleme ${Math.floor(pt.samples)} örnek, ${Math.round((performance.now()-t1)/Math.max(1,pt.samples))} ms/örnek (${n}×${n} karo; hazırlık ${Math.round(t1-t0)} ms)`);
-    present(1e-3);  // practically unfiltered (0 would divide by zero in the filter)
-    raw=copyCanvas(renderer.domElement);if(floorShown())fix=fixFloorMask();
+    console.info(`Yol izleme ${Math.floor(done)} örnek, ${Math.round((performance.now()-t1)/Math.max(1,done))} ms/örnek (${n}×${n} karo; hazırlık ${Math.round(t1-t0)} ms)`);
+    if(floorShown())fix=fixFloorMask();
     if(!window.__noOidn&&!window.__noAux)try{const ta=performance.now();aux=renderAux(raw.width,raw.height);console.info('Yardımcı geçişler '+Math.round(performance.now()-ta)+' ms');}
       catch(e){console.warn('Albedo/normal geçişleri alınamadı, yalnızca renkle gürültü giderme:',e);}
   }finally{pt.stableNoise=false;fences.forEach(f=>gl.deleteSync(f));undoStudio();req();}
@@ -613,4 +678,4 @@ function previewTick(){
 function stopPreview(){if(!preview)return;const p=preview;preview=null;p.undo();}
 const previewing=()=>!!preview,previewSamples=()=>preview&&pt?pt.samples:0;
 
-export {denoiseCanvas,setDenoise,previewSamples,previewTick,previewing,renderPathTraced,stopPreview};
+export {denoiseCanvas,setDenoise,previewSamples,previewTick,previewing,renderPathTraced,startSession,stopPreview};

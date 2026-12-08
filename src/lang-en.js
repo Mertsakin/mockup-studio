@@ -1192,7 +1192,7 @@ export default {
   'Şeffaf arka plan korunur (kenarlar keskin).':'The transparent background is kept (hard edges).',
   'Şeffaf arka plan korunur.':'The transparent background is kept.',
   'Bu tarayıcı şeffaf WebM kodlayamıyor; arka plan beyaz olur. Şeffaf için GIF.':'This browser cannot encode transparent WebM; the background turns white. Use GIF for transparency.',
-  'Her kare yol izlemeyle: kare başına ~{f} sn, bu video için yaklaşık {t}{seq}. Hareket bulanıklığı yok; uzun sürer, sekmeyi açık tut.':'Every frame path traced: ~{f} s per frame, about {t} for this video{seq}. No motion blur; it takes a while, keep the tab open.',
+  'Her kare yol izlemeyle: kare başına ~{f} sn, bu video için yaklaşık {t}{seq}. Uzun sürer, sekmeyi açık tut.':'Every frame path traced: ~{f} s per frame, about {t} for this video{seq}. It takes a while, keep the tab open.',
   '(geçiş kareleri iki kez çizilir)':'(transition frames are drawn twice)',
   'Bu tarayıcı video kodlamayı desteklemiyor. Chrome, Edge ya da Safari’yi dene.':'This browser does not support video encoding. Try Chrome, Edge or Safari.',
   'Henüz animasyon yok: önce bir anahtar kare, metin efekti ya da ekran videosu ekle':'No animation yet: add a keyframe, a text effect or a screen video first',

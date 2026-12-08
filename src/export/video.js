@@ -45,11 +45,13 @@ const SAMPLES=16,DOF_SAMPLES=64,SHUTTER=.5;
 const X={res:1920,fps:30,blur:true,format:'mp4',quality:'fast',source:'board',audio:true};
 /* Photo quality: every frame goes through the path tracer like the still photo export (render/pathtrace.js
    renderPathTraced: studio set-up, BVH, floor calibration, OIDN), with few samples. The fixed seed hands every frame
-   the same samples, so what is left of the noise stays put instead of crawling. No motion blur here. Slow: the
+   the same samples, so what is left of the noise stays put instead of crawling. One studio set-up serves all frames
+   (startSession: the BVH is refit, the floor calibration kept while the lighting holds); motion blur splits the
+   samples over three moments of the shutter (render/pathtrace.js subframes). Slow: the
    dialog says how slow before it starts, and the estimate is replaced by the measured pace after the first frame. */
-const PHOTO_SAMPLES=12,PHOTO_FRAME_MS=20000;
+const PHOTO_SAMPLES=12,PHOTO_FRAME_MS=20000,PHOTO_MOMENTS=3;
 // seconds per frame on an M1 Pro (measured at 1080 x 1080: 0.17 s a sample, 2.6 s OIDN, 0.7 s preparation; ~linear in pixels)
-const photoFrameSec=(W,H)=>W*H/1.17e6*(.17*PHOTO_SAMPLES+2.6)+.7;
+const photoFrameSec=(W,H)=>W*H/1.17e6*(.17*PHOTO_SAMPLES+2.6)+.4;
 const GIF_W=720,GIF_FPS=15;  // a GIF is a palette per frame: past these it gets large and slow for little gain
 const GROUP_BYTES=3e8;  // a transition's frames are rendered in groups whose two sets of canvases stay under this
 const scrim=$('#videoScrim');
@@ -84,6 +86,7 @@ async function renderVideo(onProgress){
   if(seq){storeActive();A.mute=true;holdHistory(true);}
   pauseLive(true);
   let screens=null;  // the screen videos' frame source (decoder or seek), opened per live board
+  let ptSes=null;  // photo quality: the path tracer's session (render/pathtrace.js startSession)
   try{
     setCrop(null);renderer.setPixelRatio(1);renderer.setSize(W,H,false);view.aspect=W/H;applyTransform();
     const dt=1/fps(),S=dofOn()?DOF_SAMPLES:SAMPLES;  // the aperture needs more samples (bokeh)
@@ -104,7 +107,12 @@ async function renderVideo(onProgress){
         if(X.quality==='photo'){
           // the background and the items behind go under the render before denoising (as in the still photo export)
           const back=mkCanvas(W,H),bg=back.getContext('2d');paintBg(bg,W,H);paintItems(bg,W,H,false,t);
-          const raw=await (await import('../render/pathtrace.js')).renderPathTraced(PHOTO_SAMPLES,null,PHOTO_FRAME_MS,back);
+          // one studio set-up for the whole video: refreshed per frame, BVH refit, floor calibration kept while the lighting holds
+          const PT=await import('../render/pathtrace.js');if(!ptSes)ptSes=PT.startSession();
+          // motion blur: the samples over PHOTO_MOMENTS moments of the shutter (the BVH is refit per moment)
+          const blur=X.blur&&(F.moving||mix),at=j=>setup(Math.max(0,Math.min(F.dur,t+((j+.5)/PHOTO_MOMENTS-.5)*SHUTTER*dt)),false);
+          if(blur)at(0);
+          const raw=await PT.renderPathTraced(PHOTO_SAMPLES,null,PHOTO_FRAME_MS,back,{session:ptSes,subframes:blur?{n:PHOTO_MOMENTS,at}:null});
           gc.clearRect(0,0,W,H);gc.drawImage(raw,0,0,W,H);paintItems(gc,W,H,true,t);
         }else{
           if(X.blur&&(F.moving||mix))renderNow(S,j=>{setup(Math.max(0,Math.min(F.dur,t+((j+.5)/S-.5)*SHUTTER*dt)),false);});
@@ -159,6 +167,7 @@ async function renderVideo(onProgress){
     }
     return await enc.finish();
   }finally{
+    if(ptSes)ptSes.end();
     state.format=stillFormat;enc.close();holdFocus(false);
     if(screens)await screens.close();  // the screens back on their <video> frames
     hidden.forEach(o=>{o.visible=true;});
@@ -198,8 +207,8 @@ function syncSetup(){
   }
   $$('#vFps button').forEach(b=>{b.disabled=X.format==='gif';});
   $$('#vQuality button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===X.quality)));
-  const photo=X.quality==='photo';$('#vBlurRow').hidden=photo;$('#vQualityNote').hidden=!photo;
-  if(photo){const sec=photoFrameSec(w,h)*(frames()+(seq?trFrames():0));$('#vQualityNote').textContent=tx('Her kare yol izlemeyle: kare başına ~{f} sn, bu video için yaklaşık {t}{seq}. Hareket bulanıklığı yok; uzun sürer, sekmeyi açık tut.',{f:Math.round(photoFrameSec(w,h)),t:sec<90?Math.round(sec)+' '+tx('sn'):Math.round(sec/60)+' '+tx('dk'),seq:seq?' '+tx('(geçiş kareleri iki kez çizilir)'):''});}
+  const photo=X.quality==='photo';$('#vQualityNote').hidden=!photo;
+  if(photo){const sec=photoFrameSec(w,h)*(frames()+(seq?trFrames():0));$('#vQualityNote').textContent=tx('Her kare yol izlemeyle: kare başına ~{f} sn, bu video için yaklaşık {t}{seq}. Uzun sürer, sekmeyi açık tut.',{f:Math.round(photoFrameSec(w,h)),t:sec<90?Math.round(sec)+' '+tx('sn'):Math.round(sec/60)+' '+tx('dk'),seq:seq?' '+tx('(geçiş kareleri iki kez çizilir)'):''});}
   $('#vSave').textContent=tx('{f} indir',{f:FORMATS[X.format].n});
   const no=typeof VideoEncoder==='undefined'&&X.format!=='gif';  // a GIF needs no WebCodecs
   $('#vWarn').hidden=!no;$('#vWarn').textContent=tx('Bu tarayıcı video kodlamayı desteklemiyor. Chrome, Edge ya da Safari’yi dene.');

@@ -27,7 +27,8 @@ Faz 1 tek kullanıcılı ürünü bitirir. **Ertelenenler:** 4 (yapay zekâ ile 
 - [x] Video: Sunum kipinde Sıra (8 Aralık; çubukta Sıra anahtarı, S; `node tools/sequence/test-present.mjs`).
 - [x] Video: gömme oynatıcısında Sıra (8 Aralık; Web'e göm › Kaynak: Sıra, `seq=1`; zamanla ya da kaydırmayla; `node tools/embed/test-seq.mjs`).
 - [x] Video: müzik (8 Aralık; belge başına ses dosyası, zaman çizelgesinde Müzik penceresi, oynatırken çalar, MP4'e AAC / WebM'e Opus; `node tools/video/test-audio.mjs`).
-- [ ] Video: fotoğraf kalitesinde paylaşılan yol izleme oturumu ve hareket bulanıklığı.
+- [x] Video: fotoğraf kalitesinde tek yol izleme oturumu (BVH refit, kalibrasyon önbelleği; dizüstü kare başına 8,0 → ~5,6 sn) ve hareket bulanıklığı (üç an) (8 Aralık; `node tools/video/test-photo-video.mjs`).
+- [ ] Bilinen sorun (8 Aralık, değişiklikten önce de var): fotoğraf kalitesinde bazı alçak açılarda (telefon, açık düz fon, Dönüş −30°) zemin diskinin uzak kenarı fonda ince açık bir çizgi bırakıyor.
 - [ ] Bulut: otomatik eşitleme ve çevrimdışı kuyruk, gecelik temizlik.
 - [ ] Karşılama: son çalışmalar listesi, önerilerde şablon setinden sahneler.
 - [ ] GLB: eğri ekranlar için dosyanın kendi UV'leri, modele gölge/temas ayarı.
@@ -152,7 +153,7 @@ Bizi ayıran: tarayıcıda yol izleme + gerçek ışık kurulumu + URL'den otoma
 - [x] **Metin katmanı** (14 Ekim): bkz. "Sıradaki yol" 1.
 - [x] **Mağaza görseli üretici** (14 Ekim; yerelleştirme hariç): bkz. "Sıradaki yol" 4.
 - [x] **Toplu ekran görüntüsü:** aynı sahneye N görsel ver, N çıktı al (ZIP) (18 Ekim).
-- [x] Video: WebM/GIF seçeneği ve fotoğraf kalitesi (18 Ekim). Ses yok.
+- [x] Video: WebM/GIF seçeneği ve fotoğraf kalitesi (18 Ekim). Müzik 8 Aralık'ta eklendi.
 - [x] Mobil düzen: 820 px altında paneller çekmece, tuval tam genişlik (18 Ekim).
 - [x] Web sitesinden ekran görüntüsü canlı pencereden (24 Ekim): Ekran bölümünde tek düğme "Siteyi aç…" siteyi ekran kaydı penceresinde açar; gez, giriş yap, bannerları kapat, sonra Görünen / Tam sayfa görüntüyü al (her cihaz kendi genişliğinde, yakalama keskinliğinde).
 - [x] Dışa aktar menüsü ve Ekran bölümü yerleşim düzeltmeleri (24 Ekim): taşan seçim kutuları ve düğmeler, kaydırma düğmesi.
