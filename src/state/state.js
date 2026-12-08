@@ -12,7 +12,7 @@ function newDevice(type,o){
     // type 'model': the loaded GLB (devices/model.js), its file name and its size in cm on the longest edge
     model:null,modelName:'',modelSize:DEFAULT_MODEL_CM,
     // the status bar on a phone's / tablet's screen (devices/status-bar.js): on for new devices
-    statusBar:true,statusTime:'12:30',statusStyle:'auto'},o||{});
+    statusBar:true,statusTime:'12:30',statusStyle:'auto',statusBg:'#ffffff',statusInk:'#0b0b0d'},o||{});
 }
 const state={
   // the camera: view angles, Yakınlık, lens (fov: vertical angle), shift; fnum and focusDist (cm) belong to the depth of

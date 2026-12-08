@@ -140,7 +140,7 @@ Bizi ayıran: tarayıcıda yol izleme + gerçek ışık kurulumu + URL'den otoma
 - [x] Web sitesinden ekran görüntüsü canlı pencereden (24 Ekim): Ekran bölümünde tek düğme "Siteyi aç…" siteyi ekran kaydı penceresinde açar; gez, giriş yap, bannerları kapat, sonra Görünen / Tam sayfa görüntüyü al (her cihaz kendi genişliğinde, yakalama keskinliğinde).
 - [x] Dışa aktar menüsü ve Ekran bölümü yerleşim düzeltmeleri (24 Ekim): taşan seçim kutuları ve düğmeler, kaydırma düğmesi.
 - [x] **İngilizce arayüz** (24 Ekim): `src/lang.js` `t()` + `src/lang-en.js` (~1250 metin), açılışta statik markup çevrilir (`hydrate`), dil seçimi `?lang=` > hatırlanan > tarayıcı dili (Türkçe tarayıcıda Türkçe, başka her yerde İngilizce); belgedeki metinler çevrilmez, yeni öğeler kullanıcının dilinde; `npm run i18n:test` İngilizce stüdyoda Türkçe kalmış metin arar. [ ] Sonra: örnek ekranlar ve şablon metinlerinin İngilizce sürümleri (lansman öncesi).
-- [x] **Durum çubuğu** (8 Aralık): telefon ve tablet ekranında saat, sinyal, Wi-Fi, pil; Otomatik / Açık / Koyu / Saydam, saat yazılabilir; yeni cihazlarda açık, cihazda çekilmiş ekran görüntüsünde kendiliğinden kapanır. [ ] Sonra: şablonların telefonlarında da açmak (şablon dosyaları yeniden üretilince).
+- [x] **Durum çubuğu** (8 Aralık): telefon ve tablet ekranında saat, sinyal, Wi-Fi, pil; Otomatik / Açık / Koyu / Saydam / Özel (arka plan ve yazı rengi), saat yazılabilir; yeni cihazlarda ve şablonlarda açık, cihazda çekilmiş ekran görüntüsünde kendiliğinden kapanır.
 - [x] Sunum kipi (24 Ekim): ▶ ile etkin artboard tam ekranda (Figma'nın Present'i), ok tuşlarıyla artboard'lar arasında, animasyonlu artboard döngüde oynar, Esc çıkar.
 
 ## Şablonlar

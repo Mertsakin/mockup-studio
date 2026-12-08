@@ -372,9 +372,13 @@
           <div data-for="phone tablet">
             <div class="row"><span class="lbl">Durum çubuğu</span><label class="switch"><input type="checkbox" id="sbOn" aria-label="Durum çubuğunu göster (saat, sinyal, Wi-Fi, pil)"><span></span></label></div>
             <div id="sbBody">
-              <div class="row"><span class="lbl" data-t="Stil@status">Stil</span>
-                <div class="seg" id="sbStyle" role="group" aria-label="Durum çubuğu stili"><button type="button" data-v="auto" data-t="Otomatik@status">Otomatik</button><button type="button" data-v="light" data-t="Açık@status">Açık</button><button type="button" data-v="dark" data-t="Koyu@status">Koyu</button><button type="button" data-v="clear">Saydam</button></div>
+              <div class="row"><label class="lbl" for="sbStyle" data-t="Stil@status">Stil</label>
+                <select id="sbStyle"><option value="auto" data-t="Otomatik@status">Otomatik</option><option value="light" data-t="Açık@status">Açık</option><option value="dark" data-t="Koyu@status">Koyu</option><option value="clear">Saydam</option><option value="custom" data-t="Özel@status">Özel</option></select>
               </div>
+              <div class="row" id="sbColors"><span class="lbl" data-t="Renkler@status">Renkler</span><span class="pair">
+                <label class="sw-in" title="Çubuğun arka planı"><input type="color" id="sbBg" aria-label="Durum çubuğunun arka plan rengi"></label>
+                <label class="sw-in" title="Saat ve simgelerin rengi"><input type="color" id="sbInk" aria-label="Durum çubuğunun yazı ve simge rengi"></label>
+              </span></div>
               <div class="row"><label class="lbl" for="sbTime">Saat</label><input type="text" id="sbTime" maxlength="8" spellcheck="false" autocomplete="off"></div>
             </div>
           </div>

@@ -1404,4 +1404,10 @@ export default {
   'Saydam':'Transparent',
   'Saat':'Time',
   'Bu ekran görüntüsünün kendi durum çubuğu var gibi; ikinci bir çubuk olmasın diye bizimkini kapattım (Ekran › Durum çubuğu).':'This screenshot seems to have its own status bar, so ours is off to avoid a second one (Screen › Status bar).',
+  'Özel@status':'Custom',
+  'Renkler@status':'Colours',
+  'Çubuğun arka planı':'Bar background',
+  'Saat ve simgelerin rengi':'Time and icon colour',
+  'Durum çubuğunun arka plan rengi':'Status bar background colour',
+  'Durum çubuğunun yazı ve simge rengi':'Status bar text and icon colour',
 };

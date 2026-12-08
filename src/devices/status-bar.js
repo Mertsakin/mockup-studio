@@ -3,13 +3,14 @@
    tablets; older documents without the field keep their screens as they were), d.statusTime, d.statusStyle:
    'auto' (the bar takes the colour of the content's top edge, icons dark or light against it) | 'light' (white bar,
    dark icons) | 'dark' (black bar, light icons) | 'clear' (no bar of its own: the content runs to the top and the
-   icons sit on it, dark or light against what is under them). Except when clear, the bar sits above the content as on
+   icons sit on it, dark or light against what is under them) | 'custom' (the user's colours: statusBg for the bar,
+   statusInk for the time and icons). Except when clear, the bar sits above the content as on
    a real phone: the screenshot starts below it (contentTop), so a captured web page keeps its header in view.
    A native screenshot already has its own bar: image-input.js turns ours off when the image has the screen's exact
    shape (nativeShot). */
 import {RT} from './rt.js';
 
-const STATUS_DEFAULT={statusBar:true,statusTime:'12:30',statusStyle:'auto'};
+const STATUS_DEFAULT={statusBar:true,statusTime:'12:30',statusStyle:'auto',statusBg:'#ffffff',statusInk:'#0b0b0d'};
 const statusFor=type=>type==='phone'||type==='tablet';
 const statusOn=d=>!!d.statusBar&&statusFor(d.type);
 // the bar's height in canvas px: a share of the screen's long side (phone 5.6 % upright, 4 % on its side; tablet 3 %)
@@ -26,6 +27,7 @@ function edgeColor(g,cw,y){
   catch(e){return [255,255,255];}
 }
 const lum=([r,g,b])=>(.2126*r+.7152*g+.0722*b)/255;
+const hexRgb=h=>{const v=parseInt(String(h).replace('#','').padEnd(6,'0').slice(0,6),16);return [v>>16&255,v>>8&255,v&255];};
 // draws the bar over the top `h` px of a cw x ch screen canvas, after the content was drawn below it
 function drawStatusBar(g,d,cw,ch,h){
   if(!h)return;
@@ -33,6 +35,7 @@ function drawStatusBar(g,d,cw,ch,h){
   let bg,ink;
   if(style==='light'){bg=[255,255,255];ink='#0b0b0d';}
   else if(style==='dark'){bg=[0,0,0];ink='#ffffff';}
+  else if(style==='custom'){bg=hexRgb(d.statusBg||STATUS_DEFAULT.statusBg);ink=d.statusInk||STATUS_DEFAULT.statusInk;}
   else if(style==='clear'){bg=null;ink=lum(edgeColor(g,cw,Math.round(h*.45)))>.6?'#0b0b0d':'#ffffff';}
   else{bg=edgeColor(g,cw,Math.min(ch-1,h+1));ink=lum(bg)>.6?'#0b0b0d':'#ffffff';}
   g.save();

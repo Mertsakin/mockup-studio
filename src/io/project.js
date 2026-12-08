@@ -30,7 +30,7 @@ const adopt=(img,k)=>{ids.set(img,k);const n=+String(k).slice(1);if(n>nextImg)ne
 const copy=o=>JSON.parse(JSON.stringify(o));
 const DEV_DEFAULTS={video:null,videoName:'',videoT0:0,videoLoop:true,videoPoster:null,model:null,modelName:'',modelSize:DEFAULT_MODEL_CM,
   // documents from before the status bar keep their screens as they were
-  statusBar:false,statusTime:'12:30',statusStyle:'auto'};
+  statusBar:false,statusTime:'12:30',statusStyle:'auto',statusBg:'#ffffff',statusInk:'#0b0b0d'};
 
 function snapshot(){
   const images={},st={};
