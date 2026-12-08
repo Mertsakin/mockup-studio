@@ -8,7 +8,8 @@ import {canvas,overlays,renderer,req,setCrop} from '../render/renderer.js';
 import {applyTransform} from '../render/transform.js';
 import {restore} from '../io/project.js';
 import {hasAnim,kindOf} from '../state/anim.js';
-import {DIRS,camOf,devsMatch,devsOf,easeOf,flyOk,layoutSeq,lightsMatch,lightsOf,mixCam,mixList,seqAt,seqTotal} from '../state/sequence.js';
+import {camOf,devsMatch,devsOf,easeOf,flyOk,layoutSeq,lightsMatch,lightsOf,mixCam,mixList,seqAt,seqTotal} from '../state/sequence.js';
+import {blendFrames} from '../render/seq-blend.js';
 import {state,view} from '../state/state.js';
 import {A,anyAnim,applyAt,applyNow,onAnim,stop,targets} from '../ui/animate.js';
 import {activeBoard,boardById,boardDur,doc,storeActive} from '../ui/boards.js';
@@ -164,12 +165,7 @@ async function renderVideo(onProgress){
   }
 }
 // the two renders of a transition frame into g at progress e (eased)
-function blend(g,W,H,ca,cb,tr,e){
-  g.clearRect(0,0,W,H);
-  if(tr.kind==='fade'){g.drawImage(e<.5?ca:cb,0,0);g.fillStyle=tr.color||'#000000';g.globalAlpha=1-Math.abs(2*e-1);g.fillRect(0,0,W,H);g.globalAlpha=1;return;}
-  if(tr.kind==='slide'){const [dx,dy]=DIRS[tr.dir]||DIRS.left;g.drawImage(ca,Math.round(dx*e*W),Math.round(dy*e*H));g.drawImage(cb,Math.round(dx*(e-1)*W),Math.round(dy*(e-1)*H));return;}
-  g.drawImage(ca,0,0);g.globalAlpha=e;g.drawImage(cb,0,0);g.globalAlpha=1;  // dissolve (and the flight)
-}
+function blend(g,W,H,ca,cb,tr,e){g.clearRect(0,0,W,H);blendFrames(g,0,0,W,H,ca,cb,tr,e);}
 
 /* ---------- dialog */
 function syncSetup(){

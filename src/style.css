@@ -1197,6 +1197,13 @@ html.home-boot::after{content:"";position:fixed;inset:0;z-index:69;background:li
 .seq-clip.active{box-shadow:0 0 0 1.5px var(--accent)}
 .seq-clip.sel{box-shadow:0 0 0 1.5px var(--accent),0 0 0 4px var(--accent-soft)}
 .seq-clip.drag{opacity:.4}
+.seq-trim{position:absolute;top:0;bottom:0;width:7px;cursor:ew-resize;z-index:3;opacity:0;transition:opacity .12s}
+.seq-trim.l{left:0;border-left:3px solid var(--accent);border-radius:8px 0 0 8px}
+.seq-trim.r{right:0;border-right:3px solid var(--accent);border-radius:0 8px 8px 0}
+.seq-clip:hover .seq-trim,.seq-trim:focus-visible{opacity:1}
+.seq-trim:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seq-clip.trimmed .seq-th{box-shadow:inset 3px 0 0 var(--accent-soft),inset -3px 0 0 var(--accent-soft)}
+.seq-trim-tip{position:absolute;top:2px;transform:translateX(-50%);padding:2px 6px;border-radius:4px;background:var(--ink,#111);color:var(--panel);font-size:11px;white-space:nowrap;pointer-events:none;z-index:5}
 .seq-clip .seq-th{position:relative;flex:1;min-height:0;background:var(--field);overflow:hidden}
 .seq-clip .seq-th img{position:absolute;left:var(--tin,0px);top:0;height:100%;width:auto;display:block}
 .seq-clip .seq-th::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 60%,var(--panel))}

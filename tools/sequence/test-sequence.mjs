@@ -129,6 +129,56 @@ try{
     for(const t of times){const f=path.join(OUT,'sira-'+t.toFixed(1).replace('.','_')+'.png');try{execFileSync('ffmpeg',['-v','error','-y','-ss',String(t),'-i',mp4,'-frames:v','1',f]);files.push(f);}catch(e){}}
     if(files.length===times.length){execFileSync('node',[path.resolve('tools/render-harness/sheet.js'),path.join(OUT,'sira-frames.png'),'4','300',...files]);console.log('  frames: renders/sira-frames.png ('+times.join(', ')+' s)');}
   }
+
+  console.log('trimming');
+  await ev(()=>{const app=window.__app,s=app('doc').sequence;s.transitions[0]={kind:'xfade',dur:.6,ease:'linear'};s.transitions[1]={kind:'xfade',dur:.6,ease:'linear'};app('emitBoards')();});await wait(500);
+  const dur0=await ev(()=>document.querySelector('#tlDur').textContent);
+  // the first clip's right edge dragged one second to the left
+  const hr=await ev(()=>{const c=document.querySelector('#seqView .seq-clip[data-i="0"]'),h=c.querySelector('.seq-trim.r').getBoundingClientRect(),r=c.getBoundingClientRect();return {x:h.x+h.width/2,y:h.y+h.height/2,w:r.width,d:3};});
+  const pxs=await ev(()=>{const c=document.querySelectorAll('#seqView .seq-clip');return c[0].getBoundingClientRect().width/3;});
+  await p.mouse.move(hr.x,hr.y);await p.mouse.down();await p.mouse.move(hr.x-pxs*.5,hr.y,{steps:4});await p.mouse.move(hr.x-pxs,hr.y,{steps:4});await p.mouse.up();await wait(500);
+  s=JSON.parse(await seqJson());ok(near(s.clips[0].out,2,.05)&&!('in' in s.clips[0]),'dragging the right edge trims the clip\'s end to 2 s ('+JSON.stringify(s.clips[0])+')');
+  const dur1=await ev(()=>document.querySelector('#tlDur').textContent);ok(dur0==='/ 7,80 sn'&&dur1==='/ 6,80 sn','the sequence is a second shorter ('+dur0+' → '+dur1+')');
+  // the left edge by keyboard: 30 frames to the right
+  await ev(()=>document.querySelector('#seqView .seq-clip[data-i="0"] .seq-trim.l').focus());
+  for(let i=0;i<30;i++)await p.keyboard.press('ArrowRight');await wait(300);
+  const tr=await ev(()=>{const app=window.__app,L=app('layoutSeq')(app('doc').sequence,app('boardDur'));return {c:app('doc').sequence.clips[0],t:app('seqAt')(L,0).a.t,dur:L[0].dur};});
+  ok(near(tr.c.in,1,.02)&&near(tr.t,1,.02)&&near(tr.dur,1,.05),'arrow keys on the left edge: the clip plays 1–2 s of its board ('+JSON.stringify(tr)+')');
+  ok(await ev(()=>document.querySelector('#seqView .seq-clip[data-i="0"]').classList.contains('trimmed')),'the trimmed clip is marked');
+  // each arrow press is a step (like nudging keys): undo until the start trim is gone
+  await wait(400);for(let i=0;i<40&&'in' in JSON.parse(await seqJson()).clips[0];i++){await ev(()=>window.__app('undo')());await wait(120);}
+  s=JSON.parse(await seqJson());ok(!('in' in s.clips[0])&&near(s.clips[0].out,2,.05),'undo takes the start trim back, the end trim stays');
+  await ev(()=>window.__app('undo')());await wait(400);
+  s=JSON.parse(await seqJson());ok(!('out' in s.clips[0]),'a second undo takes the end trim back');
+
+  console.log('zoom, wipe, blur');
+  // the shared blend (render/seq-blend.js) on a red and a blue frame half way: a wipe to the left reveals blue on
+  // the right only, the zoom and the blur mix both
+  const bl=await ev(()=>{const app=window.__app,mk=c=>{const x=document.createElement('canvas');x.width=200;x.height=100;const g=x.getContext('2d');g.fillStyle=c;g.fillRect(0,0,200,100);return x;};
+    const A=mk('#ff0000'),B=mk('#0000ff'),out={};
+    for(const kind of ['zoom','wipe','blur']){const c=document.createElement('canvas');c.width=200;c.height=100;const g=c.getContext('2d');
+      app('blendFrames')(g,0,0,200,100,A,B,{kind,dir:'left'},.5);const px=(x,y)=>[...g.getImageData(x,y,1,1).data].slice(0,3);out[kind]={l:px(20,50),r:px(180,50),m:px(100,50)};}
+    return out;});
+  ok(bl.wipe.l[0]>200&&bl.wipe.l[2]<40&&bl.wipe.r[2]>200&&bl.wipe.r[0]<40,'wipe to the left: blue enters from the right ('+JSON.stringify(bl.wipe)+')');
+  ok(bl.zoom.m[0]>40&&bl.zoom.m[2]>40,'zoom half way mixes both ('+bl.zoom.m+')');
+  ok(bl.blur.m[0]>60&&bl.blur.m[2]>60,'blur half way mixes both ('+bl.blur.m+')');
+  // the card offers them; a wipe has a direction row
+  await ev(()=>{document.querySelectorAll('#seqView .seq-tr')[0].click();});await wait(200);
+  await ev(()=>{document.querySelector('#seqView .kpop [data-kind="wipe"]').click();});await wait(400);
+  ok(await ev(()=>!!document.querySelector('#seqView .kpop [data-dir="left"][aria-pressed="true"]')),'the wipe\'s card has the direction row');
+  await p.locator('#seqView .kpop').screenshot({path:path.join(OUT,'sira-kart.png')});
+  await ev(()=>{const app=window.__app,s=app('doc').sequence;s.transitions[0]={kind:'zoom',dur:.8,ease:'smooth'};s.transitions[1]={kind:'blur',dur:.8,ease:'smooth'};app('emitBoards')();});await wait(500);
+  const res2=await ev(async()=>{
+    const app=window.__app,X=app('videoOptions');Object.assign(X,{res:1080,fps:30,blur:false,format:'mp4',quality:'fast',source:'seq'});
+    const blob=await app('renderVideo')(()=>{});
+    const buf=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<buf.length;i+=0x8000)s+=String.fromCharCode.apply(null,buf.subarray(i,i+0x8000));
+    return {b64:btoa(s),size:blob.size};
+  });
+  const mp42=path.join(OUT,'sira-yeni.mp4');fs.writeFileSync(mp42,Buffer.from(res2.b64,'base64'));
+  ok(res2.size>50000,'zoom + blur exported: renders/sira-yeni.mp4');
+  try{const times=[2.0,2.4,2.7,5.0,5.4,5.7],files=[];
+    for(const t of times){const f=path.join(OUT,'sira-yeni-'+t.toFixed(1).replace('.','_')+'.png');execFileSync('ffmpeg',['-v','error','-y','-ss',String(t),'-i',mp42,'-frames:v','1',f]);files.push(f);}
+    execFileSync('node',[path.resolve('tools/render-harness/sheet.js'),path.join(OUT,'sira-yeni-frames.png'),'3','300',...files]);console.log('  frames: renders/sira-yeni-frames.png ('+times.join(', ')+' s)');}catch(e){console.log('  (ffmpeg yok: kareler çıkarılmadı)');}
 }finally{
   if(errs.length){console.log('page errors:');errs.forEach(e=>console.log('  '+e));fails++;}
   await b.close();

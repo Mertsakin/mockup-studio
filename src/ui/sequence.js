@@ -2,7 +2,8 @@ import {gradCss} from '../render/backgrounds.js';
 import {renderNow} from '../render/accumulation.js';
 import {applyMix} from '../render/mix.js';
 import {canvas as gl} from '../render/renderer.js';
-import {DIRS,ENV_NAME,KINDS,KIND_IDS,TR_MIN,camOf,devsMatch,devsOf,easeOf,envOf,flyOk,layoutSeq,lightsMatch,lightsOf,maxTrDur,mixCam,mixList,newTransition,normalizeSeq,seqAt,seqTotal} from '../state/sequence.js';
+import {blendFrames,needsB} from '../render/seq-blend.js';
+import {CLIP_MIN,DIRS,ENV_NAME,KINDS,KIND_IDS,TR_MIN,camOf,cleanClip,clampAll,devsMatch,devsOf,easeOf,envOf,flyOk,layoutSeq,lightsMatch,lightsOf,maxTrDur,mixCam,mixList,newTransition,normalizeSeq,seqAt,seqTotal} from '../state/sequence.js';
 import {state} from '../state/state.js';
 import {openVideoExport} from '../export/video.js';
 import {A,seek as seekBoard,stop as stopBoard} from './animate.js';
@@ -50,7 +51,10 @@ const KIND_SVG={
   xfade:'<svg viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><rect x="9" y="6" width="12" height="12" rx="2" stroke-dasharray="2 2"/></svg>',
   fade:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 12h16" opacity=".4"/></svg>',
   slide:'<svg viewBox="0 0 24 24"><rect x="3" y="6" width="9" height="12" rx="1.5"/><rect x="14" y="6" width="9" height="12" rx="1.5"/></svg>',
-  fly:'<svg viewBox="0 0 24 24"><path d="M4 17c3-9 13-9 16 0"/><circle cx="20" cy="17" r="1.6"/><circle cx="4" cy="17" r="1.6"/><path d="M12 6V3"/></svg>'
+  fly:'<svg viewBox="0 0 24 24"><path d="M4 17c3-9 13-9 16 0"/><circle cx="20" cy="17" r="1.6"/><circle cx="4" cy="17" r="1.6"/><path d="M12 6V3"/></svg>',
+  zoom:'<svg viewBox="0 0 24 24"><rect x="7" y="8" width="10" height="8" rx="1.5"/><path d="M3 5V3h2M21 5V3h-2M3 19v2h2M21 19v2h-2"/></svg>',
+  wipe:'<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M13 6v12" /><path d="M15 6h6v12h-6" opacity=".35" fill="currentColor" stroke="none"/></svg>',
+  blur:'<svg viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><rect x="9" y="6" width="12" height="12" rx="2" opacity=".45" stroke-width="3"/></svg>'
 };
 const EASES=[['smooth','Yumuşak','M2 11 C 7 11, 11 1, 16 1'],['linear','Doğrusal','M2 11 L 16 1']];
 const COLORS=[['#000000','Siyah'],['#ffffff','Beyaz']];
@@ -95,12 +99,16 @@ function build(){
     el.style.left=xOf(c.start)+'px';el.style.width=Math.max(44,xOf(c.end)-xOf(c.start))+'px';el.style.setProperty('--tin',(c.tin*pps())+'px');el.dataset.i=c.i;
     el.innerHTML='<div class="seq-th"></div><div class="seq-nm"><span class="t"></span>'+(envOf(b.snap)==='space'?'<span class="env">· '+tx('Uzay')+'</span>':'')+'<span class="dur">'+fmt1(c.dur)+' '+tx('sn')+'</span></div>'+
       '<div class="seq-tools"><button type="button" data-a="go" aria-label="'+tx('Artboard\'a git')+'">'+icon('alt-arrow-right',12)+'<span class="tip">'+tx('Artboard\'a git (süresi orada değişir)')+'</span></button>'+
-      '<button type="button" data-a="rm" aria-label="'+tx('Sıradan çıkar')+'">'+icon('close-circle',12)+'<span class="tip">'+tx('Sıradan çıkar')+' <kbd>⌫</kbd></span></button></div><span class="seq-prog"></span>';
+      '<button type="button" data-a="rm" aria-label="'+tx('Sıradan çıkar')+'">'+icon('close-circle',12)+'<span class="tip">'+tx('Sıradan çıkar')+' <kbd>⌫</kbd></span></button></div><span class="seq-prog"></span>'+
+      '<span class="seq-trim l" data-end="in" role="slider" tabindex="0" aria-label="'+tx('Klibin başı')+'"></span><span class="seq-trim r" data-end="out" role="slider" tabindex="0" aria-label="'+tx('Klibin sonu')+'"></span>';
+    const trimmed=c.t0>1e-6||c.dur<c.full-1e-6;if(trimmed)el.classList.add('trimmed');
+    el.querySelectorAll('.seq-trim').forEach(h=>{h.addEventListener('pointerdown',e=>trimClip(e,c,h.dataset.end));h.addEventListener('keydown',e=>trimKey(e,c,h.dataset.end));
+      h.setAttribute('aria-valuemin','0');h.setAttribute('aria-valuemax',String(+c.full.toFixed(2)));h.setAttribute('aria-valuenow',String(+(h.dataset.end==='in'?c.t0:c.t0+c.dur).toFixed(2)));});
     el.querySelector('.t').textContent=b.name;
     const th=el.querySelector('.seq-th');
     if(b.thumb){const img=document.createElement('img');img.alt='';img.src=b.thumb;th.appendChild(img);}
     else th.style.background=st.bg==='solid'?st.solid:st.bg==='gradient'?gradCss(st):'';
-    el.title=b.name+' · '+fmt1(c.dur)+' '+tx('sn')+' · '+fmtT(c.start)+' → '+fmtT(c.end)+' '+tx('sn (tıkla: etkin artboard; sürükle: taşı)');
+    el.title=b.name+' · '+fmt1(c.dur)+' '+tx('sn')+(trimmed?' ('+tx('{a}–{b} sn arası',{a:fmt1(c.t0),b:fmt1(c.t0+c.dur)})+')':'')+' · '+fmtT(c.start)+' → '+fmtT(c.end)+' '+tx('sn (tıkla: etkin artboard; sürükle: taşı; kenarları sürükle: kırp)');
     el.querySelectorAll('.seq-tools button').forEach(x=>x.addEventListener('pointerdown',e=>e.stopPropagation()));
     el.querySelector('[data-a="rm"]').addEventListener('click',e=>{e.stopPropagation();removeClip(c.i);});
     el.querySelector('[data-a="go"]').addEventListener('click',e=>{e.stopPropagation();pickBoard(c.board);setView(false);});
@@ -133,7 +141,7 @@ function drawCard(){
   const p=document.createElement('div');p.className='kpop seqc below';p.setAttribute('role','group');p.setAttribute('aria-label',tx('Geçiş@tl'));
   let extra='';
   if(tr.kind==='fade')extra='<span class="row"><span class="lbl">'+tx('Renk')+'</span>'+COLORS.map(([c,n])=>'<button type="button" class="sw" data-color="'+c+'" style="background:'+c+'" aria-pressed="'+((tr.color||'#000000')===c)+'" aria-label="'+tx(n)+'"></button>').join('')+'</span>';
-  if(tr.kind==='slide')extra='<span class="row"><span class="lbl">'+tx('Yön')+'</span><span class="eases dirs">'+Object.keys(DIRS).map(d=>'<button type="button" data-dir="'+d+'" aria-pressed="'+((tr.dir||'left')===d)+'">'+icon(DIR_ICON[d],14)+'<span class="tip">'+tx(DIR_NAME[d])+'</span></button>').join('')+'</span></span>';
+  if(tr.kind==='slide'||tr.kind==='wipe')extra='<span class="row"><span class="lbl">'+tx('Yön')+'</span><span class="eases dirs">'+Object.keys(DIRS).map(d=>'<button type="button" data-dir="'+d+'" aria-pressed="'+((tr.dir||'left')===d)+'">'+icon(DIR_ICON[d],14)+'<span class="tip">'+tx(DIR_NAME[d])+'</span></button>').join('')+'</span></span>';
   let note='';
   if(tr.kind==='fly')note=!ok?'<span class="note bad">'+tx('Ortamlar farklı ({a} → {b}): kamera uçuşu yok, çapraz solma gibi davranır. Birini aynı ortama al.',{a:tx(ENV_NAME[envOf(a)]),b:tx(ENV_NAME[envOf(b)])})+'</span>'
     :match?'<span class="note ok">'+tx('{n} cihaz eşleşti: kamerayla birlikte konumları da süzülür; ekran ve renk çözülür.',{n:a.devices.length})+(lightsMatch(a,b)?' '+tx('Işıklar da.'):'')+'</span>'
@@ -142,6 +150,9 @@ function drawCard(){
   else if(tr.kind==='cut')note='<span class="note">'+tx('Süre yok: son kareden ilk kareye.')+'</span>';
   else if(tr.kind==='fade')note='<span class="note">'+tx('Yarı yolda tek renk: {d} sn söner, {d} sn belirir.',{d:fmt1(tr.dur/2)})+'</span>';
   else if(tr.kind==='slide')note='<span class="note">'+tx('Gelen artboard kayarken kendi animasyonu akar.')+'</span>';
+  else if(tr.kind==='zoom')note='<span class="note">'+tx('Giden kare büyüyerek söner, gelen kare hafif büyükten yerine oturur.')+'</span>';
+  else if(tr.kind==='wipe')note='<span class="note">'+tx('Yumuşak bir kenar gelen artboard\'u seçilen yönde açar.')+'</span>';
+  else if(tr.kind==='blur')note='<span class="note">'+tx('Giden kare bulanıklaşarak kaybolur, gelen kare netleşerek belirir.')+'</span>';
   p.innerHTML='<span class="row"><b></b><span class="grow"></span><button type="button" class="ib sm del" data-a="cut" aria-label="'+tx('Geçişi kaldır')+'">'+icon('trash-bin-minimalistic',14)+'<span class="tip">'+tx('Geçişi kaldır (kesme)')+'</span></button></span>'+
     '<span class="row"><span class="eases kinds" role="group" aria-label="'+tx('Tür')+'">'+KIND_IDS.map(k=>'<button type="button" data-kind="'+k+'" aria-pressed="'+(tr.kind===k)+'">'+KIND_SVG[k]+'<span class="tip">'+tx(KINDS[k].n)+(k==='fly'&&!ok?' · '+tx('ortamlar farklı'):'')+'</span></button>').join('')+'</span>'+
     '<label class="tf"'+(tr.kind==='cut'?' hidden':'')+'><input data-f="dur" value="'+fmt1(tr.dur)+'" aria-label="'+tx('Geçiş süresi (sn)')+'" spellcheck="false"><span>'+tx('sn')+'</span></label>'+
@@ -219,6 +230,28 @@ function dragClip(e,c){
       if(target===null||target===c.i||target===c.i+1){draw();return;}
       moveClip(c.i,target);});
 }
+/* Trimming: a clip's edges set the part of its board it plays (in / out, board time), snapped to frames; the clip's
+   transitions are kept within it (clampAll). Arrow keys on a focused edge move it a frame (Shift: a second). */
+function setTrim(c,end,v){
+  const s=seq(),clip=s.clips[c.i],a=clip.in||0,b=typeof clip.out==='number'?clip.out:c.full,f=fps();
+  v=Math.round(v*f)/f;
+  if(end==='in')clip.in=Math.max(0,Math.min(v,b-CLIP_MIN));else clip.out=Math.min(c.full,Math.max(v,a+CLIP_MIN));
+  s.clips[c.i]=cleanClip(clip,boardDur);clampAll(s,boardDur);
+}
+function trimClip(e,c,end){
+  if(e.button!==0)return;e.preventDefault();e.stopPropagation();stop();
+  const x0=e.clientX,k=pps(),v0=end==='in'?c.t0:c.t0+c.dur,tip=document.createElement('div');tip.className='seq-trim-tip';view.appendChild(tip);
+  holdHistory(true);
+  loop(e,ev=>{setTrim(c,end,v0+(ev.clientX-x0)/k);const cl=seq().clips[c.i];
+    tip.textContent=fmt1(cl.in||0)+' – '+fmt1(typeof cl.out==='number'?cl.out:c.full)+' '+tx('sn');tip.style.left=(ev.clientX-view.getBoundingClientRect().left)+'px';
+    sig='';relayout();build();view.appendChild(tip);},
+  ()=>{tip.remove();holdHistory(false);dirty();draw();});
+}
+function trimKey(e,c,end){
+  const d=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;if(!d)return;e.preventDefault();e.stopPropagation();
+  setTrim(c,end,(end==='in'?c.t0:c.t0+c.dur)+d*(e.shiftKey?1:1/fps()));dirty();draw();
+  view.querySelector('.seq-clip[data-i="'+c.i+'"] .seq-trim.'+(end==='in'?'l':'r'))?.focus();
+}
 function scrub(e){if(e.button!==0)return;e.preventDefault();stop();const r=view.getBoundingClientRect();loop(e,ev=>seekTo(Math.round(tOf(ev.clientX-r.left)*fps())/fps()));}
 
 /* ---------- playback */
@@ -281,18 +314,12 @@ function drawOverlay(f,e){
   const R=boardRect(),tr=f.tr;if(!R||!live.frozen){hideOverlay();return;}
   const k=overlay(),bx=R.x*k,by=R.y*k,bw=R.w*k,bh=R.h*k,g=og;
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,over.width,over.height);
-  if(tr.kind==='fade'){
-    if(e<.5)g.drawImage(live.frozen,bx,by,bw,bh);
-    g.fillStyle=tr.color||'#000000';g.globalAlpha=1-Math.abs(2*e-1);g.fillRect(0,0,over.width,over.height);g.globalAlpha=1;
-    frame.classList.remove('seq-cover');
-  }else if(tr.kind==='slide'){
-    // both frames move: the incoming one is captured too, and the live layers are covered meanwhile
-    const [dx,dy]=DIRS[tr.dir]||DIRS.left,cur=captureLive(f.b.t);
-    g.drawImage(live.frozen,bx+dx*e*bw,by+dy*e*bh,bw,bh);if(cur)g.drawImage(cur,bx+dx*(e-1)*bw,by+dy*(e-1)*bh,bw,bh);
-    frame.classList.add('seq-cover');
-  }else{
-    g.globalAlpha=1-e;g.drawImage(live.frozen,bx,by,bw,bh);g.globalAlpha=1;frame.classList.remove('seq-cover');
-  }
+  // kinds that move or filter the incoming frame capture it too and cover the live layers meanwhile; the others lay
+  // the frozen frame over the live board (render/seq-blend.js draws both the same way the export does)
+  const own=needsB(tr.kind),cur=own?captureLive(f.b.t):null;
+  if(own&&!cur){hideOverlay();return;}
+  blendFrames(g,bx,by,bw,bh,live.frozen,cur,tr,e);
+  frame.classList.toggle('seq-cover',own);
   over.hidden=false;
 }
 function play(){

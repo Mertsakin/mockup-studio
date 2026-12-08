@@ -520,6 +520,7 @@ syncMode();
 addEventListener('keydown',e=>{
   if(ui.mode!=='animate'||!$('#videoScrim').hidden)return;
   const t=e.target;if(t&&(/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)&&t.type!=='range'||t.isContentEditable))return;
+  if(t&&t.classList&&t.classList.contains('seq-trim'))return;  // a focused trim edge takes its arrows itself (ui/sequence.js)
   if(SEQ.active()&&SEQ.key(e))return;  // the sequence view: Space, Home, arrows, Delete, Esc act on the sequence
   const stopIt=()=>{e.preventDefault();e.stopImmediatePropagation();},mod=e.metaKey||e.ctrlKey,arrow=e.key==='ArrowLeft'||e.key==='ArrowRight';
   // the selection's keys: ⌘A (while the last press was in the timeline), ⌥ ← / → nudge, Esc

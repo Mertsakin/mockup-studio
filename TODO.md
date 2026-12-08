@@ -23,7 +23,8 @@ Faz 1 tek kullanıcılı ürünü bitirir. **Ertelenenler:** 4 (yapay zekâ ile 
 
 - [x] Mağaza yerelleştirmesi (8 Aralık): dil başına yazı tipi ve kendiliğinden Noto yedeği (Japonca, Korece, Çince, Arapça, İbranice), sağdan sola metin ve aynalanan hizalama, dil başına ekran görüntüsü (dil değişince ekranlar da değişir; dosya adından toplu yükleme); `npm run locale:test`.
 - [x] Gömme: zaman çizelgesinde sürücü seçimi (8 Aralık): satır adındaki düğme, katman başına Zamanla / Kaydırmayla / Gömme kipine göre; `node tools/embed/test-drivers.mjs`.
-- [ ] Video: klip kırpma, yeni geçişler, Sunum kipinde ve gömme oynatıcısında Sıra, ses, fotoğraf kalitesinde paylaşılan yol izleme oturumu ve hareket bulanıklığı.
+- [x] Video: klip kırpma ve yeni geçişler (8 Aralık: yakınlaşarak geç, silme, bulanık geçiş; canlı ve dışa aktarım ortak `render/seq-blend.js`).
+- [ ] Video: Sunum kipinde ve gömme oynatıcısında Sıra, ses, fotoğraf kalitesinde paylaşılan yol izleme oturumu ve hareket bulanıklığı.
 - [ ] Bulut: otomatik eşitleme ve çevrimdışı kuyruk, gecelik temizlik.
 - [ ] Karşılama: son çalışmalar listesi, önerilerde şablon setinden sahneler.
 - [ ] GLB: eğri ekranlar için dosyanın kendi UV'leri, modele gölge/temas ayarı.
