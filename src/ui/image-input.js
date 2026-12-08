@@ -2,7 +2,7 @@ import {isModelFile} from '../devices/model.js';
 import {RT,setHolder} from '../devices/rt.js';
 import {rebuild} from '../devices/runtime.js';
 import {detectScreen,setScreenTexture} from '../devices/screen.js';
-import {nativeShot,statusOn} from '../devices/status-bar.js';
+import {fitStatus} from '../devices/status-bar.js';
 import {MAX_MB,duration,fmtDur,isVideoFile,loadVideo,posterTime,showFrame,shownTime,videoSize,videoTime} from '../devices/video.js';
 import {MAX_DUR} from '../state/anim.js';
 import {A,setDuration} from './animate.js';
@@ -38,8 +38,7 @@ function loadShot(file){
   readImage(file,img=>{
     d.img=img;d.imgName=file.name||tx('Yapıştırılan görsel');d.video=null;d.videoName='';d.scroll=0;
     // a screenshot taken on a device carries its own status bar: ours would be a second one
-    const o=RT.get(d.id);
-    if(o&&statusOn(d)&&o.sw&&nativeShot(img,o.sw/o.sh)){d.statusBar=false;toast(tx('Bu ekran görüntüsünün kendi durum çubuğu var gibi; ikinci bir çubuk olmasın diye bizimkini kapattım (Ekran › Durum çubuğu).'));}
+    if(fitStatus(d,img)){toast(tx('Bu ekran görüntüsünün kendi durum çubuğu var gibi; ikinci bir çubuk olmasın diye bizimkini kapattım (Ekran › Durum çubuğu).'));}
     placeShot(d,img.naturalWidth>img.naturalHeight);
   });
 }

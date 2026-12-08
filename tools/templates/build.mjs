@@ -27,7 +27,7 @@ async function buildInPage({spec,W,set,dur,name,lines}){
   }else{
     app('addBoard')(null,name);
     app('applyTemplate')(Object.assign({floor:true,lights:'Yumuşak tavan'},spec));
-    for(let i=0;i<st.devices.length;i++){const d=st.devices[i],s=spec.devices[i];if(s.img){d.img=await load(s.img);d.imgName='ekran.png';app('setScreenTexture')(d);}}
+    for(let i=0;i<st.devices.length;i++){const d=st.devices[i],s=spec.devices[i];if(s.img){d.img=await load(s.img);d.imgName='ekran.png';app('fitStatus')(d,d.img);app('setScreenTexture')(d);}}
     if(spec.settle)app('settleDevices')();
     Object.assign(st.scene,spec.scene||{});
     if(spec.lensMm)st.scene.fov=app('fovFromMm')(spec.lensMm);
@@ -70,7 +70,8 @@ async function buildInPage({spec,W,set,dur,name,lines}){
   }
   // the template: every board's screens emptied (they show the placeholder until the user's screens arrive)
   for(const b of doc.boards){app('activate')(b.id);
-    st.devices.forEach(d=>{d.img=null;d.imgName='';d.video=null;d.videoName='';d.scroll=0;d.siteUrl='';app('setScreenTexture')(d);});
+    // (the status bar back to the default: the user's screens decide, a device's own screenshot switches it off)
+    st.devices.forEach(d=>{d.img=null;d.imgName='';d.video=null;d.videoName='';d.scroll=0;d.siteUrl='';d.statusBar=true;app('setScreenTexture')(d);});
     app('storeActive')();}
   app('activate')(doc.boards[0].id);
   const snap=app('docSnapshot')();snap.boards.forEach(b=>{b.thumb=null;});snap.assets=[];snap.assetImages={};

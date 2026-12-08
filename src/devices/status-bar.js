@@ -7,6 +7,8 @@
    a real phone: the screenshot starts below it (contentTop), so a captured web page keeps its header in view.
    A native screenshot already has its own bar: image-input.js turns ours off when the image has the screen's exact
    shape (nativeShot). */
+import {RT} from './rt.js';
+
 const STATUS_DEFAULT={statusBar:true,statusTime:'12:30',statusStyle:'auto'};
 const statusFor=type=>type==='phone'||type==='tablet';
 const statusOn=d=>!!d.statusBar&&statusFor(d.type);
@@ -68,4 +70,13 @@ function nativeShot(img,screenAspect){
   return Math.abs(a/s-1)<.025;
 }
 
-export {STATUS_DEFAULT,contentTop,drawStatusBar,nativeShot,statusFor,statusHeight,statusOn};
+/* A screenshot put on a device: one taken on a device (the screen's exact shape) has its own bar, so ours goes off.
+   Never turns it on (the user may have switched it off). Returns true when it switched it off. Call once the device
+   is built (it needs the screen's shape). */
+function fitStatus(d,img){
+  const o=RT.get(d.id);
+  if(!img||!o||!o.sw||!statusOn(d)||!nativeShot(img,o.sw/o.sh))return false;
+  d.statusBar=false;return true;
+}
+
+export {STATUS_DEFAULT,contentTop,fitStatus,drawStatusBar,nativeShot,statusFor,statusHeight,statusOn};

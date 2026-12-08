@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {RT} from '../devices/rt.js';
 import {mediaSize,screenSrc,setScreenTexture} from '../devices/screen.js';
+import {fitStatus} from '../devices/status-bar.js';
 import {LRT,showMarkers} from '../lights/runtime.js';
 import {DOF_SAMPLES,renderNow} from '../render/accumulation.js';
 import {dofOn} from '../render/lens.js';
@@ -149,7 +150,7 @@ batchFile.addEventListener('change',async()=>{
   const files=[...batchFile.files].filter(f=>/^image\//.test(f.type));batchFile.value='';if(!files.length)return;
   const devs=state.devices.filter(d=>d.type!=='model'&&(d.type!=='custom'||d.frameImg));
   if(!devs.length){toast(t('Bu artboard\'da ekranı olan cihaz yok.'));return;}
-  const keep=devs.map(d=>({d,img:d.img,imgName:d.imgName,video:d.video,videoName:d.videoName,scroll:d.scroll,fit:d.fit}));
+  const keep=devs.map(d=>({d,img:d.img,imgName:d.imgName,video:d.video,videoName:d.videoName,scroll:d.scroll,fit:d.fit,statusBar:d.statusBar}));
   batchBtn.disabled=true;const bz=busy(t('Görseller hazırlanıyor')),out=[];
   try{
     const JSZip=await loadJSZip(),zip=JSZip?new JSZip():null,used={};
@@ -157,10 +158,10 @@ batchFile.addEventListener('change',async()=>{
       bz.step(i,files.length,files[i].name);
       const img=await new Promise((ok,fail)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>fail(new Error(files[i].name));im.src=URL.createObjectURL(files[i]);});
       // every image starts from the scene as it was: the previous image does not stay on the other devices
-      keep.forEach(k=>{Object.assign(k.d,{img:k.img,imgName:k.imgName,video:k.video,videoName:k.videoName,scroll:k.scroll,fit:k.fit});});
+      keep.forEach(k=>{Object.assign(k.d,{img:k.img,imgName:k.imgName,video:k.video,videoName:k.videoName,scroll:k.scroll,fit:k.fit,statusBar:k.statusBar});});
       const wide=img.naturalWidth>img.naturalHeight;
       let on=devs.filter(d=>MOBILE.has(d.type)!==wide);if(!on.length)on=[devs.find(d=>d.id===state.selected)||devs[0]];
-      on.forEach(d=>{d.img=img;d.imgName=files[i].name;d.video=null;d.videoName='';d.scroll=0;d.fit='cover';});devs.forEach(setScreenTexture);
+      on.forEach(d=>{d.img=img;d.imgName=files[i].name;d.video=null;d.videoName='';d.scroll=0;d.fit='cover';fitStatus(d,img);});devs.forEach(setScreenTexture);
       await paint();const b=await renderExport(bz.progress);
       let base=slug(files[i].name.replace(/\.[a-z0-9]+$/i,''));if(used[base])base+='-'+(++used[base]);else used[base]=1;
       out.push([base+'.'+ext(),b]);if(zip)zip.file(base+'.'+ext(),b);
@@ -170,7 +171,7 @@ batchFile.addEventListener('change',async()=>{
     toast(t('{n} görsel indirildi',{n:files.length}));
   }catch(e){toast(isCancel(e)?t('Dışa aktarım durduruldu'):t('Görseller oluşturulamadı: {m}',{m:e.message||e}));}
   finally{
-    keep.forEach(k=>{Object.assign(k.d,{img:k.img,imgName:k.imgName,video:k.video,videoName:k.videoName,scroll:k.scroll,fit:k.fit});setScreenTexture(k.d);});
+    keep.forEach(k=>{Object.assign(k.d,{img:k.img,imgName:k.imgName,video:k.video,videoName:k.videoName,scroll:k.scroll,fit:k.fit,statusBar:k.statusBar});setScreenTexture(k.d);});
     req();bz.close();batchBtn.disabled=false;
   }
 });

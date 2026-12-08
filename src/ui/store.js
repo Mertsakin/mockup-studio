@@ -1,5 +1,7 @@
 import {buildRT,disposeRT} from '../devices/runtime.js';
 import {RT} from '../devices/rt.js';
+import {setScreenTexture} from '../devices/screen.js';
+import {fitStatus} from '../devices/status-bar.js';
 import {applyLightPreset} from '../lights/actions.js';
 import {LIGHT_PRESETS} from '../lights/mods.js';
 import {FONTS} from '../render/text.js';
@@ -94,7 +96,7 @@ const devHeight=d=>{const b=deviceBox(d.id);return b.isEmpty()?14.7:b.max.y-b.mi
 function device(o,k,props){
   const d=newDevice(o.size.dev,Object.assign({colorKey:o.theme.dev,glare:true,fit:'cover'},props));
   const img=o.shots[k];if(img){d.img=img;d.imgName=img.dataset.name||t('Ekran görüntüsü');}
-  state.devices.push(d);buildRT(d);return d;
+  state.devices.push(d);buildRT(d);if(img&&fitStatus(d,img))setScreenTexture(d);return d;
 }
 // Klasik / Dönüşümlü: one device per screen, low in the frame (its bottom runs off the board a little)
 function soloDevice(o,i){

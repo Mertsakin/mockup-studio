@@ -1,4 +1,5 @@
 import {setScreenTexture} from '../devices/screen.js';
+import {fitStatus} from '../devices/status-bar.js';
 import {fromProjectFile,toProjectFile} from '../io/project.js';
 import {state} from '../state/state.js';
 import {activate,activeBoard,addBoard,clearAll,doc as docState,fillThumbs,storeActive} from './boards.js';
@@ -33,7 +34,7 @@ async function dressScreens(tall,wide){
     if(!l.length)continue;
     const s=l[n[kind]++%l.length];
     if(s.video){waits.push(loadShotVideo(d,s.file));continue;}
-    d.img=s.img;d.imgName=s.name;d.video=null;d.videoName='';d.scroll=0;d.fit='cover';setScreenTexture(d);
+    d.img=s.img;d.imgName=s.name;d.video=null;d.videoName='';d.scroll=0;d.fit='cover';fitStatus(d,s.img);setScreenTexture(d);
   }
   await Promise.all(waits);
 }
