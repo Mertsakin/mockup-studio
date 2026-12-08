@@ -25,7 +25,9 @@ let held=false;
 const holdHistory=on=>{held=!!on;pending='';};
 const busy=()=>held||canvas.classList.contains('dragging')||(gizmoHelper.controls&&gizmoHelper.controls.dragging);
 function syncButtons(){undoBtn.disabled=!past.length;redoBtn.disabled=!future.length;}
-function scheduleSave(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>autosave(current),400);}
+// fn() whenever the recorded document changes (an edit settles, undo / redo, a document put in place): the cloud sync
+const changeHooks=new Set(),changed=()=>changeHooks.forEach(f=>f());
+function scheduleSave(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>autosave(current),400);changed();}
 function poll(){
   if(!current||busy())return;
   const s=snapshot(),sig=signature(s);
@@ -38,7 +40,7 @@ function poll(){
 function flush(){
   if(!current||held)return;const s=snapshot(),sig=signature(s);
   if(sig!==currentSig){past.push(current);if(past.length>MAX)past.shift();future=[];current=s;currentSig=sig;pending='';syncButtons();}
-  clearTimeout(saveTimer);autosave(current);
+  clearTimeout(saveTimer);autosave(current);changed();
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();});
 window.addEventListener('pagehide',flush);
@@ -74,7 +76,7 @@ let fileHandle=null,fileName='',savedSig=null;  // savedSig: the document as las
    not "unsaved" when it is just what was saved last (a cloud project's address would ask before opening otherwise). */
 const SAVED='shotlight.saved';
 const sigHash=x=>{let h=2166136261;for(let i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+':'+x.length;};
-function setSaved(){savedSig=currentSig;try{if(savedSig)localStorage.setItem(SAVED,sigHash(savedSig));else localStorage.removeItem(SAVED);}catch(e){/* no storage */}}
+function setSaved(sig){savedSig=sig??currentSig;try{if(savedSig)localStorage.setItem(SAVED,sigHash(savedSig));else localStorage.removeItem(SAVED);}catch(e){/* no storage */}}
 const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'-'+z(d.getHours())+z(d.getMinutes());};
 const withExt=(n,zip)=>{n=String(n||'').trim().replace(/[\\/:*?"<>|]+/g,'-');if(!n)return '';const want='.mockup.'+(zip?'zip':'json');
   return n.toLowerCase().endsWith(want)?n:n.replace(EXT,'').replace(/\.(json|zip)$/i,'')+want;};
@@ -204,7 +206,10 @@ const historyInfo=()=>{const f=x=>x.boards.map(b=>b.snap.devices.map(d=>d.py.toF
    under a name (the top bar shows it; no file handle: a cloud project is not a file); unsaved changes since then? */
 function takeDoc(){commitNow();return snapshot();}
 function putDoc(s,name){if(current){past.push(current);future=[];}apply(s);fitAll();fillThumbs();fileHandle=null;setFileName(name);setSaved();}
-function markSaved(name){fileHandle=null;setFileName(name);setSaved();}
+// sig: the state that was saved (an upload takes a while: edits made meanwhile stay unsaved)
+function markSaved(name,sig){fileHandle=null;setFileName(name);setSaved(sig);}
 const isDirty=()=>{commitNow();return !!current&&!!(doc.boards.length||doc.assets.length)&&currentSig!==savedSig;};
+// the same without recording a pending change first (the sync asks it after every change)
+const unsaved=()=>!!current&&!!(doc.boards.length||doc.assets.length)&&currentSig!==savedSig;
 
-export {closeHooks,historyInfo,historyReady,holdHistory,isDirty,markSaved,putDoc,redo,resetDocument,startHistory,takeDoc,undo};
+export {changeHooks,unsaved,closeHooks,historyInfo,historyReady,holdHistory,isDirty,markSaved,putDoc,redo,resetDocument,startHistory,takeDoc,undo};

@@ -1,0 +1,21 @@
+# The nightly clean-up (docs/uyelik.md §5): a Worker with a cron trigger and the same R2 bucket as services/storage/.
+# It is the only place the Supabase service role key goes (a secret: npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+# -c services/cleanup/wrangler.toml). Deploy: npx wrangler deploy -c services/cleanup/wrangler.toml.
+# Local test: node tools/accounts/test-cleanup.mjs (runs it next to the storage Worker on the same local R2).
+name = "shotlight-cleanup"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+[triggers]
+crons = ["17 3 * * *"]  # every night at 03:17 UTC
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "shotlight-projects"
+jurisdiction = "eu"
+
+[vars]
+SUPABASE_URL = "https://YOUR-PROJECT.supabase.co"
+TRASH_DAYS = "30"          # a trashed project goes for good after this many days
+ORPHAN_AGE = "1 day"       # unused media older than this goes (a save in progress uploads before it links)
+STRAY_HOURS = "24"         # project folders without a project row, older than this, go

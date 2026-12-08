@@ -7,9 +7,9 @@
 import {auth,cloudEnabled,forgetSession,loadProfile,onAuth,signOut} from '../io/cloud.js';
 import {countProjects,createProject,deleteAccount,destroyProject,duplicateProject,exportAccount,openProject,projectRow,renameProject,restoreProject,saveProject,trashProject} from '../io/cloud-projects.js';
 import {offer} from '../export/export.js';
-import {doc,storeActive} from './boards.js';
+import {doc,docSignature,storeActive} from './boards.js';
 import {busy,isCancel} from './busy.js';
-import {historyReady,isDirty,markSaved,putDoc,resetDocument,takeDoc} from './history.js';
+import {changeHooks,historyReady,isDirty,markSaved,putDoc,resetDocument,takeDoc,unsaved} from './history.js';
 import {go,parse,toLogin} from './router.js';
 import {toast} from './toast.js';
 import {LOCALE,fmt,t as tx} from '../lang.js';
@@ -20,7 +20,7 @@ let cur=null;  // {id, version, name, user}
 try{cur=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){cur=null;}
 function remember(p){cur=p?{id:p.id,version:p.version,name:p.name,user:auth.user&&auth.user.id}:null;
   try{if(cur)localStorage.setItem(KEY,JSON.stringify(cur));else localStorage.removeItem(KEY);}catch(e){/* no storage */}
-  showName();}
+  showName();if(typeof setSync==='function'){stopped=false;setSync(p?(unsaved()?'pending':'saved'):'');}}
 function showName(){const el=$('#projName');if(cur&&auth.user){el.title=tx('Bulutta: {n}',{n:cur.name});}}
 const mine=()=>cur&&auth.user&&cur.user===auth.user.id?cur:null;
 
@@ -40,7 +40,7 @@ if(cloudEnabled)onAuth(async a=>{
   await historyReady;
   const o=owner();
   if(o&&o!==a.user.id){await resetDocument();remember(null);}
-  setOwner(a.user.id);showName();
+  setOwner(a.user.id);showName();scheduleSync();
   // signing in lands on the home page; a reload with the session carried over continues with what is open; a template
   // link opens the template
   if(launched||/[?&]template=/.test(location.search))return;
@@ -93,7 +93,9 @@ const pad=n=>String(n).padStart(2,'0');
 
 // ---------- save
 let saving=false;
-async function saveToCloud({asNew=false}={}){
+/* silent: the automatic sync (below): no toasts on the way, failures go to the status instead of a toast, and a
+   network failure throws (the sync queues a retry). */
+async function saveToCloud({asNew=false,silent=false}={}){
   if(!auth.user){toast(tx('Buluta kaydetmek için giriş yap.'));return false;}
   if(saving)return false;
   if(!doc.boards.length){toast(tx('Kaydedilecek bir artboard yok.'));return false;}
@@ -105,14 +107,20 @@ async function saveToCloud({asNew=false}={}){
   }
   saving=true;
   try{
-    storeActive();const d=takeDoc(),thumb=await thumbBlob(d);
-    toast(tx('Buluta kaydediliyor…'));
-    const v=await saveProject(p,d,thumb,(done,total)=>{if(total>2*2**20)toast(tx('Yükleniyor: {a} / {b}',{a:mb(done),b:mb(total)}));});
-    remember(Object.assign({},p,{version:v}));markSaved(p.name);showName();
+    storeActive();const d=takeDoc(),sig=docSignature(d),thumb=await thumbBlob(d);
+    setSync('saving');if(!silent)toast(tx('Buluta kaydediliyor…'));
+    const v=await saveProject(p,d,thumb,(done,total)=>{if(total>2*2**20){if(!silent)toast(tx('Yükleniyor: {a} / {b}',{a:mb(done),b:mb(total)}));setSync('saving',done/total);}});
+    remember(Object.assign({},p,{version:v}));markSaved(p.name,sig);showName();
     {const r=parse();if(r.name==='edit'||(r.name==='project'&&r.id!==p.id))go({name:'project',id:p.id},{replace:true});}  // the open work is this project now: its address
-    toast(tx('{p} buluta kaydedildi',{p:p.name}));return true;
+    if(!silent)toast(tx('{p} buluta kaydedildi',{p:p.name}));
+    setSync(unsaved()?'pending':'saved');if(unsaved())scheduleSync();  // edits made during the upload go next
+    return true;
   }catch(e){
-    if(e.conflict)return resolveConflict(p);
+    if(offlineError(e)){setSync('offline');queueRetry();if(silent)return false;toast(tx('Bağlantı yok: değişiklikler bu tarayıcıda duruyor, bağlanınca buluta kaydedilecek.'));return false;}
+    setSync('error');
+    // the automatic sync asks once: dismissed, it stops until the user saves or chooses
+    // the dialog's choices save again (on top, or as a copy): this save is over by then (else they found it still running)
+    if(e.conflict){saving=false;if(silent)stopped=true;const r=await resolveConflict(p);if(r)stopped=false;return r;}
     if(e.gone){remember(null);toast(e.message+' '+tx('Yeni proje olarak kaydedebilirsin.'));return false;}
     toast(e.quota?tx('Depolama alanın doldu (2 GB). Eski projelerden birini sil.'):tx('Kaydedilemedi: {m}',{m:e.message}));return false;
   }finally{saving=false;}
@@ -128,6 +136,47 @@ async function resolveConflict(p){
   try{const row=await projectRow(p.id);remember(Object.assign({},p,{version:row.version}));}catch(e){toast(e.message);return false;}
   return saveToCloud();
 }
+
+/* ---------- automatic sync (docs/uyelik.md §5, step 4): while a cloud project of this user is open, every change is
+   saved to it SYNC_MS after the document settles (and right away when the tab is hidden). Without a connection the
+   work stays in this browser (the autosave has it) and the save waits: it is tried again when the browser says it is
+   online, and every RETRY_MS meanwhile (growing to a minute). A conflict stops the automatic saves until it is
+   resolved (the dialog). The top bar shows where it stands (#syncState: saved, saving, waiting, offline, failed; a
+   click on offline / failed tries again). */
+const SYNC_MS=5000,RETRY_MS=5000;
+let syncT=0,retryT=0,retryMs=RETRY_MS,syncState='',stopped=false;
+const stateEl=$('#syncState');
+const offlineError=e=>!navigator.onLine||e&&(e.name==='TypeError'||/Failed to fetch|NetworkError|Load failed|network/i.test(e.message||''));
+const SYNC_TEXT={saved:'Bulutta',saving:'Kaydediliyor…',pending:'Kaydedilecek',offline:'Çevrimdışı',error:'Kaydedilemedi'};
+const SYNC_TIP={saved:'Tüm değişiklikler bulutta',saving:'Buluta kaydediliyor',pending:'Değişiklikler birkaç saniye içinde buluta kaydedilecek',
+  offline:'Bağlantı yok: değişiklikler bu tarayıcıda duruyor, bağlanınca buluta kaydedilecek (tıkla: şimdi dene)',error:'Buluta kaydedilemedi (tıkla: yeniden dene)'};
+function setSync(s,frac){
+  syncState=s;if(!stateEl)return;
+  const on=!!(s&&mine()&&auth.user);stateEl.hidden=!on;if(!on)return;
+  stateEl.dataset.s=s;stateEl.querySelector('.t').textContent=tx(SYNC_TEXT[s])+(s==='saving'&&frac!=null?' '+Math.round(frac*100)+'%':'');
+  const tip=tx(SYNC_TIP[s]);stateEl.title=tip;stateEl.setAttribute('aria-label',tip);
+}
+function scheduleSync(now){
+  clearTimeout(syncT);if(!cloudEnabled||!auth.user||!mine()||stopped)return;
+  if(!unsaved()){if(syncState!=='saving')setSync(syncState==='offline'||syncState==='error'?syncState:'saved');return;}
+  if(syncState!=='offline'&&syncState!=='error'&&syncState!=='saving')setSync('pending');
+  syncT=setTimeout(syncNow,now?0:SYNC_MS);
+}
+async function syncNow(){
+  clearTimeout(syncT);if(!auth.user||!mine()||stopped)return;
+  if(saving){scheduleSync();return;}
+  if(!unsaved()){setSync('saved');return;}
+  if(!navigator.onLine){setSync('offline');queueRetry();return;}
+  const p=mine(),ok=await saveToCloud({silent:true});
+  if(ok){retryMs=RETRY_MS;clearTimeout(retryT);}
+  else if(syncState==='error'&&mine()&&mine().version!==p.version){/* resolved by the conflict dialog meanwhile */}
+}
+function queueRetry(){clearTimeout(retryT);retryT=setTimeout(()=>{retryMs=Math.min(60000,retryMs*2);syncNow();},retryMs);}
+changeHooks.add(()=>scheduleSync());
+addEventListener('online',()=>{retryMs=RETRY_MS;scheduleSync(true);});
+addEventListener('offline',()=>{if(mine()&&auth.user&&unsaved())setSync('offline');});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&unsaved()&&mine())syncNow();});
+if(stateEl)stateEl.addEventListener('click',()=>{if(syncState==='offline'||syncState==='error'){stopped=false;retryMs=RETRY_MS;syncNow();}});
 
 // ---------- open
 async function openFromCloud(id,{force=false}={}){

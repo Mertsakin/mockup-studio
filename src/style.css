@@ -99,6 +99,12 @@ kbd{font:inherit;color:var(--muted)}
 .audio-pop input[type="text"]:focus{outline:0;border-color:var(--accent)}
 .audio-pop .ap-acts{justify-content:space-between}
 .tl-audio.on{color:var(--accent-ink);background:var(--accent-soft)}
+.sync-state{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 8px;border-radius:6px;color:var(--muted);font-size:12px;white-space:nowrap;cursor:default}
+.sync-state[data-s="offline"],.sync-state[data-s="error"]{cursor:pointer;color:var(--danger)}
+.sync-state[data-s="offline"]:hover,.sync-state[data-s="error"]:hover{background:var(--field)}
+.sync-state[data-s="saving"] .ic{animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{from{opacity:.35}to{opacity:1}}
+@media (max-width:820px){.sync-state .t{display:none}}
 .v-audio-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px}
 .pop-export .emb>*,.pop-export .i18n-box>*{min-width:0}
 .mi{display:flex;align-items:center;gap:8px;height:28px;padding:0 8px;border-radius:5px;width:100%;text-align:left;white-space:nowrap}
