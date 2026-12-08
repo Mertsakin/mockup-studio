@@ -2,13 +2,16 @@ import {buildRT,rebuild} from '../devices/runtime.js';
 import {scrollScreen,setScreenTexture,updateChrome} from '../devices/screen.js';
 import {followVideos,playVideos,setVideoClock,showFrames,videoDevices} from '../devices/video.js';
 import {fromProjectFile,restore} from '../io/project.js';
-import {setFirstSamples,startLoop} from '../render/accumulation.js';
-import {gradCss} from '../render/backgrounds.js';
+import {renderNow,setFirstSamples,startLoop} from '../render/accumulation.js';
+import {gradCss,paintGradient} from '../render/backgrounds.js';
+import {applyMix} from '../render/mix.js';
+import {blendFrames,needsB} from '../render/seq-blend.js';
 import {paintItems} from '../render/items-paint.js';
 import {addFontFace,fontsReady,onFont,setTextLang} from '../render/text.js';
 import {canvas,renderer,req,setCrop} from '../render/renderer.js';
 import {applyTransform,camDist} from '../render/transform.js';
 import {designT,driveOf,valuesAt} from '../state/anim.js';
+import {camOf,devsMatch,devsOf,easeOf,flyOk,layoutSeq,lightsMatch,lightsOf,mixCam,mixList,normalizeSeq,seqAt,seqTotal} from '../state/sequence.js';
 import {state,view} from '../state/state.js';
 
 /* The embed player: one artboard of a project file, drawn by the studio's own core (devices, lights, PCSS
@@ -21,7 +24,12 @@ import {state,view} from '../state/state.js';
    viewport; {mockup: 'pointer', x, y} in -1..1).
    Drivers: each animated layer may say what plays it (o.drive, state/anim.js: 'time' loops on the clock, 'scroll'
    follows the page); a layer without one follows the mode (loop: time, scroll: scroll, otherwise it stays as designed).
-   So one embed can loop a text effect while the camera follows the page. */
+   So one embed can loop a text effect while the camera follows the page.
+   seq=1: the project's sequence (doc.sequence, state/sequence.js) instead of one board: its boards play one after
+   another with their transitions, on the clock (or, with mode scroll, the page's scroll through the whole sequence).
+   A board comes up with restore(); inside a transition's window the outgoing frame is frozen (captureFrame: the
+   background, both item canvases and the 3D view) and blended over the incoming one in a canvas on top
+   (render/seq-blend.js, as the studio does); a camera flight mixes the two boards' cameras (render/mix.js). */
 const q=new URLSearchParams(location.search);
 // mode: one of still | mouse | drag | scroll | loop, or two joined with '+' (a raw '+' in a query string reads as a
 // space, so spaces and commas split too; mouse+scroll: the pointer tilts the scene while the page's scroll plays the
@@ -77,12 +85,12 @@ onFont(drawItems);
 
 // what plays a layer: its own driver, else the mode's (null: stays as designed)
 const modeDrive=()=>has('loop')?'time':has('scroll')?'scroll':null;
-const drv=o=>driveOf(o)||modeDrive();
+const drv=o=>SQ?'seq':driveOf(o)||modeDrive();
 const all=()=>[state.scene,...state.devices,...state.lights,...state.items];
 const animated=o=>!!(o.tracks&&Object.keys(o.tracks).length)||!!(o.fx&&(o.fx.in||o.fx.out||o.fx.loop));
 // is anything played by this driver?
 const driven=k=>all().some(o=>animated(o)&&drv(o)===k);
-const clocks={time:null,scroll:null};
+const clocks={time:null,scroll:null,seq:null};
 // the layers on driver k at time t of the artboard's animation (camera, devices, lights, 2D items)
 function at(k,t){
   clocks[k]=t;
@@ -115,14 +123,61 @@ function startVideos(){
   setVideoClock(clockT);
   if(!has('scroll')){vt=0;playVideos(0);}
 }
+/* ---------- the sequence */
+let SQ=null;  // {doc, L, total, cur (board id shown), win (clip index of the open window), frozen, over, og}
+const boardOf=id=>SQ.doc.boards.find(b=>b.id===id);
+function showSeqBoard(id){
+  if(SQ.cur===id)return;SQ.cur=id;
+  restore(boardOf(id).snap);state.selected=null;state.selLight=null;state.showDome=false;state.markers=false;
+  zoom=state.scene.zoom;paintBg();size();base={ry:state.scene.ry,rx:state.scene.rx};
+  state.items.forEach(it=>{if(it.img&&!it.img.complete)it.img.addEventListener('load',drawItems,{once:true});});
+}
+// what the embed shows now, as one canvas: the background, the items behind, the 3D view (made current), the items in front
+function captureFrame(){
+  renderNow(2);
+  const W=canvas.width,H=canvas.height,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  if(bgMode!=='transparent'){
+    if(state.bg==='solid'){g.fillStyle=state.solid;g.fillRect(0,0,W,H);}
+    else if(state.bg==='gradient')paintGradient(g,W,H,state);
+    else if(state.bg==='image'&&state.bgImg&&state.bgImg.complete){const i=state.bgImg,k=Math.max(W/i.naturalWidth,H/i.naturalHeight);g.drawImage(i,(W-i.naturalWidth*k)/2,(H-i.naturalHeight*k)/2,i.naturalWidth*k,i.naturalHeight*k);}
+  }
+  for(const el of [back,canvas,front])if(!el.hidden)g.drawImage(el,0,0,W,H);
+  return c;
+}
+function overlayCanvas(){
+  if(!SQ.over){const o=document.createElement('canvas');o.id='seqOver';o.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none';o.hidden=true;document.body.appendChild(o);SQ.over=o;SQ.og=o.getContext('2d');}
+  if(SQ.over.width!==canvas.width||SQ.over.height!==canvas.height){SQ.over.width=canvas.width;SQ.over.height=canvas.height;}
+  return SQ.og;
+}
+function coverLive(v){for(const el of [document.getElementById('bg'),back,canvas,front])el.style.opacity=v?'0':'';}
+function seqFrame(t){
+  const f=seqAt(SQ.L,t);if(!f)return;
+  const inWin=!!(f.b&&f.tr&&f.tr.kind!=='cut');
+  if(SQ.win!==null&&(!inWin||SQ.win!==f.clip)){SQ.win=null;SQ.frozen=null;if(SQ.over)SQ.over.hidden=true;coverLive(false);}
+  if(!inWin){showSeqBoard(f.a.board);at('seq',f.a.t);return;}
+  if(SQ.win!==f.clip){showSeqBoard(f.a.board);at('seq',f.a.t);applyTransform();SQ.frozen=captureFrame();SQ.win=f.clip;}
+  showSeqBoard(f.b.board);at('seq',f.b.t);
+  const tr=f.tr,e=easeOf(tr)(f.u),a=boardOf(f.a.board).snap,b=boardOf(f.b.board).snap;
+  if(tr.kind==='fly'&&flyOk(a,b)){
+    const mix={cam:mixCam(camOf(a,f.a.t),camOf(b,f.b.t),e)};
+    if(devsMatch(a,b))mix.devs=mixList(devsOf(a,f.a.t),devsOf(b,f.b.t),e);
+    if(lightsMatch(a,b))mix.lights=mixList(lightsOf(a,f.a.t),lightsOf(b,f.b.t),e);
+    zoom=mix.cam.zoom;mix.cam.zoom=zoom*fitK;applyMix(mix);base={ry:state.scene.ry,rx:state.scene.rx};
+  }
+  const own=needsB(tr.kind),g=overlayCanvas(),cur=own?captureFrame():null;
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,SQ.over.width,SQ.over.height);
+  blendFrames(g,0,0,SQ.over.width,SQ.over.height,SQ.frozen,cur,tr,e);
+  SQ.over.hidden=false;coverLive(own);
+}
 // one frame of interaction: eases the offset towards its target and turns the camera by it
 function tick(now){
   requestAnimationFrame(tick);
   budget(now||performance.now());
   if(!base)return;
   const dur=state.anim.dur||5,sec=(now||performance.now())/1000;
-  const looping=driven('time');
-  if(looping)at('time',sec%dur);
+  const looping=SQ?!has('scroll')&&!reduced:driven('time');
+  if(SQ){if(looping)seqFrame(sec%SQ.total);}
+  else if(looping)at('time',sec%dur);
   if(videos&&!reduced&&!has('scroll')){vt=has('loop')?sec%dur:sec-t0;followVideos(vt);req();moving=8;}
   const k=.12;let moved=false;
   for(const a of ['ry','rx']){const d=want[a]-off[a];if(Math.abs(d)>.01){off[a]+=d*k;moved=true;}}
@@ -136,6 +191,7 @@ function scrolled(p){
   if(reduced)return;
   const t=Math.max(0,Math.min(1,p))*(state.anim.dur||5);
   if(videos&&has('scroll')){vt=t;showFrames(t);}  // screen videos follow the mode
+  if(SQ){if(has('scroll')){seqFrame(Math.max(0,Math.min(1,p))*SQ.total);state.scene.ry=base.ry+off.ry;state.scene.rx=base.rx+off.rx;moving=8;applyTransform();}return;}
   if(driven('scroll')){at('scroll',t);state.scene.ry=base.ry+off.ry;state.scene.rx=base.rx+off.rx;moving=8;applyTransform();}
   else if(has('scroll')&&!videos&&!driven('time'))want.ry=(p-.5)*2*range*2;  // nothing to play: the scene turns as the page scrolls
 }
@@ -159,7 +215,13 @@ async function load(){
   const b=doc.boards.find(x=>x.name===q.get('board'))||doc.boards[+q.get('board')-1]||doc.boards.find(x=>x.id===doc.active)||doc.boards[0];
   (doc.fonts||[]).forEach(f=>addFontFace(f.family,f.data));  // fonts uploaded in the studio travel with the file
   setTextLang(doc.lang||null,(doc.langFonts||{})[doc.lang]||null);  // the shown language's font and direction
-  restore(b.snap);
+  // seq=1 and a sequence: its boards in turn (the first clip's comes up first)
+  const sq=q.get('seq')==='1'&&doc.sequence?normalizeSeq(doc.sequence,id=>doc.boards.some(x=>x.id===id),id=>{const x=doc.boards.find(y=>y.id===id);return (x&&x.snap.state.anim&&x.snap.state.anim.dur)||5;}):null;
+  if(sq&&sq.clips.length){
+    const durOf=id=>doc.boards.find(y=>y.id===id).snap.state.anim.dur||5,L=layoutSeq(sq,durOf);
+    SQ={doc,L,total:seqTotal(L),cur:null,win:null,frozen:null,over:null,og:null};
+  }
+  restore((SQ?boardOf(SQ.L[0].board):b).snap);if(SQ)SQ.cur=SQ.L[0].board;
   state.selected=null;state.selLight=null;state.showDome=false;state.markers=false;
   zoom=state.scene.zoom;paintBg();size();
   if(state.items.length){

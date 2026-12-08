@@ -235,6 +235,7 @@ export default {
   'Zemine gölge':'Shadow on the floor',
   'Arka duvar':'Back wall',
   'Parlak zemin':'Glossy floor',
+  "Sıra (geçişlerle)":"Sequence (with transitions)",
   "Sırayı oynat: artboard'lar geçişleriyle":"Play the sequence: artboards with their transitions",
   "Sırayı durdur, artboard'ları tek tek göster":"Stop the sequence, show the artboards one by one",
   "Sırayı oynat":"Play the sequence",

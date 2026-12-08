@@ -25,7 +25,8 @@ Faz 1 tek kullanıcılı ürünü bitirir. **Ertelenenler:** 4 (yapay zekâ ile 
 - [x] Gömme: zaman çizelgesinde sürücü seçimi (8 Aralık): satır adındaki düğme, katman başına Zamanla / Kaydırmayla / Gömme kipine göre; `node tools/embed/test-drivers.mjs`.
 - [x] Video: klip kırpma ve yeni geçişler (8 Aralık: yakınlaşarak geç, silme, bulanık geçiş; canlı ve dışa aktarım ortak `render/seq-blend.js`).
 - [x] Video: Sunum kipinde Sıra (8 Aralık; çubukta Sıra anahtarı, S; `node tools/sequence/test-present.mjs`).
-- [ ] Video: gömme oynatıcısında Sıra, ses, fotoğraf kalitesinde paylaşılan yol izleme oturumu ve hareket bulanıklığı.
+- [x] Video: gömme oynatıcısında Sıra (8 Aralık; Web'e göm › Kaynak: Sıra, `seq=1`; zamanla ya da kaydırmayla; `node tools/embed/test-seq.mjs`).
+- [ ] Video: ses, fotoğraf kalitesinde paylaşılan yol izleme oturumu ve hareket bulanıklığı.
 - [ ] Bulut: otomatik eşitleme ve çevrimdışı kuyruk, gecelik temizlik.
 - [ ] Karşılama: son çalışmalar listesi, önerilerde şablon setinden sahneler.
 - [ ] GLB: eğri ekranlar için dosyanın kendi UV'leri, modele gölge/temas ayarı.

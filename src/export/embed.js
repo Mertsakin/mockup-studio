@@ -1,6 +1,6 @@
 import {toProjectFile} from '../io/project.js';
 import {state} from '../state/state.js';
-import {activeBoard,boardSize,docSnapshot,storeActive} from '../ui/boards.js';
+import {activeBoard,boardById,boardSize,doc as theDoc,docSnapshot,onBoards,storeActive} from '../ui/boards.js';
 import {toast} from '../ui/toast.js';
 import {LOCALE,t} from '../lang.js';
 import {$} from '../util.js';
@@ -9,15 +9,22 @@ import {offer} from './export.js';
 /* "Web'e göm": the active artboard as a self-hosted embed. The ZIP holds a mockup/ folder (the player built from
    embed.html: tools/embed/vite-plugin.mjs puts it at player/ with a files.json list; the host page's loader
    mockup-view.js; the scene as a project file; a poster still), an example page and a README with the code to
-   paste. The site serves the folder itself; nothing is hosted by us yet. */
+   paste. The site serves the folder itself; nothing is hosted by us yet.
+   Source "Sıra" (a sequence of two or more clips): the sequence's boards and the sequence itself go into the scene
+   file and the code gets seq=1 (embed/player.js plays them in turn with their transitions; loop on the clock, or
+   the page's scroll with mode scroll). The poster and the box's shape come from the first clip's board. */
 const DIR='mockup/';
 const MODES={mouse:'Fareyi izler',drag:'Sürükleyince döner',scroll:'Kaydırmayla oynar',loop:'Döngüde oynar',still:'Sabit','mouse+scroll':'Fareyi izler, kaydırmayla oynar','mouse+loop':'Fareyi izler, döngüde oynar'};
 
-// the active board only, without thumbnails or the asset library: what the player reads
-function sceneDoc(){
+// the active board only (or the sequence's boards and the sequence), without thumbnails or the asset library: what the player reads
+const seqReady=()=>!!(theDoc.sequence&&theDoc.sequence.clips.length>=2);
+function sceneDoc(seq){
   storeActive();
-  const d=docSnapshot();
-  return {v:2,layout:d.layout,active:d.active,boards:d.boards.filter(b=>b.id===d.active).map(b=>Object.assign({},b,{thumb:null,x:0,y:0})),fonts:d.fonts};
+  const d=docSnapshot(),keep=seq?new Set(d.sequence.clips.map(c=>c.board)):new Set([d.active]);
+  const o={v:2,layout:d.layout,active:seq?d.sequence.clips[0].board:d.active,boards:d.boards.filter(b=>keep.has(b.id)).map(b=>Object.assign({},b,{thumb:null,x:0,y:0})),fonts:d.fonts,
+    langs:d.langs,lang:d.lang,langFonts:d.langFonts};
+  if(seq)o.sequence=d.sequence;
+  return o;
 }
 // a data URL as WebP when that is smaller (screenshots are PNGs; WebP at .9 is a fraction of them)
 async function toWebp(url,q=.9){
@@ -33,7 +40,7 @@ const ratioOf=([w,h])=>{const g=gcd(Math.round(w),Math.round(h))||1;return Math.
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 
 function snippetOf(o){
-  const q=new URLSearchParams({src:o.scene});if(o.bg==='transparent')q.set('bg','transparent');
+  const q=new URLSearchParams({src:o.scene});if(o.seq)q.set('seq','1');if(o.bg==='transparent')q.set('bg','transparent');
   return '<script src="'+DIR+'mockup-view.js" defer></script>\n'+
     '<mockup-view src="'+DIR+'embed.html?'+q.toString()+'" mode="'+o.mode+'" poster="'+DIR+'poster.webp" ratio="'+o.ratio+'" alt="'+esc(o.alt)+'"></mockup-view>';
 }
@@ -64,7 +71,8 @@ ${snippet}
 `;
 
 async function exportEmbed(){
-  const b=activeBoard();if(!b){toast(t('Önce bir artboard ekle.'));return;}
+  const seq=$('#embSrc').value==='seq'&&seqReady();
+  const b=seq?boardById(theDoc.sequence.clips[0].board):activeBoard();if(!b){toast(t('Önce bir artboard ekle.'));return;}
   const mode=$('#embMode').value,bg=$('#embBg').value,btn=$('#exportEmbed'),label=btn.textContent;
   btn.disabled=true;btn.textContent=t('Hazırlanıyor…');
   try{
@@ -72,8 +80,8 @@ async function exportEmbed(){
     // the player's files (dev: built on the fly by the dev server; build: dist/player/)
     let files;try{const r=await fetch('player/files.json',{cache:'no-store'});if(!r.ok)throw 0;files=await r.json();}
     catch(e){toast(t('Oynatıcı dosyaları bulunamadı. Stüdyoyu yeniden derle (npm run build) ya da geliştirme sunucusunu yeniden başlat.'));return;}
-    const model=state.devices.some(d=>d.type==='model');
-    const doc=sceneDoc(),pf=await toProjectFile(doc);
+    const doc=sceneDoc(seq),pf=await toProjectFile(doc);
+    const model=doc.boards.some(x=>x.snap.devices.some(d=>d.type==='model'))||state.devices.some(d=>d.type==='model');
     // model decoders only for scenes with a model; the zip reader only for a zip scene (video / model)
     const want=files.filter(f=>(model||!/draco|basis/.test(f))&&(pf.zip||!/jszip/.test(f)));
     await Promise.all(want.map(async f=>{const r=await fetch('player/'+f);if(!r.ok)throw new Error(f);zip.file(DIR+f,await r.blob());}));
@@ -83,7 +91,7 @@ async function exportEmbed(){
     else{const j=JSON.parse(await pf.blob.text());for(const k in j.images)j.images[k]=await toWebp(j.images[k]);
       scene='scene.mockup.json';zip.file(DIR+scene,JSON.stringify(j));}
     if(b.thumb)zip.file(DIR+'poster.webp',await dataBlob(await toWebp(b.thumb,.85)));
-    const name=b.name||'Mockup',snippet=snippetOf({scene,mode,bg,ratio:ratioOf(boardSize(b)),alt:name});
+    const name=b.name||'Mockup',snippet=snippetOf({scene,mode,bg,seq,ratio:ratioOf(boardSize(b)),alt:name});
     zip.file('README.txt',README(snippet));zip.file('index.html',EXAMPLE(snippet,name));
     const out=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});
     offer(slug(name)+'-web.zip',out);
@@ -114,5 +122,6 @@ function showSnippet(code,bytes){
   sc.querySelector('[data-a="copy"]').focus();
 }
 $('#exportEmbed').addEventListener('click',exportEmbed);
+onBoards(()=>{const r=$('#embSrcRow');if(r)r.hidden=!seqReady();});
 
 export {exportEmbed};
