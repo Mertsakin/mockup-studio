@@ -123,6 +123,53 @@ function buildModel(m,d){
   fitModel(o,d);
   return o;
 }
+/* A screen in a model: one of its meshes marked as the display (d.modelScreen: the mesh's path of child indices from
+   the file's root, '0/2/1', the same in every clone). That mesh shows the device's screenshot or video like any other
+   device: it takes the device's screen material (o.mats.screen) and gets UVs of its own, a planar projection onto the
+   mesh's own plane (its area-weighted normal) with the model's up as the image's up, so the file's own UVs (often
+   missing or meant for something else) do not matter. Its width / height (o.sw, o.sh) size the screen canvas
+   (screen.js). The original material and geometry come back when the mark is removed (the device is rebuilt). */
+const pathOf=(root,mesh)=>{const p=[];let x=mesh;while(x&&x!==root){const par=x.parent;if(!par)return null;p.unshift(par.children.indexOf(x));x=par;}return x===root?p.join('/'):null;};
+function meshAt(root,path){if(path==null)return null;let x=root;for(const i of String(path).split('/')){x=x&&x.children[+i];}return x&&x.isMesh?x:null;}
+// a mesh whose own or material name says it is the display (models often name it so)
+const SCREEN_NAME=/(screen|display|lcd|oled|monitor|ekran)/i,NOT_SCREEN=/(bezel|frame|border|glass|back|case|body)/i;
+function findScreen(asset){
+  if(!asset||!asset.scene)return null;let best=null,bestA=0;
+  asset.scene.updateWorldMatrix(true,true);
+  asset.scene.traverse(x=>{if(!x.isMesh)return;const nm=[x.name,x.material&&x.material.name].join(' ');
+    if(!SCREEN_NAME.test(nm)||NOT_SCREEN.test(nm))return;
+    const b=new THREE.Box3().setFromObject(x),s=b.getSize(new V3()),a=Math.max(s.x*s.y,s.y*s.z,s.x*s.z);if(a>bestA){bestA=a;best=x;}});
+  return best?pathOf(asset.scene,best):null;
+}
+// the planar UVs and the face's size, in the mesh's own space (up: the model root's +Y seen from the mesh)
+function planarUV(mesh,root){
+  const g=mesh.geometry.clone(),p=g.attributes.position,idx=g.index,n=new V3(),a=new V3(),b=new V3(),c=new V3(),e1=new V3(),e2=new V3();
+  const tri=(i,j,k)=>{a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,j);c.fromBufferAttribute(p,k);n.add(e1.subVectors(b,a).cross(e2.subVectors(c,a)));};
+  if(idx)for(let t=0;t<idx.count;t+=3)tri(idx.getX(t),idx.getX(t+1),idx.getX(t+2));else for(let t=0;t<p.count;t+=3)tri(t,t+1,t+2);
+  if(n.lengthSq()<1e-20)n.set(0,0,1);n.normalize();
+  // the model's up in the mesh's space
+  root.updateWorldMatrix(true,true);const toMesh=new THREE.Matrix4().copy(mesh.matrixWorld).invert().multiply(root.matrixWorld);
+  const up=new V3(0,1,0).transformDirection(toMesh);up.sub(n.clone().multiplyScalar(up.dot(n)));
+  if(up.lengthSq()<1e-6){up.set(0,0,-1).transformDirection(toMesh);up.sub(n.clone().multiplyScalar(up.dot(n)));}
+  up.normalize();const right=new V3().crossVectors(up,n).normalize();
+  let r0=Infinity,r1=-Infinity,u0=Infinity,u1=-Infinity;const v=new V3();
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const r=v.dot(right),u=v.dot(up);r0=Math.min(r0,r);r1=Math.max(r1,r);u0=Math.min(u0,u);u1=Math.max(u1,u);}
+  const uv=new Float32Array(p.count*2),w=r1-r0||1,h=u1-u0||1;
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);uv[i*2]=(v.dot(right)-r0)/w;uv[i*2+1]=(v.dot(up)-u0)/h;}
+  g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+  // the face's size on the board (the mesh's world scale along the two axes)
+  const sc=new V3();mesh.matrixWorld.decompose(new V3(),new THREE.Quaternion(),sc);
+  return {geo:g,w:w*Math.abs(right.x*sc.x)+w*Math.abs(right.y*sc.y)+w*Math.abs(right.z*sc.z),h:h*Math.abs(up.x*sc.x)+h*Math.abs(up.y*sc.y)+h*Math.abs(up.z*sc.z)};
+}
+// buildRT: the marked mesh becomes the screen (after the device's materials exist)
+function applyModelScreen(o,d){
+  if(!o||!o.model||d.modelScreen==null)return;
+  const root=o.fit.children[0],mesh=meshAt(root,d.modelScreen);if(!mesh){o.screen=null;return;}
+  const q=planarUV(mesh,root);
+  mesh.geometry=q.geo;mesh.material=o.mats.screen;mesh.userData.modelScreen=true;
+  o.screen=mesh;o.screenGeo=q.geo;o.sw=Math.max(1e-6,q.w);o.sh=Math.max(1e-6,q.h);
+}
+
 // the model's own size (its file units read as metres, the glTF convention) in cm
 const realSizeCm=a=>a?+(a.long*100).toFixed(2):DEFAULT_MODEL_CM;
 
@@ -152,4 +199,4 @@ function modelThumb(a){
 }
 const fmtMB=b=>fmt(b/1e6,b<1e7?1:0)+' MB';
 
-export {MODEL_MAX_MB,buildModel,fmtMB,isModelFile,loadModel,loadModelFile,modelError,modelThumb,realSizeCm};
+export {MODEL_MAX_MB,applyModelScreen,buildModel,findScreen,fmtMB,meshAt,pathOf,isModelFile,loadModel,loadModelFile,modelError,modelThumb,realSizeCm};

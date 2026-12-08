@@ -321,6 +321,7 @@ input[type=range]:focus-visible::-moz-range-thumb{box-shadow:var(--range-thumb-s
 #gl.dragging{cursor:grabbing}
 .stage[data-tool="orbit"] #gl{cursor:grab}
 /* view axes widget (navigator.js), pinned to the live artboard's top-right corner */
+canvas.picking{cursor:crosshair!important}
 .nav{position:absolute;width:64px;height:64px;touch-action:none;cursor:grab;overflow:visible;z-index:3;user-select:none;opacity:.45;transition:opacity .15s}
 /* quiet over the scene until the pointer comes to it (touch screens have no hover: always full) */
 .nav:hover,.nav:focus-within,.nav:active{opacity:1}

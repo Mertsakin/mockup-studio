@@ -18,6 +18,7 @@ import {urlTemplate} from './ui/template-gallery.js';
 import './ui/controls.js';
 import './ui/devices-panel.js';
 import './ui/status-panel.js';
+import './ui/model-screen.js';
 import './ui/lights-panel.js';
 import './ui/image-input.js';
 import './ui/capture.js';

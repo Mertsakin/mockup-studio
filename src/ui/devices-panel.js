@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {FINISHES,applyColorTo} from '../devices/materials.js';
-import {fmtMB,realSizeCm} from '../devices/model.js';
+import {findScreen,fmtMB,realSizeCm} from '../devices/model.js';
 import {RT,glareAmt,setHolder} from '../devices/rt.js';
 import {applyGlare,buildRT,disposeRT,rebuild} from '../devices/runtime.js';
 import {scrollScreen,scrollScreens,setScreenTexture,updateChrome} from '../devices/screen.js';
@@ -85,7 +85,8 @@ function settleModel(d){const f=floorOf(d);if(f==null)return;const own=deviceBox
    a drop) moves it along the floor to where the pointer points (or across the camera plane when there is no floor);
    `name` is the library's name for the file (an asset loaded back from storage carries none) */
 function addModel(asset,at,name){
-  const d=newDevice('model',{model:asset,modelName:name||asset.name,modelSize:DEFAULT_MODEL_CM,finish:'matte'}),o=addDeviceOf(d);
+  // a mesh named like a display (screen, display, lcd…) is the screen from the start (devices/model.js findScreen)
+  const d=newDevice('model',{model:asset,modelName:name||asset.name,modelSize:DEFAULT_MODEL_CM,finish:'matte',modelScreen:findScreen(asset)}),o=addDeviceOf(d);
   settleModel(d);
   if(at){
     const r=canvas.getBoundingClientRect();
@@ -102,7 +103,7 @@ function addModel(asset,at,name){
   setUi({kind:'device'});syncAll();return d;
 }
 // another file for an existing model device ("Modeli değiştir"): its place, size and animation stay
-function replaceModel(d,asset,name){d.model=asset;d.modelName=name||asset.name;rebuild(d,state.devices.length<2);syncAll();}
+function replaceModel(d,asset,name){d.model=asset;d.modelName=name||asset.name;d.modelScreen=findScreen(asset);rebuild(d,state.devices.length<2);syncAll();}
 // size: the longest edge in cm (the file's own units are metres: "Gerçek ölçü" reads them as such)
 const fCm=v=>fmt(v,1)+' cm';
 makeSlider($('#modelSlots'),{id:'d-msize',k:'modelSize',l:t('Boyut'),min:.5,max:1000,step:.1,reset:DEFAULT_MODEL_CM,f:fCm,log:true,
@@ -186,7 +187,7 @@ onSyncUI(d=>{
   typeGrid.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.type===d.type)));
   $$('[data-for]').forEach(el=>{el.hidden=!el.dataset.for.split(' ').includes(d.type);});
   // an imported model: no screen, no type to switch, no body colour; its own block instead
-  const model=d.type==='model';$('[data-sec="dev-screen"]').hidden=model;typeGrid.hidden=model;
+  const model=d.type==='model';$('[data-sec="dev-screen"]').hidden=model&&d.modelScreen==null;typeGrid.hidden=model;  // a model: the Screen section once a mesh is its screen
   if(model){const a=d.model;$('#modelInfo').textContent=a&&!a.missing?(d.modelName||'Model')+'.glb · '+fmtMB(a.bytes||0)+' · '+t('dosyada {v}',{v:fCm(realSizeCm(a))}):t('Model dosyası yüklenemedi: yerine gri bir blok duruyor. "Modeli değiştir" ile yeniden seç.');
     $('#modelReal').disabled=!a||!!a.missing;}
   $('#screenBgRow').hidden=d.fit!=='contain';

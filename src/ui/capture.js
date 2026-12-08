@@ -15,11 +15,11 @@ import {$} from '../util.js';
    fewer screens down the page. */
 const WIDTH={phone:390,tablet:820,laptop:1440,monitor:1920,browser:1440},DPR_MAX=8;
 function viewport(d){
-  const o=RT.get(d.id);if(!o||o.model)return null;  // an imported model has no screen
+  const o=RT.get(d.id);if(!o||(o.model&&!o.screen))return null;  // an imported model: only with a marked screen
   let a;  // screen width / height as displayed
   if(o.custom){if(!d.screenRect||!d.frameImg)return null;a=(d.screenRect.w*d.frameImg.naturalWidth)/(d.screenRect.h*d.frameImg.naturalHeight);}
   else{a=o.sw/o.sh;if(o.rotatable&&d.landscape)a=1/a;}
-  const portrait=a<1,mobile=d.type==='phone'||d.type==='tablet'||((d.type==='page'||d.type==='custom')&&portrait);
+  const portrait=a<1,mobile=d.type==='phone'||d.type==='tablet'||((d.type==='page'||d.type==='custom'||d.type==='model')&&portrait);
   let width=WIDTH[d.type]||(portrait?390:1440);
   if(d.type==='phone'&&!portrait)width=844;else if(d.type==='tablet'&&!portrait)width=1180;
   // scale so the capture is at least as wide as the screen texture (quarter steps keep equal devices sharing one shot)

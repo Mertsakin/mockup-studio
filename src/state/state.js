@@ -10,7 +10,7 @@ function newDevice(type,o){
     fit:'cover',screenBg:'#000000',glare:true,finish:null,px:0,py:0,pz:0,rx:0,ry:0,rz:0,scale:1,
     img:null,imgName:'',video:null,videoName:'',videoT0:0,videoLoop:true,videoPoster:null,scroll:0,tracks:{},designT:0,siteUrl:'',frameImg:null,frameName:'',screenRect:null,url:'siteadi.com',theme:'light',winRatio:'16:10',pageRatio:'3:4',
     // type 'model': the loaded GLB (devices/model.js), its file name and its size in cm on the longest edge
-    model:null,modelName:'',modelSize:DEFAULT_MODEL_CM,
+    model:null,modelName:'',modelSize:DEFAULT_MODEL_CM,modelScreen:null,
     // the status bar on a phone's / tablet's screen (devices/status-bar.js): on for new devices
     statusBar:true,statusTime:'12:30',statusStyle:'auto',statusBg:'#ffffff',statusInk:'#0b0b0d'},o||{});
 }

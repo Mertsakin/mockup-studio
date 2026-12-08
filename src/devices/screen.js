@@ -59,7 +59,7 @@ function screenSize(o,d){
 }
 // Width of the device's screen in texture pixels (what a screenshot needs to be to come out sharp)
 function screenPixelWidth(d){
-  const o=RT.get(d.id);if(!o||o.model)return 0;
+  const o=RT.get(d.id);if(!o||(o.model&&!o.screen))return 0;
   if(o.custom){if(!d.screenRect||!d.frameImg)return 0;const fi=d.frameImg,s=Math.min(1,CUSTOM_MAX/Math.max(fi.naturalWidth,fi.naturalHeight));return Math.round(d.screenRect.w*fi.naturalWidth*s);}
   return screenSize(o,d)[0];
 }
@@ -96,7 +96,7 @@ function customCanvas(d){
   g.drawImage(fi,0,0,cw,ch);return c;
 }
 function setScreenTexture(d){
-  const o=RT.get(d.id);if(!o||o.model)return;  // an imported model has no screen
+  const o=RT.get(d.id);if(!o||(o.model&&!o.screen))return;  // an imported model has a screen only where one is marked
   if(o.custom){
     const t=tex(customCanvas(d));
     if(o.mats.custom.map)o.mats.custom.map.dispose();

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {BUILDERS} from './index.js';
+import {applyModelScreen} from './model.js';
 import {FINISHES,M,applyColorTo,makeMats} from './materials.js';
 import {RT,glareAmt,setHolder} from './rt.js';
 import {setScreenTexture,updateChrome} from './screen.js';
@@ -13,6 +14,7 @@ function buildRT(d){
   if(!d.finish||!FINISHES[d.finish])d.finish=DEFAULT_FINISH[d.type]||'brushed';
   const m=makeMats();applyColorTo(m,d);
   const o=BUILDERS[d.type](m,d);o.mats=m;
+  if(o.model)applyModelScreen(o,d);  // a mesh of the model marked as its screen (d.modelScreen)
   if(o.lid)o.lid.rotation.x=-(d.lidAngle-90)*D2R;
   o.group.traverse(x=>{if(x.isMesh){const gl=!!x.material.userData.glare;x.castShadow=!gl&&!x.userData.decal;x.receiveShadow=state.selfShadow&&!gl;}});
   o.group.updateMatrixWorld(true);
@@ -40,6 +42,7 @@ function disposeRT(id){
   const o=RT.get(id);if(!o)return;comp.remove(o.holder);
   if(o.glare&&o.glare.material!==M.glare)o.glare.material.dispose();
   // an imported model's geometry and materials belong to its asset (shared by its placements and the library)
+  if(o.screenGeo)o.screenGeo.dispose();  // a model's screen: its own copy of the mesh's geometry
   if(!o.model)o.holder.traverse(x=>{if(x.isMesh){x.geometry.dispose();if(x.customDepthMaterial)x.customDepthMaterial.dispose();}});
   Object.values(o.mats).forEach(mt=>{if(mt.map)mt.map.dispose();mt.dispose();});
   RT.delete(id);
