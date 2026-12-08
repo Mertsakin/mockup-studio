@@ -1,4 +1,5 @@
 import {DEF_LAYOUT,anchorOff,hModeOf,inFlow,lay,parentOf,wModeOf} from '../render/item-layout.js';
+import {FRAME_LOOK} from '../render/items-paint.js';
 import {selItem,state} from '../state/state.js';
 import {sizeOf} from './boards.js';
 import {fixHeight,fixWidth,keepPlace,nodeOf,setCenter} from './frames.js';
@@ -119,6 +120,24 @@ $('#frFill').addEventListener('input',e=>{const i=selItem();if(isFrame(i)){i.fil
 add($('#frGrid'),{id:'nf-rad',label:tx('Köşe'),title:tx('Köşe yarıçapı (px)'),min:0,get:()=>{const i=selItem();return isFrame(i)?round((i.radius||0)*BW()):null;},
   set:v=>{const i=selItem();if(isFrame(i)&&typeof v==='number'){i.radius=+(Math.max(0,v)/BW()).toFixed(5);after();}}}).el.classList.add('wide');
 $('#frClip').addEventListener('change',e=>{const i=selItem();if(isFrame(i)){i.clip=e.target.checked;after();}});
+// stroke (inside the edge) and drop shadow (render/items-paint.js); lengths in board px, stored as fractions
+const lookOf=(i,k)=>i[k]??FRAME_LOOK[k];
+$('#frStrokeOn').addEventListener('change',e=>{const i=selItem();if(isFrame(i)){i.strokeOn=e.target.checked;after();}});
+$('#frStroke').addEventListener('input',e=>{const i=selItem();if(isFrame(i)){i.stroke=e.target.value;i.strokeOn=true;renderItems();}});
+$('#frShadowOn').addEventListener('change',e=>{const i=selItem();if(isFrame(i)){i.shadowOn=e.target.checked;after();}});
+$('#frShadow').addEventListener('input',e=>{const i=selItem();if(isFrame(i)){i.shadowColor=e.target.value;i.shadowOn=true;renderItems();}});
+const lookField=(box,id,label,title,k,min,wide)=>{const f=add(box,{id,label,title,min,
+  get:()=>{const i=selItem();return isFrame(i)?round(lookOf(i,k)*BW()):null;},
+  set:v=>{const i=selItem();if(isFrame(i)&&typeof v==='number'){i[k]=+((min==null?v:Math.max(min,v))/BW()).toFixed(6);after();}}});
+  if(wide)f.el.classList.add('wide');return f;};
+lookField($('#frStrokeGrid'),'nf-sw',tx('Kalınlık'),tx('Kenarlık kalınlığı (px)'),'strokeW',0,true);
+const shGrid=$('#frShadowGrid');
+lookField(shGrid,'nf-shx','X',tx('Gölgenin yatay kayması (px)'),'shadowX',null);
+lookField(shGrid,'nf-shy','Y',tx('Gölgenin dikey kayması (px)'),'shadowY',null);
+lookField(shGrid,'nf-shb',tx('Bulanıklık'),tx('Gölgenin bulanıklığı (px)'),'shadowBlur',0);
+add(shGrid,{id:'nf-sho',label:tx('Opaklık'),title:tx('Gölgenin opaklığı (%)'),min:0,max:100,
+  get:()=>{const i=selItem();return isFrame(i)?Math.round(lookOf(i,'shadowOpacity')*100):null;},
+  set:v=>{const i=selItem();if(isFrame(i)&&typeof v==='number'){i.shadowOpacity=Math.min(100,Math.max(0,v))/100;after();}}});
 
 /* ---------- sync */
 onSyncUI(()=>{
@@ -139,5 +158,7 @@ onSyncUI(()=>{
     $('#alBetween').checked=l.justify==='between';$('#alStretch').checked=l.align==='stretch';
     padFields.forEach(({d,f})=>{f.el.hidden=padEach?!!d.both:!d.both;});$('#alPadEach').checked=padEach;
     $('#frFillOn').checked=i.fillOn!==false&&!!i.fill;$('#frFill').value=i.fill||'#ffffff';$('#frClip').checked=!!i.clip;
+    $('#frStrokeOn').checked=!!i.strokeOn;$('#frStroke').value=lookOf(i,'stroke');$('#frStrokeGrid').hidden=!i.strokeOn;
+    $('#frShadowOn').checked=!!i.shadowOn;$('#frShadow').value=lookOf(i,'shadowColor');shGrid.hidden=!i.shadowOn;
   }
 });

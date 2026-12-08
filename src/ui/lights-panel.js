@@ -1,6 +1,8 @@
 import {applyLightPreset} from '../lights/actions.js';
 import {LIGHT_PRESETS,LTYPES,MAX_LIGHTS,MODS,modOf,newLight,shadowCharacter} from '../lights/mods.js';
-import {LRT,buildLight,disposeLight,onLightsUpdated,selLight} from '../lights/runtime.js';
+import {LRT,buildLight,disposeLight,onLightsUpdated,selLight,setMarkerFilter,showMarkers} from '../lights/runtime.js';
+import {req} from '../render/renderer.js';
+import {onUi,ui} from './ui-state.js';
 import {applyTransform} from '../render/transform.js';
 import {state} from '../state/state.js';
 import {fDeg,fPct,fX,makeSlider} from './sliders.js';
@@ -72,3 +74,9 @@ onSyncUI(()=>{
   }
   renderLightList();
 });
+
+// the light spheres show in the scene only while a light is selected (they crowded the frame otherwise; the light map
+// is the main control). The "Işık küreleri" switch still turns them off altogether.
+setMarkerFilter(()=>ui.kind==='light');
+let markerKind=ui.kind;
+onUi(u=>{if((u.kind==='light')===(markerKind==='light'))return;markerKind=u.kind;showMarkers();req();});

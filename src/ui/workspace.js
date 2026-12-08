@@ -32,8 +32,11 @@ setStageGeometry(()=>{
     o.el.style.left=b.x+'px';o.el.style.top=b.y+'px';o.el.style.width=w+'px';o.el.style.height=h+'px';o.size.textContent=w+' × '+h;});
   placeChrome();
   const r=boardRect(a);
-  const room=r.w>=220&&r.h>=180;nav.style.display=room?'':'none';
-  if(room)nav.style.transform='translate('+Math.round(r.x+r.w-70)+'px,'+Math.round(r.y+6)+'px)';
+  // the cube needs a board well larger than itself, and sits in the corner of the board's visible part (a board
+  // running off the stage keeps its cube on screen)
+  const sw=stage.clientWidth,sh=stage.clientHeight,vx=Math.min(r.x+r.w,sw),vy=Math.max(r.y,0);
+  const room=r.w>=320&&r.h>=260&&vx-Math.max(r.x,0)>=200&&Math.min(r.y+r.h,sh)-vy>=160;nav.style.display=room?'':'none';
+  if(room)nav.style.transform='translate('+Math.round(vx-70)+'px,'+Math.round(vy+6)+'px)';
   return Object.assign(r,{sw:stage.clientWidth,sh:stage.clientHeight});
 });
 const relayout=()=>layout();

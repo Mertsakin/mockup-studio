@@ -24,7 +24,7 @@ Düzenek bir Vite dev sunucusunu kendi başlatır, sayfayı açar (uygulama boş
 |---|---|
 | `W`, `H` | çıktı boyutu (px) |
 | `SAMPLES` | ilerlemeli render örnek sayısı. Varsayılan `64` (tam yakınsamış). Hızlı önizleme için `1` |
-| `MARKERS=0` | ışık kürelerini gizle |
+| `MARKERS=0` | ışık kürelerini kapat (zaten yalnızca bir ışık seçiliyken görünürler; düzenek render'larında görünmezler) |
 | `EXPORT=1` | ham render yerine gerçek dışa aktarım yolunu (`renderExport`) çalıştırır: arka plan ve kodlama dahil. `QUALITY=photo` ile yol izlemeli fotoğraf kalitesi (SwiftShader'da çok yavaş, `GPU=1` ile kullan) |
 | `GPU=1` | SwiftShader yerine ANGLE/Metal. Daha hızlı ama sürücüye bağlı, bayt bayt kararlı değil. Karşılaştırma yaparken kullanma |
 | `NO_OIDN=1`, `OIDN_SRGB=0`, `PT_DEBUG=1` | fotoğraf kalitesi: OIDN'i kapat; rengi lineerleştirmeden ver; zemin kalibrasyon değerlerini konsola yaz |

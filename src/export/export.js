@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {RT} from '../devices/rt.js';
 import {mediaSize,screenSrc,setScreenTexture} from '../devices/screen.js';
-import {LRT} from '../lights/runtime.js';
+import {LRT,showMarkers} from '../lights/runtime.js';
 import {DOF_SAMPLES,renderNow} from '../render/accumulation.js';
 import {dofOn} from '../render/lens.js';
 import {png24} from './png24.js';
@@ -70,7 +70,7 @@ async function renderExport(onProgress){
     g.drawImage(src,0,0,W,H);paintItems(g,W,H,true);
   }finally{
     // also when the render was cancelled (onProgress throws, ui/busy.js): the live view comes back
-    uncrisp();LRT.forEach(o=>o.marker.visible=state.markers);ov.forEach(([o,v])=>{o.visible=v;});
+    uncrisp();showMarkers();ov.forEach(([o,v])=>{o.visible=v;});
     renderer.setPixelRatio(pr);invalidateLayout();layout();req();
   }
   if(onProgress)onProgress(1);  // encoding the file (a 3840 px PNG takes a moment)

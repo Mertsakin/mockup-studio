@@ -66,9 +66,15 @@ function updateLights(){
       cam.updateProjectionMatrix();
     }
     o.marker.position.copy(l.position);o.marker.scale.setScalar(R*.045);
-    o.marker.material.color.set(L.color);o.marker.visible=state.markers;
+    o.marker.material.color.set(L.color);o.marker.visible=state.markers&&markerShown(L.id);
   });
   uiHooks.forEach(f=>f());
 }
 
-export {LRT,applyAmbient,buildLight,disposeLight,onLightsUpdated,selLight,updateLights};
+/* The light spheres in the live view are an editing aid: the UI decides when they show (ui/lights-panel.js: while a
+   light is selected); exports and thumbnails hide them anyway. */
+let markerShown=()=>true;
+const setMarkerFilter=f=>{markerShown=f;};
+const showMarkers=()=>LRT.forEach((o,id)=>{o.marker.visible=state.markers&&markerShown(id);});
+
+export {LRT,applyAmbient,buildLight,disposeLight,onLightsUpdated,selLight,setMarkerFilter,showMarkers,updateLights};

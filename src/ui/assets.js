@@ -2,6 +2,7 @@ import {MODEL_MAX_MB,fmtMB,isModelFile,loadModelFile,modelError,modelThumb} from
 import {sel,state} from '../state/state.js';
 import {doc,ensureBoard,onBoards} from './boards.js';
 import {addModel,replaceModel} from './devices-panel.js';
+import {busy,isCancel} from './busy.js';
 import {addItem} from './items.js';
 import {icon} from './icons.js';
 import {toast} from './toast.js';
@@ -41,15 +42,25 @@ async function loadModelAsset(file){
   if(file.size>MODEL_MAX_MB*1e6)toast(tx('{f} {size}: büyük modeller otomatik kaydı ve proje dosyasını şişirir, sahne yavaşlayabilir. Mümkünse {max} MB altında tut.',{f:file.name,size:fmtMB(file.size),max:MODEL_MAX_MB}));
   try{return await loadModelFile(file);}catch(e){throw new Error(tx(modelError(e)),{cause:e});}
 }
+/* Opening models can take seconds (a large file, Draco geometry, textures): the progress card (busy.js) shows which
+   file is opening and lets the user stop before the next one. It fades in after a moment, so a small file that opens
+   at once never flashes it. Returns {step(file), close()}; step throws the cancel error once Vazgeç was pressed. */
+function modelProgress(files){
+  const models=files.filter(isModelFile);if(!models.length)return {step(){},close(){}};
+  const b=busy(tx('3B model açılıyor'),{stage:()=>tx('Dosya okunuyor, geometri ve dokular çözülüyor')});
+  return {step(f){const i=models.indexOf(f);if(i>=0)b.step(i,models.length,f.name);},close:()=>b.close()};
+}
 async function addAssetFiles(files){
-  let n=0,bad=0,msg='';
-  for(const f of files){
-    try{
-      if(isModelFile(f)){const a=await loadModelAsset(f);doc.assets.push({img:a,name:a.name});}
-      else doc.assets.push({img:await loadAsset(f),name:baseName(f)});
-      n++;
-    }catch(e){bad++;if(isModelFile(f))msg=e.message;}
-  }
+  let n=0,bad=0,msg='';const prog=modelProgress(files=[...files]);
+  try{
+    for(const f of files){
+      try{
+        if(isModelFile(f)){prog.step(f);const a=await loadModelAsset(f);doc.assets.push({img:a,name:a.name});}
+        else doc.assets.push({img:await loadAsset(f),name:baseName(f)});
+        n++;
+      }catch(e){if(isCancel(e))break;bad++;if(isModelFile(f))msg=e.message;}
+    }
+  }finally{prog.close();}
   if(bad)toast(msg||tx('{n} dosya açılamadı. PNG, SVG, WebP, JPG ya da GLB kullan.',{n:bad}));
   else if(n)toast(n>1?tx('{n} varlık eklendi',{n}):tx('Varlık eklendi. Tıkla ya da artboarda sürükle.'));
   renderAssets();
@@ -93,11 +104,14 @@ stage.addEventListener('drop',e=>{
    and places each one; "Modeli değiştir" (#modelFile, the model's panel) gives the selected model another file. Model
    files dropped anywhere on the window land here too (image-input.js hands them over). */
 async function importModels(files,target){
-  const ok=[];
-  for(const f of files){
-    if(!isModelFile(f)){toast(tx('{f}: GLB ya da glTF dosyası değil.',{f:f.name}));continue;}
-    try{const a=await loadModelAsset(f);doc.assets.push({img:a,name:a.name});ok.push(a);}catch(e){toast(e.message);}
-  }
+  const ok=[];const prog=modelProgress(files=[...files]);
+  try{
+    for(const f of files){
+      if(!isModelFile(f)){toast(tx('{f}: GLB ya da glTF dosyası değil.',{f:f.name}));continue;}
+      try{prog.step(f);const a=await loadModelAsset(f);doc.assets.push({img:a,name:a.name});ok.push(a);}
+      catch(e){if(isCancel(e))break;toast(e.message);}
+    }
+  }finally{prog.close();}
   renderAssets();if(!ok.length)return;
   ensureBoard();
   if(target&&state.devices.includes(target)&&target.type==='model'){replaceModel(target,ok[0]);ok.slice(1).forEach(a=>addModel(a));toast(tx('{f} yüklendi',{f:ok[0].name}));}

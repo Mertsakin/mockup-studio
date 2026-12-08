@@ -4,7 +4,7 @@ import {backgroundBlurPx} from '../render/lens.js';
 import {rectOf,resolve} from '../render/item-layout.js';
 import {onFont,textPad} from '../render/text.js';
 import {drawTextAt,fxPad} from '../render/text-fx.js';
-import {paintItems} from '../render/items-paint.js';
+import {frameCss,paintItems} from '../render/items-paint.js';
 import {applyTransform} from '../render/transform.js';
 import {state,view} from '../state/state.js';
 import {$} from '../util.js';
@@ -140,7 +140,7 @@ function renderItems(){
     if(tag==='CANVAS')pad=drawTextEl(el,n.view,n,W,t);
     else if(tag==='IMG'){if(el.src!==it.img.src)el.src=it.img.src;if(!it.img.complete)it.img.addEventListener('load',renderItems,{once:true});}
     let css='width:'+(n.w+2*pad)+'px;height:'+(n.h+2*pad)+'px;transform:translate('+(n.x-pad)+'px,'+(n.y-pad)+'px) rotate('+n.rot+'deg);opacity:'+(it.opacity??1)+(id===hiddenItem?';visibility:hidden':'');
-    if(tag==='DIV'){css+=';background:'+(it.fillOn===false||!it.fill?'transparent':it.fill)+';border-radius:'+((it.radius||0)*W)+'px;overflow:'+(it.clip?'hidden':'visible');
+    if(tag==='DIV'){css+=';background:'+(it.fillOn===false||!it.fill?'transparent':it.fill)+';border-radius:'+((it.radius||0)*W)+'px;overflow:'+(it.clip?'hidden':'visible')+frameCss(it,W,n);
       el.classList.toggle('nofill',it.fillOn===false||!it.fill);}
     el.style.cssText=css;parentEl.appendChild(el);seen.add(id);
     n.kids.forEach(k=>put(k,el));

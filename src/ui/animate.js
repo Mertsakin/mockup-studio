@@ -1,5 +1,6 @@
 import {scrollScreen,setScreenTexture} from '../devices/screen.js';
 import {followVideos,playVideos,setVideoClock,showFrames,stopVideos} from '../devices/video.js';
+import {deviceDepth} from '../render/lens.js';
 import {onChange} from '../render/renderer.js';
 import {applyTransform} from '../render/transform.js';
 import {MAX_DUR,WRAPS,designT,halfFrame,hasAnim,interp,keyIn,kindOf,propsOf,refOf,snapT,sortKeys,timesOf,tracked,valuesAt} from '../state/anim.js';
@@ -7,6 +8,7 @@ import {state} from '../state/state.js';
 import {onBoards} from './boards.js';
 import {onItems,renderItems,setItemClock} from './layout.js';
 import {syncSliders} from './sliders.js';
+import {syncAll} from './sync.js';
 import {setUi,ui} from './ui-state.js';
 
 /* Animation editing. Data: state/anim.js (o.tracks, o.designT, state.anim). Targets are the camera (state.scene), the
@@ -268,6 +270,13 @@ const CAM_PRESETS=[
   {id:'c-drift',n:'Yavaş yaklaşma',hint:'tüm süre',make:D=>({zoom:[[0,D.zoom,'linear'],[state.anim.dur,D.zoom*1.15,'linear']]})},
   {id:'c-sweep',n:'Hafif dönüş',hint:'tüm süre',make:D=>({ry:[[0,D.ry,'linear'],[state.anim.dur,D.ry+20,'linear']]})},
   {id:'c-orbit',n:'Yörünge turu',hint:'tüm süre',make:D=>({ry:[[0,D.ry,'linear'],[state.anim.dur,D.ry+360,'linear']]})},
+  // a rack focus: from the nearest device to the farthest (one device: from out of focus onto it). It switches the
+  // depth of field on and its focus to Uzaklık, where the keys of the focus distance are what is sharp
+  {id:'c-rack',n:'Odak çekme',hint:'0,4 – 1,8 sn',abs:true,make:D=>{
+    const ds=state.devices.map(d=>deviceDepth(d)).filter(v=>v>0).sort((a,b)=>a-b);
+    state.dof=Object.assign({},state.dof||{},{on:true,focus:{dist:true}});
+    const a=ds.length>1?ds[0]:(ds[0]||D.focusDist)*.55,b=ds.length>1?ds[ds.length-1]:(ds[0]||D.focusDist);
+    return {focusDist:[[.4,+a.toFixed(2),'smooth'],[1.8,+b.toFixed(2),'smooth']]};}},
   {id:'c-float',n:'Süzülme',hint:'tüm süre',make:D=>{const rx=[],ry=[];for(let i=0;i<=4;i++){const t=state.anim.dur*i/4;rx.push([t,D.rx+(i%2?2:0),'smooth']);ry.push([t,D.ry+(i%2?-3:0),'smooth']);}return {rx,ry};}}
 ];
 // a light: fades, a walk around the subject, a pulse
@@ -289,10 +298,11 @@ function applyPreset(id,o){
   if(dt!==dt0)tracked(o).forEach(k=>{if(k in out||k==='scroll'||keyIn(o.tracks[k],dt,fps()))return;put(o,k,dt,D[k]);});
   for(const k in out){
     const tr=sortKeys(out[k].map(([t,val,e])=>({t:snapT(Math.min(state.anim.dur,t),fps()),v:val,ease:e})));
-    if(k!=='scroll'){const off=D[k]-interp(tr,dt);if(Math.abs(off)>1e-9)tr.forEach(x=>{x.v+=off;});}
+    // (a preset's motion is relative to the design values, unless it sets absolute ones: abs)
+    if(k!=='scroll'&&!p.abs){const off=D[k]-interp(tr,dt);if(Math.abs(off)>1e-9)tr.forEach(x=>{x.v+=off;});}
     o.tracks[k]=tr;
   }
-  A.sel=[];A.seg=null;applyNow();syncSliders();emit();return over;
+  A.sel=[];A.seg=null;applyNow();syncSliders();if(p.abs)syncAll();emit();return over;
 }
 
 /* ---------- playback (real time; the preview renders one sample per frame) */
