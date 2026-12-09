@@ -1,10 +1,10 @@
 import {RT} from '../devices/rt.js';
-import {screenPixelWidth,setScreenTexture,updateChrome} from '../devices/screen.js';
+import {screenPixelWidth,setCoverTexture,setScreenTexture,updateChrome} from '../devices/screen.js';
 import {state} from '../state/state.js';
 import {onSyncUI,syncAll} from './sync.js';
 import {toast} from './toast.js';
 import {t} from '../lang.js';
-import {$} from '../util.js';
+import {$,$$} from '../util.js';
 
 /* "Web sitesinden": captures a URL at a device's own viewport (responsive layout) through the dev server's
    /api/capture (tools/capture/vite-plugin.mjs) and puts the full-page shot on its screen, scrolled to the top.
@@ -14,8 +14,16 @@ import {$} from '../util.js';
    a laptop at 1440 ~3×. The server caps the page height in device pixels (MAX_PX_H), so a sharper shot reaches
    fewer screens down the page. */
 const WIDTH={phone:390,foldable:720,widefold:840,tablet:820,laptop:1440,monitor:1920,browser:1440},DPR_MAX=8;
+/* A foldable's cover screen can be the capture's target instead of its inner screen (Hedef in the Screen section;
+   editor state, not the document's): the site is shot at a phone's viewport in the cover's shape and goes to d.coverImg */
+let toCover=false;
+const coverTarget=d=>{const o=RT.get(d.id);return toCover&&!!o&&!!o.cover;};
+function setCapScreen(v){toCover=v==='cover';$$('#capScreen button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));}
+$$('#capScreen button').forEach(b=>b.addEventListener('click',()=>setCapScreen(b.dataset.v)));
 function viewport(d){
   const o=RT.get(d.id);if(!o||(o.model&&!o.screen))return null;  // an imported model: only with a marked screen
+  if(coverTarget(d)){const a=o.cw/o.ch,width=390,tw=Math.round(2048*Math.min(1,a));
+    return {width,height:Math.round(width/a),mobile:true,dpr:Math.min(DPR_MAX,Math.max(1,Math.ceil(tw/width*4)/4)),cover:true};}
   let a;  // screen width / height as displayed
   if(o.custom){if(!d.screenRect||!d.frameImg)return null;a=(d.screenRect.w*d.frameImg.naturalWidth)/(d.screenRect.h*d.frameImg.naturalHeight);}
   else{a=o.sw/o.sh;if(o.rotatable&&d.landscape)a=1/a;}
@@ -60,6 +68,7 @@ const shotImage=src=>new Promise((ok,fail)=>{const img=new Image();img.onload=()
 // puts a captured page on a device's screen, scrolled to the top (siteUrl: the address as the user typed it)
 function putShot(d,img,url,siteUrl){
   const final=new URL(url),name=siteName(url);
+  if(coverTarget(d)){d.coverImg=img;d.coverImgName=name;d.siteUrl=siteUrl;setCoverTexture(d);return;}
   if(d.video){d.video.pause();d.video=null;d.videoName='';if(d.tracks)delete d.tracks.scroll;}  // a screen video gives way to the shot (one or the other)
   d.img=img;d.imgName=name;d.scroll=0;d.fit='cover';d.siteUrl=siteUrl;
   if(d.type==='browser'){d.url=name+(final.pathname!=='/'?final.pathname:'');updateChrome(d);}
@@ -77,7 +86,7 @@ liveBtn.addEventListener('click',()=>{const raw=input.value.trim();if(!raw){inpu
 // the viewport groups of the devices to shoot: [{target: {id, width, height, mobile, dpr}, devices}] (equal viewports share one shot)
 function shotGroups(devices){
   const groups=new Map();
-  devices.forEach(d=>{const v=viewport(d);if(!v)return;const id=[v.width,v.height,v.mobile?'m':'d',v.dpr].join('-');
+  devices.forEach(d=>{const v=viewport(d);if(!v)return;const id=[v.width,v.height,v.mobile?'m':'d',v.dpr,v.cover?'c':''].join('-');
     if(!groups.has(id))groups.set(id,{target:Object.assign({id},v),devices:[]});groups.get(id).devices.push(d);});
   return [...groups.values()];
 }
@@ -109,4 +118,4 @@ input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();capt
 captureAvailable().then(ok=>{if(!ok)input.closest('.capture').style.display='none';});
 
 // the screen recording (record.js) opens the site at the same viewport
-export {captureAvailable,captureOpts,captureShots,setLiveCapture,shotGroups,shotImage,normalizeUrl,putShot,siteName,viewport};
+export {coverTarget,captureAvailable,captureOpts,captureShots,setLiveCapture,shotGroups,shotImage,normalizeUrl,putShot,siteName,viewport};
