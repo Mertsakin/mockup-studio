@@ -37,7 +37,9 @@ function applyGlare(o,d){
   if(!o||!o.glare)return;
   const a=glareAmt(d);o.glare.visible=a>0;
   if(Math.abs(a-1)<1e-3){if(o.glare.material!==M.glare){o.glare.material.dispose();o.glare.material=M.glare;}return;}
-  if(o.glare.material===M.glare)o.glare.material=M.glare.clone();
+  // clone() copies userData (seedHooked) but not onBeforeCompile: without the hook the copy missed the area lights'
+  // specular switch (a spot's own hot highlight showed on the glass at any amount but 100 %) and the noise seed
+  if(o.glare.material===M.glare){const c=M.glare.clone();c.onBeforeCompile=M.glare.onBeforeCompile;o.glare.material=c;}
   o.glare.material.envMapIntensity=M.glare.envMapIntensity*a;o.glare.material.specularIntensity=M.glare.specularIntensity*a;
 }
 function disposeRT(id){
