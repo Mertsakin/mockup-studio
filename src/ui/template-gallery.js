@@ -15,7 +15,7 @@ import {$,$$} from '../util.js';
    Şablonlar tab lists templates/index.json by goal, in the light or dark variant. A template is a project file
    whose screens are empty: opening one adds its artboard(s) (a store set: five) after the others, and the screens
    on hand go onto its devices. The welcome card suggests templates of the chosen goal the same way. */
-const BASE='templates/',MOBILE=new Set(['phone','foldable','tablet']);
+const BASE='templates/',MOBILE=new Set(['phone','foldable','widefold','tablet']);
 let list=null;
 async function templates(){
   if(list)return list;

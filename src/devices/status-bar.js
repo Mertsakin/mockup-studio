@@ -11,7 +11,7 @@
 import {RT} from './rt.js';
 
 const STATUS_DEFAULT={statusBar:true,statusTime:'12:30',statusStyle:'auto',statusBg:'#ffffff',statusInk:'#0b0b0d'};
-const statusFor=type=>type==='phone'||type==='tablet'||type==='foldable';
+const statusFor=type=>type==='phone'||type==='tablet'||type==='foldable'||type==='widefold';
 const statusOn=d=>!!d.statusBar&&statusFor(d.type);
 // the bar's height in canvas px: a share of the screen's long side (phone 5.6 % upright, 4 % on its side; tablet 3 %)
 function statusHeight(d,cw,ch){

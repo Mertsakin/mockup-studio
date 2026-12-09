@@ -95,7 +95,17 @@ function customCanvas(d){
     if(src)drawFit(g,src,x,y,w,h,d.fit,d.scroll);else drawPlaceholder(g,x,y,w,h);}
   g.drawImage(fi,0,0,cw,ch);return c;
 }
+// The foldable's cover screen (o.cover, on the chrome material): its own screenshot d.coverImg, or off (near black)
+function setCoverTexture(d){
+  const o=RT.get(d.id);if(!o||!o.cover)return;
+  const src=d.coverImg||null,key=src?src:'off';if(o.coverDrawn===key&&o.mats.chrome.map)return;o.coverDrawn=key;
+  const long=Math.min(2048,MAX_TEX),a=o.cw/o.ch,cw=a>=1?long:Math.round(long*a),ch=a>=1?Math.round(long/a):long;
+  const c=mkCanvas(cw,ch),g=c.getContext('2d');g.fillStyle=src?d.screenBg:'#050506';g.fillRect(0,0,cw,ch);
+  if(src)drawFit(g,src,0,0,cw,ch,d.fit==='stretch'?'stretch':'cover',0);
+  const old=o.mats.chrome.map;o.mats.chrome.map=tex(c);o.mats.chrome.needsUpdate=true;if(old)old.dispose();req();
+}
 function setScreenTexture(d){
+  setCoverTexture(d);
   const o=RT.get(d.id);if(!o||(o.model&&!o.screen))return;  // an imported model has a screen only where one is marked
   if(o.custom){
     const t=tex(customCanvas(d));
@@ -137,4 +147,4 @@ function detectScreen(img){
   return {x:x0,y:y0,w:Math.min(1-x0,(maxX-minX+3)/w),h:Math.min(1-y0,(maxY-minY+3)/h)};
 }
 
-export {detectScreen,mediaSize,screenPixelWidth,screenSrc,scrollScreen,scrollScreens,setScreenFrame,setScreenTexture,updateChrome};
+export {setCoverTexture,detectScreen,mediaSize,screenPixelWidth,screenSrc,scrollScreen,scrollScreens,setScreenFrame,setScreenTexture,updateChrome};

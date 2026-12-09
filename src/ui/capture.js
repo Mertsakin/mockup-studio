@@ -13,13 +13,13 @@ import {$} from '../util.js';
    device's screen texture (4096 px long edge, i.e. sharp at the 3840 px export): a phone at 390 CSS px needs ~5×,
    a laptop at 1440 ~3×. The server caps the page height in device pixels (MAX_PX_H), so a sharper shot reaches
    fewer screens down the page. */
-const WIDTH={phone:390,foldable:720,tablet:820,laptop:1440,monitor:1920,browser:1440},DPR_MAX=8;
+const WIDTH={phone:390,foldable:720,widefold:840,tablet:820,laptop:1440,monitor:1920,browser:1440},DPR_MAX=8;
 function viewport(d){
   const o=RT.get(d.id);if(!o||(o.model&&!o.screen))return null;  // an imported model: only with a marked screen
   let a;  // screen width / height as displayed
   if(o.custom){if(!d.screenRect||!d.frameImg)return null;a=(d.screenRect.w*d.frameImg.naturalWidth)/(d.screenRect.h*d.frameImg.naturalHeight);}
   else{a=o.sw/o.sh;if(o.rotatable&&d.landscape)a=1/a;}
-  const portrait=a<1,mobile=d.type==='phone'||d.type==='foldable'||d.type==='tablet'||((d.type==='page'||d.type==='custom'||d.type==='model')&&portrait);
+  const portrait=a<1,mobile=d.type==='phone'||d.type==='foldable'||d.type==='widefold'||d.type==='tablet'||((d.type==='page'||d.type==='custom'||d.type==='model')&&portrait);
   let width=WIDTH[d.type]||(portrait?390:1440);
   if(d.type==='phone'&&!portrait)width=844;else if(d.type==='tablet'&&!portrait)width=1180;
   // scale so the capture is at least as wide as the screen texture (quarter steps keep equal devices sharing one shot)

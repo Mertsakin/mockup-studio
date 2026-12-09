@@ -143,7 +143,7 @@ exportAllBtn.addEventListener('click',async()=>{
 /* ---------- one image per screenshot: the same scene with each screenshot on the devices of its shape (tall on
    phones and tablets, wide on laptops, monitors and browser windows; when no device fits, the selected one),
    exported in turn and zipped under the screenshots' own names. The screens are put back afterwards. */
-const MOBILE=new Set(['phone','foldable','tablet']);
+const MOBILE=new Set(['phone','foldable','widefold','tablet']);
 const batchBtn=$('#exportBatch'),batchFile=$('#batchFile');
 batchBtn.addEventListener('click',()=>batchFile.click());
 batchFile.addEventListener('change',async()=>{

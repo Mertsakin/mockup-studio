@@ -2,7 +2,7 @@ import {isModelFile} from '../devices/model.js';
 import {isAudioFile} from '../io/audio.js';
 import {RT,setHolder} from '../devices/rt.js';
 import {rebuild} from '../devices/runtime.js';
-import {detectScreen,setScreenTexture} from '../devices/screen.js';
+import {detectScreen,setCoverTexture,setScreenTexture} from '../devices/screen.js';
 import {fitStatus} from '../devices/status-bar.js';
 import {MAX_MB,duration,fmtDur,isVideoFile,loadVideo,posterTime,showFrame,shownTime,videoSize,videoTime} from '../devices/video.js';
 import {MAX_DUR} from '../state/anim.js';
@@ -19,7 +19,7 @@ import {fmt,t as tx} from '../lang.js';
 import {$} from '../util.js';
 
 /* ---------- image & frame input ---------- */
-const drop=$('#drop'),fileEl=$('#file'),frameDrop=$('#frameDrop'),frameFile=$('#frameFile'),bgDrop=$('#bgDrop'),bgFile=$('#bgFile');
+const drop=$('#drop'),fileEl=$('#file'),coverDrop=$('#coverDrop'),coverFile=$('#coverFile'),frameDrop=$('#frameDrop'),frameFile=$('#frameFile'),bgDrop=$('#bgDrop'),bgFile=$('#bgFile');
 function readImage(file,cb){
   if(!file||!/^image\//.test(file.type)){toast(tx('Bu dosya bir görsel ya da video değil. PNG, JPG, WebP, MP4/WebM ya da 3B model için GLB seç.'));return;}
   const img=new Image();img.onload=()=>cb(img);img.onerror=()=>toast(tx('Görsel açılamadı. Başka bir dosya dene.'));img.src=URL.createObjectURL(file);
@@ -95,6 +95,14 @@ $('#bgReset').addEventListener('click',()=>{Object.assign(state,BG_FIT);bgCss();
   {id:'bg-x',k:'bgX',l:tx('Yatay'),min:-1,max:1,step:.001,reset:0,f:fPct,after:bgCss},
   {id:'bg-y',k:'bgY',l:tx('Dikey'),min:-1,max:1,step:.001,reset:0,f:fPct,after:bgCss}
 ].forEach(d=>makeSlider($('#bgSliders'),d,()=>state));
+// the foldable's cover screen: its own screenshot, seen when the device is closed
+function loadCover(file){
+  const d=sel();if(!d||!RT.get(d.id)||!RT.get(d.id).cover)return;
+  readImage(file,img=>{d.coverImg=img;d.coverImgName=file.name||tx('Yapıştırılan görsel');setCoverTexture(d);syncUI();});
+}
+$('#coverRemove').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const d=sel();if(!d)return;d.coverImg=null;d.coverImgName='';setCoverTexture(d);syncUI();});
+coverFile.addEventListener('change',()=>{loadCover(coverFile.files[0]);coverFile.value='';});
+coverDrop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();coverFile.click();}});
 function loadFrame(file){
   const d=sel();if(!d)return;
   readImage(file,img=>{
@@ -111,11 +119,11 @@ frameDrop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.prev
 bgDrop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();bgFile.click();}});
 let dragDepth=0;
 window.addEventListener('dragenter',e=>{if(!dropTarget(e))return;e.preventDefault();dragDepth++;});
-window.addEventListener('dragleave',()=>{dragDepth=Math.max(0,dragDepth-1);if(!dragDepth){drop.classList.remove('over');frameDrop.classList.remove('over');bgDrop.classList.remove('over');}});
+window.addEventListener('dragleave',()=>{dragDepth=Math.max(0,dragDepth-1);if(!dragDepth){drop.classList.remove('over');coverDrop.classList.remove('over');frameDrop.classList.remove('over');bgDrop.classList.remove('over');}});
 // where a dragged file would go; the asset library (assets.js) handles drops on its own group, other drags are not files
 const dropTarget=e=>{if(!e.dataTransfer||!e.dataTransfer.types.includes('Files'))return null;const t=e.target&&e.target.closest?e.target:null;
-  return !t?'shot':t.closest('#frameDrop')?'frame':t.closest('#bgDrop')?'bg':t.closest('#assetsGroup')?'asset':'shot';};
-window.addEventListener('dragover',e=>{const t=dropTarget(e);if(!t)return;e.preventDefault();frameDrop.classList.toggle('over',t==='frame');bgDrop.classList.toggle('over',t==='bg');drop.classList.toggle('over',t==='shot');});
+  return !t?'shot':t.closest('#frameDrop')?'frame':t.closest('#coverDrop')?'cover':t.closest('#bgDrop')?'bg':t.closest('#assetsGroup')?'asset':'shot';};
+window.addEventListener('dragover',e=>{const t=dropTarget(e);if(!t)return;e.preventDefault();frameDrop.classList.toggle('over',t==='frame');coverDrop.classList.toggle('over',t==='cover');bgDrop.classList.toggle('over',t==='bg');drop.classList.toggle('over',t==='shot');});
 // another part of the UI can take dropped / pasted files first (the welcome card while it shows): true = taken
 let router=null,audioDrop=null;
 const onAudioDrop=fn=>{audioDrop=fn;};
@@ -126,7 +134,7 @@ window.addEventListener('drop',e=>{
   // audio files anywhere: music layers (ui/music.js, through the hook: no import cycle)
   const aud=[...e.dataTransfer.files].filter(isAudioFile);if(aud.length&&audioDrop){audioDrop(aud);return;}
   if(router&&router([...e.dataTransfer.files]))return;
-  const t=dropTarget(e);if(t==='frame')loadFrame(f);else if(t==='bg')loadBg(f);else if(t==='shot')loadShot(f);
+  const t=dropTarget(e);if(t==='frame')loadFrame(f);else if(t==='cover')loadCover(f);else if(t==='bg')loadBg(f);else if(t==='shot')loadShot(f);
 });
 window.addEventListener('paste',e=>{
   if(e.target&&(e.target.tagName==='INPUT'&&e.target.type==='text'))return;
@@ -146,6 +154,9 @@ onSyncUI(d=>{
   if(d.video){t0Field.sync();posterField.sync();videoLoopEl.checked=d.videoLoop!==false;
     // loop off and the video runs out before the artboard does: it holds its last frame
     const rest=duration(d.video)-(d.videoT0||0);$('#videoHint').hidden=!(d.videoLoop===false&&rest>0&&rest<state.anim.dur-1e-3);}
+  if(d.coverImg){$('#coverMain').textContent=d.coverImgName||tx('Kapak ekranı');$('#coverSub').textContent=(d.coverImg.naturalWidth||d.coverImg.width)+' × '+(d.coverImg.naturalHeight||d.coverImg.height)+' px. '+tx('Kapalıyken görünür. Değiştirmek için tıkla.');coverDrop.classList.add('has');}
+  else{$('#coverMain').textContent=tx('Kapak ekranı');$('#coverSub').textContent=tx('Kapalıyken dıştaki ekran. Görsel seç ya da sürükle.');coverDrop.classList.remove('has');}
+  $('#coverRemove').hidden=!d.coverImg;
   if(d.frameImg){$('#frameMain').textContent=d.frameName||tx('Çerçeve');$('#frameSub').textContent=tx('Ekran alanı bulundu. Değiştirmek için tıkla.');frameDrop.classList.add('has');}
   else{$('#frameMain').textContent=tx('Çerçeve PNG\u2019si seç');$('#frameSub').textContent=tx('Ekran bölümü şeffaf bir cihaz çerçevesi. Ekran görüntün o alana yerleşir.');frameDrop.classList.remove('has');}
 });

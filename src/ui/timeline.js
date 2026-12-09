@@ -63,7 +63,7 @@ const SLIDER={
   music:{vol:'s-mu-vol'}};
 const POSE_BTN={device:'#poseKey',item:'#itemPoseKey',camera:'#camPoseKey',light:'#lightPoseKey',music:'#musicKey'};
 const EASES=[['smooth','Yumuşak','M2 20 C 14 20, 22 2, 34 2'],['linear','Doğrusal','M2 20 L 34 2'],['hold','Ani','M2 20 L 30 20 L 30 2 L 34 2'],['back','Geri tepme','M2 20 C 12 20, 18 -6, 34 2']];
-const DEV_ICON={phone:'smartphone',foldable:'smartphone-2',tablet:'tablet',laptop:'laptop',monitor:'monitor',browser:'window-frame',page:'display',custom:'gallery-wide'};
+const DEV_ICON={phone:'smartphone',foldable:'smartphone-2',widefold:'smartphone-2',tablet:'tablet',laptop:'laptop',monitor:'monitor',browser:'window-frame',page:'display',custom:'gallery-wide'};
 const fmtT=t=>fmt(t,2);
 const deg=v=>Math.round(v)+'°',pct=v=>Math.round(v*100)+'%';
 function fmtV(o,k,v){

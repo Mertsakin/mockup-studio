@@ -34,7 +34,7 @@ function renderDevList(){
 const addSel=$('#addType');
 Object.entries(TYPES).forEach(([k,n])=>{const o=document.createElement('option');o.value=k;o.textContent=t(n);addSel.appendChild(o);});
 // device types: one row of icons (the name in the tooltip and for screen readers)
-const typeGrid=$('#typeGrid'),TYPE_ICON={phone:'smartphone',foldable:'smartphone-2',tablet:'tablet',laptop:'laptop',monitor:'monitor',browser:'window-frame',page:'display',custom:'gallery-wide'};
+const typeGrid=$('#typeGrid'),TYPE_ICON={phone:'smartphone',foldable:'smartphone-2',widefold:'smartphone-2',tablet:'tablet',laptop:'laptop',monitor:'monitor',browser:'window-frame',page:'display',custom:'gallery-wide'};
 Object.entries(TYPES).forEach(([k,n])=>{
   const b=document.createElement('button');b.type='button';b.innerHTML=icon(TYPE_ICON[k]||'smartphone',16);b.dataset.type=k;
   b.title=t(k==='custom'?'Kendi çerçeven (PNG)':n);b.setAttribute('aria-label',b.title);
@@ -136,7 +136,7 @@ function applyComp(c){
   const next=c.items.map(it=>{
     const r=(pool[it.type]||[]).shift();
     const nd=newDevice(it.type,{colorKey:base.colorKey,custom:base.custom});
-    if(r)['img','imgName','video','videoName','videoT0','videoLoop','fit','screenBg','glare','finish','notch','url','theme','winRatio','frameImg','frameName','screenRect','colorKey','custom','lidAngle','foldAngle','backFinish','pageRatio','scroll','siteUrl'].forEach(k=>nd[k]=r[k]);
+    if(r)['img','imgName','video','videoName','videoT0','videoLoop','fit','screenBg','glare','finish','notch','url','theme','winRatio','frameImg','frameName','coverImg','coverImgName','screenRect','colorKey','custom','lidAngle','foldAngle','backFinish','pageRatio','scroll','siteUrl'].forEach(k=>nd[k]=r[k]);
     return Object.assign(nd,it);
   });
   [...RT.keys()].forEach(disposeRT);

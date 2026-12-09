@@ -343,6 +343,12 @@
             <span class="drop-txt"><span class="drop-main" id="dropMain"></span><span class="drop-sub" id="dropSub"></span></span>
             <button class="ib sm drop-x" type="button" id="shotRemove" aria-label="Ekrandakini kaldır" title="Kaldır" hidden><span data-icon="trash-bin-minimalistic" data-size="14"></span></button>
           </label>
+          <label class="drop" id="coverDrop" tabindex="0" data-for="foldable widefold">
+            <input type="file" id="coverFile" accept="image/*" hidden>
+            <span class="drop-ic" data-icon="smartphone"></span>
+            <span class="drop-txt"><span class="drop-main" id="coverMain"></span><span class="drop-sub" id="coverSub"></span></span>
+            <button class="ib sm drop-x" type="button" id="coverRemove" aria-label="Kapak ekranındakini kaldır" title="Kaldır" hidden><span data-icon="trash-bin-minimalistic" data-size="14"></span></button>
+          </label>
           <div id="videoRow" class="slgrid" hidden>
             <div class="row vrow"><span class="lbl">Döngü</span><label class="switch"><input type="checkbox" id="videoLoop" aria-label="Video bitince başa dönsün"><span></span></label></div>
           </div>
@@ -375,7 +381,7 @@
             <div class="seg" data-dkey="fit"><button data-v="cover">Doldur</button><button data-v="contain">Sığdır</button><button data-v="stretch">Esnet</button></div>
           </div>
           <div class="row" id="screenBgRow"><label class="lbl" for="screenBg">Boşluk rengi</label><input type="color" id="screenBg"></div>
-          <div data-for="phone tablet foldable">
+          <div data-for="phone tablet foldable widefold">
             <div class="row"><span class="lbl">Durum çubuğu</span><label class="switch"><input type="checkbox" id="sbOn" aria-label="Durum çubuğunu göster (saat, sinyal, Wi-Fi, pil)"><span></span></label></div>
             <div id="sbBody">
               <div class="row"><label class="lbl" for="sbStyle" data-t="Stil@status">Stil</label>
@@ -391,17 +397,17 @@
           <div id="scrollSlot" class="slgrid" hidden>
             <button class="btn full" id="scrollAll" type="button">Tüm cihazları bu noktaya kaydır</button>
           </div>
-          <div class="slgrid" data-for="phone tablet foldable laptop monitor browser page" id="glareSlot"></div>
+          <div class="slgrid" data-for="phone tablet foldable widefold laptop monitor browser page" id="glareSlot"></div>
         </section>
         <section class="sec" data-sec="dev-model">
           <h3 class="sh">Cihaz</h3>
           <div class="typeicons" id="typeGrid" role="group" aria-label="Cihaz tipi"></div>
-          <div data-for="phone tablet foldable laptop monitor page">
+          <div data-for="phone tablet foldable widefold laptop monitor page">
             <div class="swatches" id="swatches" role="group" aria-label="Renk"></div>
             <div class="row"><label class="lbl" for="finishSel">Yüzey</label><select id="finishSel"></select></div>
           </div>
           <div id="lidSlot" data-for="laptop" class="slgrid"></div>
-          <div id="foldSlot" data-for="foldable" class="slgrid"></div>
+          <div id="foldSlot" data-for="foldable widefold" class="slgrid"></div>
           <div id="modelBlock" data-for="model">
             <p class="hint-sm" id="modelInfo"></p>
             <div id="modelSlots" class="slgrid"></div>

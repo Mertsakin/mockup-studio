@@ -23,7 +23,7 @@ import {t as tx} from '../lang.js';
    the same way under 'v…' keys: a blob in the autosave, a media file in a .mockup.zip project; imported 3D models
    (d.model, devices/model.js) under 'm…' keys, the same way. */
 const SKIP_STATE=new Set(['devices','lights','selected','selLight','mode','gizmo','bgImg','items','selItem','music']);
-const SKIP_DEVICE=new Set(['img','frameImg','video','model','loc']);
+const SKIP_DEVICE=new Set(['img','frameImg','coverImg','video','model','loc']);
 const ids=new WeakMap();let nextImg=0;
 const imgKey=img=>{if(!img)return null;if(!ids.has(img))ids.set(img,(img.isModel?'m':img.isAudio?'a':img.tagName==='VIDEO'?'v':'i')+(++nextImg));return ids.get(img);};
 const isVideoKey=k=>/^v/.test(k),isModelKey=k=>/^m/.test(k),isAudioKey=k=>/^a/.test(k);
@@ -53,7 +53,7 @@ function snapshot(){
   const devices=state.devices.map(d=>{const o={};for(const k in d)if(!SKIP_DEVICE.has(k))o[k]=copy(d[k]);
     // animated values are stored at the design frame, not at the editor's playhead (moving the playhead is not an edit)
     tracked(d).forEach(k=>{o[k]=interp(d.tracks[k],designT(d));});
-    if(d.img){o.img=imgKey(d.img);images[o.img]=d.img;}if(d.frameImg){o.frameImg=imgKey(d.frameImg);images[o.frameImg]=d.frameImg;}
+    if(d.img){o.img=imgKey(d.img);images[o.img]=d.img;}if(d.frameImg){o.frameImg=imgKey(d.frameImg);images[o.frameImg]=d.frameImg;}if(d.coverImg){o.coverImg=imgKey(d.coverImg);images[o.coverImg]=d.coverImg;}
     if(d.video){o.video=imgKey(d.video);images[o.video]=d.video;}if(d.model){o.model=imgKey(d.model);images[o.model]=d.model;}
     // screenshots of the document's other languages (ui/i18n.js): {code: {img, imgName}} -> {code: {img: key, imgName}}
     if(d.loc){o.loc={};for(const c in d.loc){const v=d.loc[c];if(!v||!v.img)continue;const k=imgKey(v.img);images[k]=v.img;o.loc[c]={img:k,imgName:v.imgName||''};}}
@@ -92,7 +92,7 @@ function restore(s){
   // fields newer than the snapshot get their defaults AFTER the stored keys: the key order, and so the signature of
   // the next snapshot, stays as stored (defaults in front made the first return to a board an empty undo step)
   state.devices=s.devices.map(o=>{const d=copy(o);for(const k in DEV_DEFAULTS)if(!(k in d))d[k]=DEV_DEFAULTS[k];
-    return Object.assign(d,{img:o.img?s.images[o.img]||null:null,frameImg:o.frameImg?s.images[o.frameImg]||null:null,video:o.video?s.images[o.video]||null:null,model:o.model?s.images[o.model]||null:null},
+    return Object.assign(d,{img:o.img?s.images[o.img]||null:null,frameImg:o.frameImg?s.images[o.frameImg]||null:null,coverImg:o.coverImg?s.images[o.coverImg]||null:null,video:o.video?s.images[o.video]||null:null,model:o.model?s.images[o.model]||null:null},
       o.loc?{loc:Object.fromEntries(Object.entries(o.loc).map(([c,v])=>[c,{img:s.images[v.img]||null,imgName:v.imgName||''}]).filter(([,v])=>v.img))}:{});});
   state.lights=copy(s.lights);
   reserveDeviceIds(Math.max(0,...state.devices.map(d=>d.id)));reserveLightIds(Math.max(0,...state.lights.map(l=>l.id)));

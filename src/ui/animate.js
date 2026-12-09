@@ -251,9 +251,9 @@ const PRESETS=[
   {id:'lid',n:'Kapağı aç',hint:'1,5 sn',end:1.5,ok:d=>d.type==='laptop',make:D=>({lidAngle:[[0,72,'smooth'],[1.5,Math.max(100,D.lidAngle),'smooth']]})},
   // the foldable's signature move: closed with its cover screen to the camera, it swings open on its hinge while turning a
   // little towards the camera and settling (the inner screen ends where the design frame has it)
-  {id:'unfold',n:'Katlanarak açıl',hint:'2 sn',end:2,ok:d=>d.type==='foldable',make:D=>({foldAngle:[[0,0,'smooth'],[.25,0,'smooth'],[1.7,Math.max(150,D.foldAngle),'smooth']],
+  {id:'unfold',n:'Katlanarak açıl',hint:'2 sn',end:2,ok:d=>d.type==='foldable'||d.type==='widefold',make:D=>({foldAngle:[[0,0,'smooth'],[.25,0,'smooth'],[1.7,Math.max(150,D.foldAngle),'smooth']],
     ry:[[0,D.ry+18,'smooth'],[2,D.ry,'smooth']],scale:[[0,D.scale*.94,'smooth'],[2,D.scale,'smooth']]})},
-  {id:'fold',n:'Kapan',hint:'1,5 sn',ok:d=>d.type==='foldable',make:()=>({foldAngle:[[Math.max(0,state.anim.dur-1.5),180,'smooth'],[state.anim.dur,0,'smooth']]})},
+  {id:'fold',n:'Kapan',hint:'1,5 sn',ok:d=>d.type==='foldable'||d.type==='widefold',make:()=>({foldAngle:[[Math.max(0,state.anim.dur-1.5),180,'smooth'],[state.anim.dur,0,'smooth']]})},
   {id:'scroll',n:'Ekranı kaydır',hint:'0,5 sn – sona',ok:d=>!d.video&&d.type!=='model',make:()=>({scroll:[[.5,0,'smooth'],[Math.max(1,state.anim.dur-.5),1,'smooth']]})},
   // free motion (best in Uzay, where nothing has to stay on a floor): a slow tumble over two axes, and a full turn with
   // the device tilting towards and away from the camera

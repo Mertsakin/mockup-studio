@@ -26,7 +26,7 @@ function propsOf(o){
     case 'camera':return CAM_PROPS;
     case 'light':return LIGHT_PROPS.filter(k=>(k!=='dist'&&k!=='size'||o.mod!=='sun')&&(k!=='angle'&&k!=='penumbra'||o.type==='spot'));
     case 'music':return ['vol'];  // the volume
-    case 'device':return ANIM_PROPS.filter(k=>(k!=='lidAngle'||o.type==='laptop')&&(k!=='foldAngle'||o.type==='foldable')&&(k!=='scroll'||!o.video&&o.type!=='model'));  // a video screen does not scroll, a model has none
+    case 'device':return ANIM_PROPS.filter(k=>(k!=='lidAngle'||o.type==='laptop')&&(k!=='foldAngle'||o.type==='foldable'||o.type==='widefold')&&(k!=='scroll'||!o.video&&o.type!=='model'));  // a video screen does not scroll, a model has none
     default:return ITEM_PROPS.filter(k=>o.kind==='text'?k!=='w'&&k!=='h':o.kind==='frame'?k!=='size':k!=='size'&&k!=='h');
   }
 }

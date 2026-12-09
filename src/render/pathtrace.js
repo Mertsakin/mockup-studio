@@ -190,7 +190,7 @@ function setupStudio(env){
     overlays.forEach(o=>set(o,'visible',false));
     RT.forEach((o,id)=>{
       const gd=byId(id),ga=gd?glareAmt(gd):1;  // the cover glass reflection's amount scales the screen's specular
-      o.holder.traverse(x=>{if(x.userData.ao||x===o.glare)set(x,'visible',false);});
+      o.holder.traverse(x=>{if(x.userData.ao||x===o.glare||(x.material&&x.material.userData.glare))set(x,'visible',false);});  // every glare layer (the foldable's cover has its own)
       // an imported model's screen only where one is marked (o.screen); its other materials are the file's
       if(!o.model||o.screen)[[o.screen,o.custom?o.mats.custom:o.mats.screen],...(o.mats.chrome.map?[[null,o.mats.chrome]]:[])].forEach(([meshArg,src])=>{
         const key=src.uuid+'|'+ga+'|'+(o.custom?1:0);let glow=glows.get(key);

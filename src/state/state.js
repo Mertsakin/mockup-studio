@@ -8,7 +8,7 @@ const reserveDeviceIds=max=>{uid=Math.max(uid,max);};
 function newDevice(type,o){
   return Object.assign({id:++uid,type,landscape:false,notch:'hole',backFinish:'matte',lidAngle:112,foldAngle:180,colorKey:'graphite',custom:'#7a5cff',
     fit:'cover',screenBg:'#000000',glare:true,finish:null,px:0,py:0,pz:0,rx:0,ry:0,rz:0,scale:1,
-    img:null,imgName:'',video:null,videoName:'',videoT0:0,videoLoop:true,videoPoster:null,scroll:0,tracks:{},designT:0,siteUrl:'',frameImg:null,frameName:'',screenRect:null,url:'siteadi.com',theme:'light',winRatio:'16:10',pageRatio:'3:4',
+    img:null,imgName:'',video:null,videoName:'',videoT0:0,videoLoop:true,videoPoster:null,scroll:0,tracks:{},designT:0,siteUrl:'',frameImg:null,frameName:'',coverImg:null,coverImgName:'',screenRect:null,url:'siteadi.com',theme:'light',winRatio:'16:10',pageRatio:'3:4',
     // type 'model': the loaded GLB (devices/model.js), its file name and its size in cm on the longest edge
     // modelScreenUV: 'plane' (a projection onto the screen mesh's plane) | 'file' (the file's own UVs: curved screens);
     // modelShadow: casts shadows, modelContact: the contact shadow under it
