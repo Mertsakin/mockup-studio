@@ -54,7 +54,7 @@ function camDist(){
   const S=state.scene,v=S.fov*D2R,h=2*Math.atan(Math.tan(v/2)*frameAspect()),eff=Math.min(v,h);
   return view.fitRadius/Math.sin(eff/2)*.9/S.zoom;
 }
-const aoUp=new THREE.Vector3(),aoN=new THREE.Vector3();
+const aoUp=new THREE.Vector3(),aoN=new THREE.Vector3(),aoS=new THREE.Vector3(),aoP=new THREE.Vector3();
 function applyTransform(){
   const S=state.scene;
   pivot.rotation.set(S.rx*D2R,S.ry*D2R,S.rz*D2R,'YXZ');
@@ -71,10 +71,17 @@ function applyTransform(){
   const vh=2*eff*Math.tan(v/2),vw=vh*view.aspect;  // visible size at the target plane
   pivot.position.set(S.panX*vw,S.panY*vh,0);
   scene.updateMatrixWorld(true);
-  // contact shadows: only while the floor is shown and the device stands on it the way the plane assumes (faces up)
-  aoUp.set(0,1,0).transformDirection(comp.matrixWorld);
-  RT.forEach(o=>o.holder.traverse(x=>{if(x.userData.ao)x.visible=!x.userData.off&&floorOn()&&aoN.set(0,0,1).transformDirection(x.matrixWorld).dot(aoUp)>.97;}));
   const ex=extents(),R=view.fitRadius;
+  // contact shadows: only while the floor is shown and the device stands on it the way the plane assumes: facing up,
+  // and down at the floor (the floor is world-level under the lowest point; a strong roll stands a device on one corner,
+  // which left its bottom edge's plane hanging in the air beside it). Allowed: the plane's middle within a third of its
+  // half-diagonal above the floor (a laptop's base tilted 16° stays, a phone rolled 15° stays)
+  aoUp.set(0,1,0).transformDirection(comp.matrixWorld);
+  RT.forEach(o=>o.holder.traverse(x=>{if(!x.userData.ao)return;
+    let on=!x.userData.off&&floorOn()&&aoN.set(0,0,1).transformDirection(x.matrixWorld).dot(aoUp)>.97;
+    if(on){const pr=x.geometry.parameters||{},sc=x.getWorldScale(aoS),half=Math.hypot((pr.width||0)*sc.x,(pr.height||0)*sc.y)/2;
+      on=x.getWorldPosition(aoP).y-ex.y<=half/3;}
+    x.visible=on;}));
   ground.position.set(pivot.position.x,ex.y-.004,0);ground.visible=floorOn();
   placeReflection();  // the glossy floor's mirror plane follows the floor (after the floor is placed)
   wall.position.set(pivot.position.x,ex.y-.004+2000,ex.z-state.wallGap*R);wall.visible=state.wall&&state.env!=='space';
