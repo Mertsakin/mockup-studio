@@ -49,21 +49,21 @@ import {$,$$} from '../util.js';
    The bar's Artboard | Sıra tabs switch the body to the sequence view (ui/sequence.js): the bar's transport, time
    field, loop and the keys then act on the sequence; everything below is the Artboard view. */
 const tl=$('#timeline'),names=$('#tlNames'),lanes=$('#tlLanes');
-const LABEL={px:'Yatay',py:'Dikey',pz:'Derinlik',ry:'Dönüş',rx:'Eğim',rz:'Yatış',scale:'Ölçek',lidAngle:'Kapak açısı',scroll:'Kaydırma',
+const LABEL={px:'Yatay',py:'Dikey',pz:'Derinlik',ry:'Dönüş',rx:'Eğim',rz:'Yatış',scale:'Ölçek',lidAngle:'Kapak açısı',foldAngle:'Katlanma açısı',scroll:'Kaydırma',
   x:'Yatay',y:'Dikey',w:'Genişlik',h:'Yükseklik',size:'Boyut',rot:'Döndürme',opacity:'Opaklık',
   zoom:'Yakınlık',fov:'Objektif',panX:'Yatay kayma',panY:'Dikey kayma',fnum:'Diyafram',focusDist:'Odak uzaklığı',
   az:'Yön',el:'Yükseklik',dist:'Uzaklık',intensity:'Yoğunluk',angle:'Huzme açısı',penumbra:'Huzme kenarı',vol:'Ses düzeyi'};
 const lbl=k=>tx(LABEL[k]);  // a value's label in the UI language
 // the value field of each animatable value, per target kind (the ◆ attaches to its label)
 const SLIDER={
-  device:{px:'s-d-px',py:'s-d-py',pz:'s-d-pz',ry:'s-d-ry',rx:'s-d-rx',rz:'s-d-rz',scale:'s-d-scale',lidAngle:'s-d-lid',scroll:'s-d-scroll'},
+  device:{px:'s-d-px',py:'s-d-py',pz:'s-d-pz',ry:'s-d-ry',rx:'s-d-rx',rz:'s-d-rz',scale:'s-d-scale',lidAngle:'s-d-lid',foldAngle:'s-d-fold',scroll:'s-d-scroll'},
   item:{x:'nf-x',y:'nf-y',w:'nf-w',h:'nf-h',size:'nf-fs',rot:'nf-r',opacity:'nf-op'},
   camera:{ry:'s-g-ry',rx:'s-g-rx',rz:'s-g-rz',zoom:'s-g-zoom',fov:'s-g-mm',panX:'s-g-panX',panY:'s-g-panY',fnum:'s-g-fnum',focusDist:'s-g-focus'},
   light:{intensity:'s-l-int',az:'s-l-az',el:'s-l-el',dist:'s-l-dist',size:'s-l-size',angle:'s-l-angle',penumbra:'s-l-pen'},
   music:{vol:'s-mu-vol'}};
 const POSE_BTN={device:'#poseKey',item:'#itemPoseKey',camera:'#camPoseKey',light:'#lightPoseKey',music:'#musicKey'};
 const EASES=[['smooth','Yumuşak','M2 20 C 14 20, 22 2, 34 2'],['linear','Doğrusal','M2 20 L 34 2'],['hold','Ani','M2 20 L 30 20 L 30 2 L 34 2'],['back','Geri tepme','M2 20 C 12 20, 18 -6, 34 2']];
-const DEV_ICON={phone:'smartphone',tablet:'tablet',laptop:'laptop',monitor:'monitor',browser:'window-frame',page:'display',custom:'gallery-wide'};
+const DEV_ICON={phone:'smartphone',foldable:'smartphone-2',tablet:'tablet',laptop:'laptop',monitor:'monitor',browser:'window-frame',page:'display',custom:'gallery-wide'};
 const fmtT=t=>fmt(t,2);
 const deg=v=>Math.round(v)+'°',pct=v=>Math.round(v*100)+'%';
 function fmtV(o,k,v){
@@ -497,7 +497,7 @@ function ensureDots(){
   }
 }
 // lid angle and scroll live in other sections; in Canlandır they move next to the transform sliders
-const moved=[['lidSlot'],['scrollSlot'],['posterSlot']].map(([id])=>{const el=$('#'+id),mark=document.createComment(id);el.parentNode.insertBefore(mark,el);return {el,mark};});
+const moved=[['lidSlot'],['foldSlot'],['scrollSlot'],['posterSlot']].map(([id])=>{const el=$('#'+id),mark=document.createComment(id);el.parentNode.insertBefore(mark,el);return {el,mark};});
 function placeSlots(animate){moved.forEach(({el,mark})=>{if(animate){if(el.parentNode!==$('#animSlots'))$('#animSlots').appendChild(el);}else if(el.previousSibling!==mark)mark.parentNode.insertBefore(el,mark.nextSibling);});}
 $('#devSliders').closest('.sec').classList.add('anim-keep');
 $('#presetChips').closest('.sec').classList.add('anim-keep');

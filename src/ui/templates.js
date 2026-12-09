@@ -14,7 +14,7 @@ import {syncAll} from './sync.js';
 
 /* Templates are plain scene descriptions (see state/templates.js). Applying one turns it into ordinary studio state:
    everything stays editable afterwards. Screenshots already loaded move to the new devices of the same type. */
-const DEVICE_KEYS=['type','px','py','pz','rx','ry','rz','scale','colorKey','custom','finish','lidAngle','backFinish','landscape','notch',
+const DEVICE_KEYS=['type','px','py','pz','rx','ry','rz','scale','colorKey','custom','finish','lidAngle','foldAngle','backFinish','landscape','notch',
   'pageRatio','winRatio','theme','url','glare','fit'];
 const KEEP=['img','imgName','video','videoName','videoT0','videoLoop','fit','screenBg','frameImg','frameName','screenRect','scroll','siteUrl'];
 

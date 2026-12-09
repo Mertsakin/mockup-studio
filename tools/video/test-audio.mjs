@@ -74,7 +74,7 @@ try{
   ok(await ev(()=>window.__app('doc').music.length)===n0-1&&undos===1,'one undo takes the sequence layer away ('+undos+' step(s))');
 
   console.log('old documents');
-  const old=await ev(async()=>{const app=window.__app,d=app('docSnapshot')();const a=d.music&&d.music[0]?d.music[0]:null;
+  const old=await ev(async()=>{const app=window.__app,d=app('docSnapshot')();
     const asset=await app('loadAudio')(window.__tone(220,1,'eski.wav'),'eski.wav'),k=app('imgKey')(asset);
     const legacy=Object.assign({},d,{music:undefined,audio:{name:'eski',media:k,vol:.8,start:.5,fadeIn:0,fadeOut:.5,loop:true},assetImages:Object.assign({},d.assetImages,{[k]:asset})});
     app('applyDoc')(legacy);return JSON.stringify(app('doc').music.map(m=>[m.name,m.in,m.vol,m.loop,!!m.asset]));});

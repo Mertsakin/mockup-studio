@@ -27,7 +27,7 @@ import {$,$$} from '../util.js';
 hydrateIcons();
 state.showDome=true;  // the light map now lives in the inspector
 
-const DEV_ICON={phone:'smartphone',tablet:'tablet',laptop:'laptop',monitor:'monitor',browser:'window-frame',page:'display',custom:'gallery-wide',model:'box'};
+const DEV_ICON={phone:'smartphone',foldable:'smartphone-2',tablet:'tablet',laptop:'laptop',monitor:'monitor',browser:'window-frame',page:'display',custom:'gallery-wide',model:'box'};
 const LIGHT_ICON={sun:'sun',overcast:'sun-fog',window:'sun-fog',bulb:'lightbulb'};
 const typing=t=>t&&(/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)||t.isContentEditable);
 function labels(list,base){const n={},seen={};list.forEach(x=>{const b=base(x);n[b]=(n[b]||0)+1;});

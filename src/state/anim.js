@@ -7,7 +7,7 @@
    The artboard's timing is state.anim {dur (s, 1–30), fps, loop}. While a board has tracks, the targets' fields
    hold the values the editor shows (ui/animate.js writes them). o.designT is the target's design frame (default 0 s):
    what Tasarla, the still image and snapshots show; editing in Tasarla rewrites the keys at that time. */
-const ANIM_PROPS=['px','py','pz','ry','rx','rz','scale','lidAngle','scroll'];
+const ANIM_PROPS=['px','py','pz','ry','rx','rz','scale','lidAngle','foldAngle','scroll'];
 // the camera (state.scene): the view angles, Yakınlık, the lens (fov: the UI shows mm), the shift, and the depth of
 // field's f-number and focus distance (cm; a focus pull is keys on it, render/lens.js)
 const CAM_PROPS=['ry','rx','rz','zoom','fov','panX','panY','fnum','focusDist'];
@@ -26,7 +26,7 @@ function propsOf(o){
     case 'camera':return CAM_PROPS;
     case 'light':return LIGHT_PROPS.filter(k=>(k!=='dist'&&k!=='size'||o.mod!=='sun')&&(k!=='angle'&&k!=='penumbra'||o.type==='spot'));
     case 'music':return ['vol'];  // the volume
-    case 'device':return ANIM_PROPS.filter(k=>(k!=='lidAngle'||o.type==='laptop')&&(k!=='scroll'||!o.video&&o.type!=='model'));  // a video screen does not scroll, a model has none
+    case 'device':return ANIM_PROPS.filter(k=>(k!=='lidAngle'||o.type==='laptop')&&(k!=='foldAngle'||o.type==='foldable')&&(k!=='scroll'||!o.video&&o.type!=='model'));  // a video screen does not scroll, a model has none
     default:return ITEM_PROPS.filter(k=>o.kind==='text'?k!=='w'&&k!=='h':o.kind==='frame'?k!=='size':k!=='size'&&k!=='h');
   }
 }

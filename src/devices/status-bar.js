@@ -11,12 +11,12 @@
 import {RT} from './rt.js';
 
 const STATUS_DEFAULT={statusBar:true,statusTime:'12:30',statusStyle:'auto',statusBg:'#ffffff',statusInk:'#0b0b0d'};
-const statusFor=type=>type==='phone'||type==='tablet';
+const statusFor=type=>type==='phone'||type==='tablet'||type==='foldable';
 const statusOn=d=>!!d.statusBar&&statusFor(d.type);
 // the bar's height in canvas px: a share of the screen's long side (phone 5.6 % upright, 4 % on its side; tablet 3 %)
 function statusHeight(d,cw,ch){
   if(!statusOn(d))return 0;
-  return Math.round(Math.max(cw,ch)*(d.type==='tablet'?.03:cw>ch?.04:.056));
+  return Math.round(Math.max(cw,ch)*(d.type!=='phone'?.03:cw>ch?.04:.056));
 }
 // where the content starts: below the bar, or at the top under a clear one
 const contentTop=(d,cw,ch)=>statusOn(d)&&d.statusStyle!=='clear'?statusHeight(d,cw,ch):0;
@@ -40,7 +40,7 @@ function drawStatusBar(g,d,cw,ch,h){
   else{bg=edgeColor(g,cw,Math.min(ch-1,h+1));ink=lum(bg)>.6?'#0b0b0d':'#ffffff';}
   g.save();
   if(bg){g.fillStyle='rgb('+bg.map(Math.round).join(',')+')';g.fillRect(0,0,cw,h);}
-  const tablet=d.type==='tablet',land=cw>ch;
+  const tablet=d.type!=='phone',land=cw>ch;
   // margins: a phone's corners are round and its camera sits in the middle; a tablet's bar runs wider
   const m=cw*(tablet?.03:land?.05:.09),cy=h*(tablet?.52:land?.5:.56),u=h*(tablet?.4:land?.36:.32);  // u: the icons' height
   g.fillStyle=ink;g.strokeStyle=ink;g.textBaseline='middle';

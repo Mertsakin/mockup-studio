@@ -9,6 +9,7 @@ function setHolder(o,d){
   o.holder.scale.setScalar(d.scale);
   o.orient.rotation.z=(o.rotatable&&d.landscape)?Math.PI/2:0;
   if(o.lid)o.lid.rotation.x=-(d.lidAngle-90)*D2R;
+  if(o.fold)o.fold(d.foldAngle??180);
   if(o.model)fitModel(o,d);
 }
 // an imported model (devices/model.js): d.modelSize cm on its longest edge, its bounding box centre at the origin

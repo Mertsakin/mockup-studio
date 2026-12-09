@@ -1,0 +1,85 @@
+import * as THREE from 'three';
+import {aoPlane,flatRR,innerRadii,lens,mesh,rrShape} from './geometry.js';
+import {M} from './materials.js';
+import {D2R} from '../util.js';
+
+/* A generic book-style foldable phone (cm). Two halves on a hinge along the vertical centre line; the large inner
+   screen runs across both (one mesh, folded with them), a cover screen on the right half's back, the camera on the
+   left half's back, a hinge spine that shows on the closed device's edge and turns away as it opens.
+   d.foldAngle: 180 flat open .. 0 closed (the screen inside). Generic on purpose: no brand's camera layout, hinge
+   look or proportions. */
+const HW=6.9,H=15.2,D=.56,R=1.0,BZ=.22;  // a half's width, the height, a half's thickness, the outer corner radius, the inner screen's bezel
+const SW=2*HW-2*BZ,SH=H-2*BZ,SR=innerRadii(R,BZ,BZ,BZ,BZ)[0];
+const NX=48,ARC=10;  // inner screen columns per half (the fold runs along a column edge), samples per rounded corner
+
+// a half's body: a slab rounded on its outer corners only, square at the hinge side (side: -1 left, 1 right)
+function halfBody(side,mat){
+  const r=[side<0?R:.01,side<0?.01:R,side<0?.01:R,side<0?R:.01];  // tl, tr, br, bl
+  const b=.12,g=new THREE.ExtrudeGeometry(rrShape(HW-2*b,H-2*b,r.map(v=>Math.max(.01,v-b))),{depth:D-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:4,curveSegments:24});
+  g.translate(0,0,-(D-2*b)/2);return mesh(g,mat);
+}
+/* The inner screen as columns of quads (x samples include 0, so no triangle crosses the fold) clipped to the rounded
+   rectangle; positions are rewritten when the device folds (foldScreen) */
+function screenGeometry(){
+  const xs=new Set();
+  for(let i=0;i<=NX;i++){xs.add(-SW/2+SW/2*i/NX);xs.add(SW/2*i/NX);}
+  const corner=t=>[ ...Array(ARC+1).keys()].map(k=>t+(k/ARC)*SR*Math.sign(-t));  // near the edges, denser
+  corner(-SW/2).forEach(x=>xs.add(x));corner(SW/2).forEach(x=>xs.add(x));
+  const X=[...xs].filter(x=>x>=-SW/2-1e-9&&x<=SW/2+1e-9).sort((a,b)=>a-b);
+  const yTop=x=>{const e=Math.min(x+SW/2,SW/2-x);if(e>=SR)return SH/2;const dx=SR-e;return SH/2-SR+Math.sqrt(Math.max(0,SR*SR-dx*dx));};
+  const pos=[],uv=[],idx=[];
+  X.forEach((x,i)=>{const y=yTop(x);pos.push(x,y,0,x,-y,0);uv.push((x+SW/2)/SW,(y+SH/2)/SH,(x+SW/2)/SW,(-y+SH/2)/SH);
+    if(i){const a=(i-1)*2;idx.push(a,a+1,a+2,a+2,a+1,a+3);}});
+  const g=new THREE.BufferGeometry();g.setIndex(idx);g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  g.userData.flat=pos.slice();g.computeVertexNormals();return g;
+}
+// the right half's part of a flat geometry turned about the hinge (x = 0, z = D/2) by th (radians, about y)
+function foldGeometry(g,th,z0){
+  const f=g.userData.flat,p=g.attributes.position,c=Math.cos(th),s=Math.sin(th);
+  for(let i=0;i<p.count;i++){const x=f[i*3],y=f[i*3+1],z=z0;
+    if(x>1e-9){const lz=z-D/2;p.setXYZ(i,x*c+lz*s,y,-x*s+lz*c+D/2);}else p.setXYZ(i,x,y,z);}
+  p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
+}
+
+function buildFoldable(m,d){
+  const g=new THREE.Group();
+  // left half (stays), right half on a pivot at the hinge line on the screen side
+  const left=new THREE.Group();g.add(left);
+  const lb=halfBody(-1,m.frame);lb.position.x=-HW/2;left.add(lb);
+  const pivot=new THREE.Group();pivot.position.set(0,0,D/2);g.add(pivot);
+  const right=new THREE.Group();right.position.set(0,0,-D/2);pivot.add(right);
+  const rb=halfBody(1,m.frame);rb.position.x=HW/2;right.add(rb);
+  // the inner face of each half: a dark glass plate up to the screen's bezel
+  [[left,-1],[right,1]].forEach(([grp,side])=>{const r=[side<0?R-.05:0,side<0?0:R-.05,side<0?0:R-.05,side<0?R-.05:0];
+    const pl=mesh(new THREE.ShapeGeometry(rrShape(HW-.1,H-.1,r.map(v=>Math.max(.005,v))),24),M.port);pl.position.set(side*(HW/2-.05+.05),0,D/2+.001);grp.add(pl);});
+  // the inner screen and its glare, across the fold
+  const sg=screenGeometry(),scr=mesh(sg,m.screen),gg=screenGeometry(),glare=mesh(gg,M.glare);g.add(scr,glare);
+  // cover screen on the right half's back (seen when closed), dark glass with a thin bezel
+  const cw=HW-.5,ch=H-.5,cr=R-.25;
+  const cover=mesh(flatRR(cw,ch,cr),M.black);cover.rotation.y=Math.PI;cover.position.set(HW/2,0,-D/2-.002);right.add(cover);
+  const cglare=mesh(flatRR(cw,ch,cr),M.glare);cglare.rotation.y=Math.PI;cglare.position.set(HW/2,0,-D/2-.004);right.add(cglare);
+  // camera on the left half's back: a low rounded module with two lenses and a flash
+  const cm=new THREE.Group();cm.add(mesh(new THREE.ExtrudeGeometry(rrShape(1.7,3.6,.85),{depth:.1,bevelEnabled:true,bevelThickness:.04,bevelSize:.04,bevelSegments:3,curveSegments:24}),m.frame));
+  const l1=lens(.55,m.frame);l1.position.set(0,.82,.12);const l2=lens(.55,m.frame);l2.position.set(0,-.82,.12);cm.add(l1,l2);
+  cm.rotation.y=Math.PI;cm.position.set(-HW+1.5,H/2-2.4,-D/2-.03);left.add(cm);
+  const fl=mesh(new THREE.CylinderGeometry(.14,.14,.03,24),M.flash);fl.rotation.x=Math.PI/2;fl.position.set(-HW+2.85,H/2-1.3,-D/2-.015);left.add(fl);
+  // the hinge spine: half a rounded bar on the hinge line, facing away from the hinge as the device closes
+  const spineG=new THREE.Group();spineG.position.set(0,0,D/2);g.add(spineG);
+  const sp=mesh(new THREE.CylinderGeometry(D*.98,D*.98,H-1.2,40,1,false,Math.PI/2,Math.PI),m.frame);spineG.add(sp);
+  [1,-1].forEach(sy=>{const c=mesh(new THREE.SphereGeometry(D*.98,24,12,Math.PI,Math.PI,0,Math.PI),m.frame);c.scale.set(1,.55/(D*.98),1);c.position.y=sy*(H-1.2)/2;spineG.add(c);});
+  const ao=aoPlane(HW*2.2,D*5,.45,-H/2+.003);g.add(ao);
+  // everything sits in a body that slides sideways as the device folds, so it stays centred where it stands
+  const body=new THREE.Group();[...g.children].forEach(c=>body.add(c));g.add(body);
+  const o={group:g,screen:scr,glare,sw:SW,sh:SH,rotatable:false};
+  // the fold: right half, spine and the screen's right part; 180 open .. 0 closed
+  o.fold=a=>{
+    const th=-(180-Math.max(0,Math.min(180,a)))*D2R,ext=HW*Math.max(0,Math.cos(th)),c=(ext-HW)/2;  // right of the hinge, the middle
+    pivot.rotation.y=th;spineG.rotation.y=th/2;body.position.x=-c;
+    ao.position.x=c;ao.scale.x=(HW+ext)/(2*HW);
+    foldGeometry(sg,th,D/2+.004);foldGeometry(gg,th,D/2+.006);
+  };
+  o.fold(d.foldAngle??180);
+  return o;
+}
+
+export {buildFoldable};

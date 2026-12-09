@@ -73,6 +73,7 @@ const G=()=>state.scene;
   {id:'d-scale',k:'scale',l:t('Ölçek'),min:SCALE_MIN,max:SCALE_MAX,step:.01,reset:1,f:fX,log:true}
 ].forEach(d=>makeSlider($('#devSliders'),d,sel));
 makeSlider($('#lidSlot'),{id:'d-lid',k:'lidAngle',l:t('Kapak açısı'),s:t('Kapak'),min:70,max:170,step:1,reset:112,f:fDeg},sel);
+makeSlider($('#foldSlot'),{id:'d-fold',k:'foldAngle',l:t('Katlanma açısı'),s:t('Açı'),min:0,max:180,step:1,reset:180,f:fDeg},sel);
 makeSlider($('#shadowSlot'),{id:'g-shadow',k:'shadowOpacity',l:t('Yoğunluk'),min:.05,max:1,step:.01,reset:.55,f:fPct},()=>state);
 makeSlider($('#wallSlot'),{id:'g-wall',k:'wallGap',l:t('Duvar mesafesi'),s:t('Duvar'),min:0,max:1.5,step:.01,reset:.35,f:fPct},()=>state);
 makeSlider($('#glossSlot'),{id:'g-refl',k:'floorReflect',l:t('Yansıma opaklığı'),s:t('Opaklık'),min:0,max:1,step:.01,reset:.45,f:fPct},()=>state);
