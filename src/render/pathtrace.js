@@ -10,6 +10,8 @@ import {ground,hemi,lightRoot,pivot,wall} from './stage.js';
 import {floorOn as floorShown,state,view} from '../state/state.js';
 import {D2R,V3,mkCanvas} from '../util.js';
 import {paintGradient} from './backgrounds.js';
+import {colAz,roomAt} from './room.js';
+import {KNEE,toneOf as neutral} from './tone.js';
 import {apertureCm,dof,dofOn,focusDistance} from './lens.js';
 import {reflectionLayer,reflectionPlane} from './reflection.js';
 
@@ -37,8 +39,6 @@ import {reflectionLayer,reflectionPlane} from './reflection.js';
 const SHAPES={softbox:[1.25,.85],strip:[.3,1.5],window:[1,1.3],octa:[1,1,true],umbrella:[1,1,true],dish:[1,1,true],
   flash:[1,1,true],reflector:[1,1,true],bulb:[1,1,true],overcast:[1,1,true]};
 const ENV_SCALE=1,SCREEN_GLOW=1,PT_TEX_BUDGET=512*1024*1024,HDRI='hdri/photo_studio_01_1k.hdr',ENV_MEAN=.45;  // ENV_MEAN: the HDRI's average radiance before it is laid over the sweep
-// the raster room's sweep (environment.js roomMat), sRGB stops over the equirect's v (0 = zenith)
-const ROOM=[[0,'#d6d8dc'],[.45,'#bcc0c5'],[.52,'#9fa3a9'],[1,'#8a8e94']];
 const PREVIEW_SAMPLES=64,PREVIEW_SCALE=.5,FLOOR_SOLID=1.6,FLOOR_FADE=6,FLOOR_RIM=.8,TRACE_TILE_PX=1e6,TRACE_QUEUE=2;  // floor: full shadows to FLOOR_SOLID x fit radius, none (plain background) at FLOOR_FADE x, the disc's radius; alpha fades over the outer 1 - FLOOR_RIM of it
 let pt=null,denoise=null,hdri=null,floorCal=null;  // floorCal: the current set-up's floor, for calibrateFloor
 const envUpCache=new Map();
@@ -74,18 +74,17 @@ function studioLights(){
   return out;
 }
 const texelReader=tex=>tex.type===THREE.HalfFloatType?THREE.DataUtils.fromHalfFloat:v=>v;
-// Builds the environment: the raster room's sweep with the HDRI (scaled to ENV_MEAN on average) laid over it.
+// Builds the environment: the raster's room (room.js, fill lights included) with the HDRI (scaled to ENV_MEAN on average) laid over it.
 // The loader hands out half floats (Uint16): decode before summing (summed raw they once made the scale ~1e-5,
 // an environment that was effectively off, so the old backdrop wall was all that metal reflected).
 async function loadHdri(){
   if(hdri)return hdri;
   const src=await new HDRLoader().loadAsync(HDRI),{width:W,height:H}=src.image,d=src.image.data,f=texelReader(src),n=W*H;
   let sum=0;for(let i=0;i<d.length;i+=4)sum+=.2126*f(d[i])+.7152*f(d[i+1])+.0722*f(d[i+2]);
-  const k=ENV_MEAN/Math.max(1e-4,sum/n),out=new Float32Array(n*4),room=new THREE.Color(),a=new THREE.Color(),b=new THREE.Color();
+  const k=ENV_MEAN/Math.max(1e-4,sum/n),out=new Float32Array(n*4),room=new THREE.Color();
   for(let y=0;y<H;y++){
-    const v=(y+.5)/H;let j=1;while(j<ROOM.length-1&&ROOM[j][0]<v)j++;
-    const [v0,c0]=ROOM[j-1],[v1,c1]=ROOM[j];room.lerpColors(a.set(c0),b.set(c1),(v-v0)/(v1-v0));  // set(): sRGB -> linear
-    for(let x=0;x<W;x++){const i=(y*W+x)*4;
+    const el=90-180*(y+.5)/H;
+    for(let x=0;x<W;x++){const i=(y*W+x)*4;roomAt(colAz(x,W),el,room,true);
       out[i]=Math.max(room.r,f(d[i])*k);out[i+1]=Math.max(room.g,f(d[i+1])*k);out[i+2]=Math.max(room.b,f(d[i+2])*k);out[i+3]=1;}
   }
   src.dispose();
@@ -281,23 +280,7 @@ function lightsAt(lights,p){
   }
   return t;
 }
-/* The photo's tone curve: Khronos PBR Neutral with two changes, and its inverse (preTone: the radiance that maps to
-   colour bg). Neutral subtracts up to .04 at the dark end (it assumes a 4 % reflection on everything): dark UI and dark
-   metal were crushed, so there is no such toe here. And its highlight roll-off starts at .76, which turned a white
-   screen into 236: here it starts at KNEE. In the shader it stands in for three's CustomToneMapping (present). */
-const KNEE=.92;
-{const chunk=THREE.ShaderChunk.tonemapping_pars_fragment,id='vec3 CustomToneMapping( vec3 color ) { return color; }';
-  if(!chunk.includes(id))console.warn('pathtrace: CustomToneMapping not found, photos come out without the highlight roll-off');
-  THREE.ShaderChunk.tonemapping_pars_fragment=chunk.replace(id,`vec3 CustomToneMapping( vec3 color ) {
-	color *= toneMappingExposure; float p = max( color.r, max( color.g, color.b ) ); if ( p < ${KNEE} ) return color;
-	float d = 1.0 - ${KNEE}; float np = 1.0 - d * d / ( p + d - ${KNEE} ); color *= np / p;
-	return mix( color, vec3( np ), 1.0 - 1.0 / ( 0.15 * ( p - np ) + 1.0 ) );
-}`);}
-function neutral(c,ex){
-  let r=c.r*ex,g=c.g*ex,b=c.b*ex;const sc=KNEE,peak=Math.max(r,g,b);if(peak<sc)return [r,g,b];
-  const d=1-sc,np=1-d*d/(peak+d-sc),k=np/peak,m=1-1/(.15*(peak-np)+1);
-  return [r*k+(np-r*k)*m,g*k+(np-g*k)*m,b*k+(np-b*k)*m];
-}
+// the radiance that the tone curve (tone.js) maps to colour bg
 function preTone(bg){
   const ex=renderer.toneMappingExposure,c=bg.clone().multiplyScalar(1/ex);
   if(Math.max(bg.r,bg.g,bg.b)<KNEE)return c;
@@ -432,10 +415,7 @@ const setDenoise=o=>{ensurePT();Object.keys(o).forEach(k=>{denoise.uniforms[k].v
 function present(threshold){
   denoise.uniforms.threshold.value=threshold!==undefined?threshold:Math.max(.08,.5/Math.sqrt(Math.max(1,pt.samples)));
   denoise.map=pt.target.texture;denoise.transparent=scene.background===null;quad.material=denoise;
-  // the photo's own curve (KNEE) instead of the live view's ACES: identity below the knee, so the backdrop colour and
-  // dark surfaces come out as they are instead of being crushed by the ACES toe; only highlights roll off
-  const tm=renderer.toneMapping;renderer.toneMapping=THREE.CustomToneMapping;
-  renderer.setRenderTarget(null);renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(qs,qc);renderer.toneMapping=tm;
+  renderer.setRenderTarget(null);renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(qs,qc);
 }
 
 /* Export: path traces at the canvas' current size until `samples` or `budgetMs`, then removes the remaining noise with

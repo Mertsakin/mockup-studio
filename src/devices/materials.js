@@ -24,18 +24,20 @@ const M={
   rubber:new THREE.MeshStandardMaterial({color:lin(0x1b1c1f),roughness:.95,metalness:0}),
   hole:new THREE.MeshBasicMaterial({color:lin(0x020203)})
 };
-/* The cover glass shows highlights, not the room. The studio's even grey sweep (environment.js roomMat) reflected in
+/* The cover glass shows highlights, not the room. The studio's even grey sweep (render/room.js) reflected in
    the glass is a veil over the whole screen: black came out 20,21,22 and a light grey page (#f4f5f7) merged with white.
    The shader takes away what that sweep alone would reflect (its colour in the mirrored direction x Fresnel x the
    layer's environment intensity), so a screenshot keeps its colours and only what is brighter than the room (lamps,
-   panels, area lights) shows. glareU.room: the sweep's brightness, set by rebuildEnv. A copy of M.glare keeps the hook
+   panels, area lights) shows. glareU.room: the sweep's brightness, glareU.env: the
+   environment without the metal's fill lights, both set by rebuildEnv. A copy of M.glare keeps the hook
    (runtime.js applyGlare copies onBeforeCompile). */
-const glareU={room:{value:1}};
-{const at='#include <opaque_fragment>';
+const glareU={room:{value:1},env:{value:null}};
+{const at='#include <opaque_fragment>',envAt='textureCubeUV( envMap, envMapRotation * reflectVec, roughness )';
   M.glare.onBeforeCompile=sh=>{
-    sh.uniforms.uGlareRoom=glareU.room;
+    sh.uniforms.uGlareRoom=glareU.room;sh.uniforms.uGlareEnv=glareU.env;
     if(!sh.fragmentShader.includes(at)){console.warn('materials: glare chunk not found (three upgrade?)');return;}
-    sh.fragmentShader='uniform float uGlareRoom;\n'+sh.fragmentShader.replace(at,`{
+    const env=THREE.ShaderChunk.envmap_physical_pars_fragment;if(!env.includes(envAt))console.warn('materials: glare environment chunk not found (three upgrade?)');
+    sh.fragmentShader='uniform float uGlareRoom;\nuniform sampler2D uGlareEnv;\n'+sh.fragmentShader.replace('#include <envmap_physical_pars_fragment>',env.replace(envAt,envAt.replace('envMap,','uGlareEnv,'))).replace(at,`{
       vec3 gR = inverseTransformDirection( reflect( - normalize( vViewPosition ), normal ), viewMatrix );
       float gV = acos( clamp( gR.y, -1.0, 1.0 ) ) / PI;
       vec3 gRoom = gV < .45 ? mix( vec3( .672, .686, .716 ), vec3( .503, .527, .558 ), gV / .45 )

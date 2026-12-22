@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {patchAreaLights} from './arealights.js';
 import {patchShadows} from './pcss.js';
+import './tone.js';
 import {$} from '../util.js';
 
 patchShadows();patchAreaLights();
@@ -8,7 +9,7 @@ const canvas=$('#gl');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true});
 renderer.setClearColor(0x000000,0);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
+renderer.toneMapping=THREE.CustomToneMapping;renderer.toneMappingExposure=1;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.BasicShadowMap;  // raw depth maps; PCSS filtering in pcss.js
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 const ANISO=renderer.capabilities.getMaxAnisotropy(),MAX_TEX=renderer.capabilities.maxTextureSize;

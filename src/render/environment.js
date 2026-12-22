@@ -2,17 +2,20 @@ import * as THREE from 'three';
 import {glareU} from '../devices/materials.js';
 import {lightTan} from '../lights/mods.js';
 import {renderer,req,scene} from './renderer.js';
+import {roomTexture} from './room.js';
 import {state} from '../state/state.js';
 import {D2R,V3,mkCanvas} from '../util.js';
 
 /* ---------- studio environment (reflections) ---------- */
 const pmrem=new THREE.PMREMGenerator(renderer);
 const envScene=new THREE.Scene();
-const roomMat=new THREE.MeshBasicMaterial({side:THREE.BackSide});
-roomMat.map=(function(){const c=mkCanvas(4,256),g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);
-  // light grey seamless sweep, like a product-photo studio: metal sides reflect a bright floor instead of going black
-  gr.addColorStop(0,'#d6d8dc');gr.addColorStop(.45,'#bcc0c5');gr.addColorStop(.52,'#9fa3a9');gr.addColorStop(1,'#8a8e94');
-  g.fillStyle=gr;g.fillRect(0,0,4,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
+// the room (render/room.js) on a sphere, sampled by direction: with the fill lights for the devices, plain for the glass
+const roomU={map:{value:null},k:{value:1}},ROOMS={full:roomTexture(true),plain:roomTexture(false)};
+const roomMat=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:roomU,
+  vertexShader:'varying vec3 vDir;void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+  fragmentShader:`uniform sampler2D map;uniform float k;varying vec3 vDir;
+    void main(){vec3 d=normalize(vDir);vec2 uv=vec2(atan(d.z,d.x)*0.15915494+0.5,asin(clamp(d.y,-1.0,1.0))*0.31830989+0.5);
+      gl_FragColor=vec4(textureLod(map,uv,0.0).rgb*k,1.0);}`});
 envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10,48,24),roomMat));
 // black flag on the right: a dark reflection that gives metal edges contrast
 const flag=new THREE.Mesh(new THREE.PlaneGeometry(6,9),new THREE.MeshBasicMaterial({color:0x111111,side:THREE.DoubleSide}));
@@ -29,12 +32,12 @@ function panelTex(kind){
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
 const PANEL_TEX={soft:panelTex('soft'),hot:panelTex('hot'),window:panelTex('window')};
-let envSig='',envTimer=null,envRT=null;
+let envSig='',envTimer=null,envRT=null,glassRT=null;
 function envSignature(){return state.ambient.toFixed(2)+'|'+state.lights.map(L=>[L.mod,L.type,L.az,L.el,L.dist,L.size,L.intensity,L.color].join(',')).join(';');}
 const AREA_MODS=new Set(['softbox','strip','window']);
 function rebuildEnv(){
   envLights.children.slice().forEach(m=>{envLights.remove(m);m.geometry.dispose();m.material.dispose();});
-  roomMat.color.setScalar(.25+.75*state.ambient);glareU.room.value=.25+.75*state.ambient;
+  roomU.k.value=glareU.room.value=.25+.75*state.ambient;
   state.lights.forEach(L=>{
     // a softbox, strip box or window has an area light twin for its highlight (render/arealights.js): not here as well
     if(AREA_MODS.has(L.mod)&&L.intensity>0&&!window.__noAreaLights)return;
@@ -56,7 +59,9 @@ function rebuildEnv(){
     mat.color.set(L.color).multiplyScalar(val);
     const p=new THREE.Mesh(geo,mat);p.position.copy(dir.multiplyScalar(dist));p.lookAt(0,0,0);envLights.add(p);
   });
-  const old=envRT;envRT=pmrem.fromScene(envScene,0.02,.1,50);scene.environment=envRT.texture;if(old)old.dispose();
+  const old=envRT,old2=glassRT,bake=map=>{roomU.map.value=map;return pmrem.fromScene(envScene,0.02,.1,50);};
+  envRT=bake(ROOMS.full);scene.environment=envRT.texture;glassRT=bake(ROOMS.plain);glareU.env.value=glassRT.texture;
+  if(old)old.dispose();if(old2)old2.dispose();
   envSig=envSignature();req();
 }
 function scheduleEnv(now){
