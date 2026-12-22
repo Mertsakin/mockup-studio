@@ -32,7 +32,7 @@ function reach(){
   const w=camera.view,on=w&&w.enabled;if(on){w.enabled=false;camera.updateProjectionMatrix();}  // the whole frame, not the part on screen
   RT.forEach(o=>{
     if(o.model){const p=o.asset.pts,mw=o.fit.matrixWorld;for(let i=0;i<p.length;i+=3)at(p,i,mw);return;}
-    o.holder.traverse(x=>{if(!x.isMesh||!x.visible||x.material.userData.glare||x.userData.ao)return;
+    o.holder.traverse(x=>{if(!x.isMesh||!x.visible||x.material.userData.glare||x.userData.ao||x.userData.inner)return;
       const a=x.geometry.attributes.position;for(let i=0;i<a.count;i++){tmpV.fromBufferAttribute(a,i).applyMatrix4(x.matrixWorld).project(camera);m=Math.max(m,Math.abs(tmpV.x)/FILL_X,Math.abs(tmpV.y)/FILL);}});
   });
   if(on){w.enabled=true;camera.updateProjectionMatrix();}
@@ -64,7 +64,7 @@ function extents(){
     // an imported model: its precomputed extreme points (devices/model.js), not every vertex of the file
     if(o.model){const p=o.asset.pts,mw=o.fit.matrixWorld;for(let i=0;i<p.length;i+=3){tmpV.set(p[i],p[i+1],p[i+2]).applyMatrix4(mw);if(tmpV.y<minY)minY=tmpV.y;if(tmpV.z<minZ)minZ=tmpV.z;}return;}
     o.holder.traverse(x=>{
-    if(!x.isMesh||!x.visible||x.material.userData.glare||x.userData.ao)return;
+    if(!x.isMesh||!x.visible||x.material.userData.glare||x.userData.ao||x.userData.inner)return;
     const p=x.geometry.attributes.position,mw=x.matrixWorld;
     for(let i=0;i<p.count;i++){tmpV.fromBufferAttribute(p,i).applyMatrix4(mw);if(tmpV.y<minY)minY=tmpV.y;if(tmpV.z<minZ)minZ=tmpV.z;}
   });});

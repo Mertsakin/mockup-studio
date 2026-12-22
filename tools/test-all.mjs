@@ -26,7 +26,8 @@ fs.mkdirSync(LOGS,{recursive:true});
 const server=await createServer({root:ROOT,logLevel:'error',server:{port:0,strictPort:false,hmr:false}});
 await server.listen();
 const url=server.resolvedUrls.local[0],failed=[];
-const env=Object.assign({},process.env);if(env.GPU===undefined&&process.platform==='darwin')env.GPU='1';if(env.GPU==='0')delete env.GPU;
+const env=Object.assign({},process.env);delete env.NODE_ENV;  // vite's server sets it to development, which would make the build a development one
+if(env.GPU===undefined&&process.platform==='darwin')env.GPU='1';if(env.GPU==='0')delete env.GPU;
 const run=n=>new Promise(res=>{
   const t=Date.now(),log=path.join(LOGS,n+'.log'),[cmd,...args]=SUITES[n].map(a=>a==='URL'?url:a),fd=fs.openSync(log,'w');
   const p=spawn(cmd,args,{cwd:ROOT,env,stdio:['ignore',fd,fd]});

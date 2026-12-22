@@ -55,12 +55,13 @@ function lens(r,frameMat){
   const R=(b*b+.05*.05)/(2*.05),a=Math.asin(b/R)*180/Math.PI,dome=lathe([...arc(0,h-.035-R,R,90-a,90,14)].map(([x,y])=>[Math.max(0,x),y]),M.lensGlass);
   // the coating's colours run from the centre outwards: UVs across the disc
   const p=dome.geometry.attributes.position,uv=dome.geometry.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/b/2+.5,p.getZ(i)/b/2+.5);
+  barrel.userData.inner=dome.userData.inner=true;  // inside the ring: never the lowest point (transform.js extents, every frame)
   grp.add(ring,barrel,dome);return grp;
 }
 // a two-tone LED flash behind a ribbed diffuser, in a thin metal rim, flat in the back (looking along -z)
 function flash(r,frameMat){
   const grp=new THREE.Group(),face=mesh(new THREE.CircleGeometry(r,48),M.flash);face.rotation.y=Math.PI;face.position.z=-.012;
-  grp.add(face,lathe([[r+.035,-.02],...arc(r+.023,.008,.012,0,180,6),[r+.011,-.005],[r-.004,.012]],frameMat,48));return grp;
+  grp.add(face,lathe([[r+.035,-.02],...arc(r+.023,.008,.012,0,180,6),[r+.011,-.005],[r-.004,.012]],frameMat,48));grp.children.forEach(m=>{m.userData.inner=true;});return grp;
 }
 /* small helpers for openings: dark recessed shapes placed on a surface */
 function hole(w,h,r,mat){return mesh(flatRR(w,h,r),mat||M.port);}
