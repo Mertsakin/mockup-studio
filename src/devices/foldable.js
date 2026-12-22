@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {aoPlane,flatRR,innerRadii,lens,mesh,rrShape} from './geometry.js';
+import {aoLying,aoPlane,flatRR,innerRadii,lens,mesh,rrShape} from './geometry.js';
 import {M} from './materials.js';
 import {D2R} from '../util.js';
 
@@ -81,7 +81,9 @@ return function buildFoldable(m,d){
   const spineG=new THREE.Group();spineG.position.set(0,0,D/2);g.add(spineG);
   const sp=mesh(new THREE.CylinderGeometry(D*.98,D*.98,H-1.2,40,1,false,Math.PI/2,Math.PI),m.frame);spineG.add(sp);
   [1,-1].forEach(sy=>{const c=mesh(new THREE.SphereGeometry(D*.98,24,12,Math.PI,Math.PI,0,Math.PI),m.frame);c.scale.set(1,.55/(D*.98),1);c.position.y=sy*(H-1.2)/2;spineG.add(c);});
-  const ao=aoPlane(HW*2.2,D*5,.45,-H/2+.003);g.add(ao);
+  // contact shadows: one under each half's bottom edge (the moving one turns with it), and one for lying flat, open
+  [[stay,-sm],[move,sm]].forEach(([grp,side])=>{const ao=aoPlane(HW-1.2,D-.1,1.2,.8,-H/2+.003,{r:.1});ao.position.x=side*(HW/2-.05);grp.add(ao);});
+  const lie=aoLying(2*HW,H,R,D/2+.22);g.add(lie);
   // everything sits in a body that slides sideways as the device folds, so it stays centred where it stands
   const body=new THREE.Group();[...g.children].forEach(c=>body.add(c));g.add(body);
   const o={group:g,screen:scr,glare,sw:SW,sh:SH,rotatable:false,cover,cw,ch};
@@ -89,7 +91,7 @@ return function buildFoldable(m,d){
   o.fold=a=>{
     const th=-sm*(180-Math.max(0,Math.min(180,a)))*D2R,ext=HW*Math.max(0,Math.cos(th)),c=sm*(ext-HW)/2;  // beyond the hinge on the moving side, the middle
     pivot.rotation.y=th;spineG.rotation.y=th/2;body.position.x=-c;
-    ao.position.x=c;ao.scale.x=(HW+ext)/(2*HW);
+    lie.userData.off=a<176;
     foldGeometry(sg,th,D/2+.004);foldGeometry(gg,th,D/2+.006);
   };
   o.fold(d.foldAngle??180);

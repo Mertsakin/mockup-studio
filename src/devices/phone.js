@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {phoneDetails} from './details/phone.js';
-import {aoPlane,flatRR,innerRadii,lens,mesh,slab} from './geometry.js';
+import {aoLying,aoPlane,flatRR,innerRadii,lens,mesh,slab} from './geometry.js';
 import {M} from './materials.js';
 
 function buildPhone(m){
@@ -26,7 +26,8 @@ function buildPhone(m){
   [[1,2.6,1.7],[-1,3.3,1.2],[-1,1.85,1.2]].forEach(([sx,y,l])=>{
     const k=mesh(slab(BTN_W,l,BTN_W/2,BTN_D,BTN_W*.3),m.frame);k.rotation.y=Math.PI/2;k.position.set(sx*(W/2+BTN_OUT-BTN_D/2),y,0);g.add(k);});
   phoneDetails(g,m,W,H,D,R);
-  g.add(aoPlane(W*1.3,D*4,.5,-H/2+.003));  // contact shadow when standing on its bottom edge
+  // contact shadows: standing on its bottom edge (the rounded corners stay off the floor), lying on its camera
+  g.add(aoPlane(W-1.5*R,D-.2,1.3,.8,-H/2+.003,{r:.2}),aoLying(W,H,R,D/2+.232));
   return {group:g,screen:scr,glare,sw,sh,rotatable:true,hole:hole1};
 }
 

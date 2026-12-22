@@ -111,7 +111,7 @@ function applyTransform(){
   // and down at the floor (the floor is world-level under the lowest point; a strong roll stands a device on one corner,
   // which left its bottom edge's plane hanging in the air beside it). Allowed: the plane's middle within a third of its
   // half-diagonal above the floor (a laptop's base tilted 16° stays, a phone rolled 15° stays)
-  aoUp.set(0,1,0).transformDirection(comp.matrixWorld);
+  aoUp.set(0,1,0);if(!standing())aoUp.transformDirection(comp.matrixWorld);
   RT.forEach(o=>o.holder.traverse(x=>{if(!x.userData.ao)return;
     let on=!x.userData.off&&floorOn()&&aoN.set(0,0,1).transformDirection(x.matrixWorld).dot(aoUp)>.97;
     if(on){const pr=x.geometry.parameters||{},sc=x.getWorldScale(aoS),half=Math.hypot((pr.width||0)*sc.x,(pr.height||0)*sc.y)/2;

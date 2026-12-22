@@ -70,18 +70,6 @@
         "--strictPort"
       ],
       "port": 5181
-    },
-    {
-      "name": "verify",
-      "runtimeExecutable": "npx",
-      "runtimeArgs": [
-        "vite",
-        "/private/tmp/claude-501/s/399476416303/scratchpad/wt",
-        "--port",
-        "5190",
-        "--strictPort"
-      ],
-      "port": 5190
     }
   ]
 }

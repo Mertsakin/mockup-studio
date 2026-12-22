@@ -53,7 +53,7 @@ function buildLaptop(m){
   g.add(lid);
   // soft darkening right under the body; it predates the shared helper and has always counted towards framing and
   // centring, so it keeps doing so (fit: true) and existing laptop scenes and templates frame as before
-  const ao=aoPlane(W*1.25,Dp*1.25,.42,.022-FEET,.55);ao.userData.fit=true;g.add(ao);
+  const ao=aoPlane(W-.7,Dp-.7,1.8,.78,.022-FEET,{r:R,size:[W*1.25,Dp*1.25]});ao.userData.fit=true;g.add(ao);
   return {group:g,screen:scr,glare,sw,sh,rotatable:false,lid};
 }
 

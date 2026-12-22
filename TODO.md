@@ -2,7 +2,7 @@
 
 Öncelik sırası, gerçekçilik ve iş akışı hızı birlikte düşünülerek verildi. Her maddeden sonra render düzeneğiyle görsel doğrulama yap.
 
-_Son güncelleme: 8 Aralık 2026 (Faz 1 kapandı)._
+_Son güncelleme: 22 Aralık 2026 (denetim düzeltmeleri, `feat/audit-fixes`)._
 
 ## Mevcut durum
 
@@ -16,6 +16,21 @@ Stüdyo uçtan uca kullanılabilir durumda: boş belgeyle açılır (ya da son �
 - **Hesaplar (hesaplı yapı):** giriş sayfası, Figma benzeri ana sayfa (projeler, şablonlar, çöp kutusu), bulut projeleri (Supabase + Cloudflare R2, Worker), sayfa adresleri; yerel Supabase ile testli (`npm run accounts:test`, `tools/accounts/test-*.mjs`). Üretim hesapları henüz açılmadı (`docs/uyelik.md`, `docs/lansman.md`).
 - **Pazarlama:** `landing/` geçici açılış sayfası (gizlilik notu taslağı, og görseli, telefon ölçüm sayfası); görselleri stüdyonun kendisiyle üretiliyor. Asıl web sitesi: içerik ve yerleşim wireframe'leri hazır (24 Ekim, `wireframes/site-map.html`, `site-wireframes.html`; İngilizce, çok sayfalı), tasarım kullanıcıda.
 - Açık dal / bekleyen iş yok; `main` temiz ve GitHub'a gönderilmiş.
+
+## Denetim düzeltmeleri (`AUDIT.md`, 22 Aralık 2026) · dal `feat/audit-fixes`
+
+On maddenin hepsi onaylandı; her madde ayrı commit, önce/sonra görselleri `audit-shots/<n>-…/`.
+
+- [x] 1. Ekran görüntüsünün renkleri iki kalitede de birebir.
+- [x] 2. Cihazlar zeminde durur: Eğim kamerayı kaldırır (eski belgeler eski görünümünü korur).
+- [x] 3. Koyu metal okunuyor: dolgu ışıklı oda, iki kalitede ortak ton eğrisi.
+- [x] 4. Temas gölgesi cihazın ayak izini izler (yanlardaki koyu kanatlar yok).
+- [ ] 5. İngilizce örnek içerik, ABD klavyesi (Türkçe seçenek), şablonlar PNG.
+- [ ] 6. Fotoğraf kalitesinde şeffaf PNG'nin açık gri kenarı.
+- [ ] 7. Dizüstü doku sızıntısı.
+- [ ] 8. Otomatik testler (renk, bellek, referans sahneler, CI), kararsız sunum testi.
+- [ ] 9. Geniş cihazlarda kadraj, telefon düzeni.
+- [ ] 10. Kamera lensi, flaş ve pah ayrıntısı.
 
 ## Faz 1 (8 Aralık 2026 kararı) · kapandı
 

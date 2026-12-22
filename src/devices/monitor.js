@@ -22,7 +22,7 @@ function buildMonitor(m){
   const CT=1.1,neck=mesh(slab(4.4,L,1.2,CT,.32),m.frame);neck.position.copy(top).add(bot).multiplyScalar(.5);neck.rotation.x=Math.atan2(dir.z,dir.y);g.add(neck);
   neck.add(onSide(hole(1.5,.85,.42),'z',-1,new V3(0,-L*.18,-CT/2-.004)));  // cable pass-through on the back of the column
   const bg=slab(23,14,4.5,BT,.14);bg.rotateX(-Math.PI/2);bg.translate(0,baseY-BT/2,-4.6);g.add(mesh(bg,m.frame));
-  const ao=aoPlane(23*1.18,14*1.25,.42,baseY-BT+.003,.6);ao.position.z=-4.6;g.add(ao);
+  const ao=aoPlane(23-.3,14-.3,1.4,.78,baseY-BT+.003,{r:4.4});ao.position.z=-4.6;g.add(ao);
   return {group:g,screen:scr,glare,sw,sh,rotatable:false};
 }
 

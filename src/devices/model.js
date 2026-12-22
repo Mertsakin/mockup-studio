@@ -121,7 +121,7 @@ function buildModel(m,d){
   const a=d.model||missingModel(),g=new THREE.Group(),fit=new THREE.Group();
   fit.add(a.scene.clone(true));g.add(fit);
   // the contact shadow under the model (placed, sized and switched by fitModel: d.modelContact)
-  const ao=aoPlane(1,1,.42,0,.6);g.add(ao);
+  const ao=aoPlane(.86,.86,.07,.5,0,{r:.03});g.add(ao);
   const o={group:g,fit,ao,asset:a,screen:null,glare:null,sw:1,sh:1,rotatable:false,model:true,missing:!!a.missing};
   fitModel(o,d);
   return o;

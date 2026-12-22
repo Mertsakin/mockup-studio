@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {aoPlane,flatRR,hole,innerRadii,lens,mesh,onSide,slab} from './geometry.js';
+import {aoLying,aoPlane,flatRR,hole,innerRadii,lens,mesh,onSide,slab} from './geometry.js';
 import {M} from './materials.js';
 import {V3} from '../util.js';
 
@@ -27,7 +27,7 @@ function buildTablet(m){
   g.add(onSide(hole(.86,.24,.12),'y',-1,new V3(0,-H/2-.006,0)));
   g.add(onSide(hole(.7,.13,.065,M.portIn),'y',-1,new V3(0,-H/2-.008,0)));
   const bnd=mesh(new THREE.BoxGeometry(.03,.14,D*.6),m.band);bnd.position.set(W/2+.004,H/2-R-1.2,0);g.add(bnd);
-  g.add(aoPlane(W*1.2,D*5,.45,-H/2+.003));
+  g.add(aoPlane(W-1.5*R,D-.2,1.4,.8,-H/2+.003,{r:.15}),aoLying(W,H,R,D/2+.2));
   return {group:g,screen:scr,glare,sw,sh,rotatable:true};
 }
 

@@ -53,29 +53,33 @@ function slotTexture(n,wpx,hpx,color){
   for(let i=0;i<n;i++){roundRect(g,i*sw+sw*.25,hpx*.08,sw*.5,hpx*.84,sw*.25);g.fill();}
   const t=new THREE.CanvasTexture(c);t.anisotropy=ANISO;return t;
 }
-/* Contact shadow / ambient-occlusion stand-in for the raster renderer: a blurred dark rectangle on the floor plane
-   right under where a device touches it (w x d in cm, local XZ). Hidden by applyTransform unless the floor is on and
-   the plane faces up; skipped by the path tracer, which computes real contact shadows. */
+/* Contact shadow / ambient-occlusion stand-in for the raster renderer: the darkening where a device touches the floor.
+   It follows what really touches: a footprint fw x fd (cm, corners rounded by r), full strength under it, falling off
+   within `reach` cm around it, steeply at first as light gets in (the cube of what is left). Hidden by applyTransform
+   unless the floor is on and the plane lies on it; skipped by the path tracer, which computes real contact shadows.
+   o.size: the plane's own size when it must not follow the footprint (the laptop's counts towards framing).
+   three reads alpha maps from the green channel, so the strength is written as grey levels on an opaque canvas. */
 const AO_TEX={};
-/* The contact shadow's strength over the plane, for an alpha map: three reads alpha maps from the green channel, so
-   the falloff is written as grey levels on an opaque canvas (it was a black shape on a transparent one: zero green, so
-   the shadows never showed). Full strength inside a rectangle inset by the soft margin, falling smoothly to nothing at
-   the plane's edge (a squared smoothstep on the distance outside the rectangle, rounded at the corners). */
-function aoTexture(w,d,soft){
-  const key=(w/d).toFixed(2)+'/'+soft;if(AO_TEX[key])return AO_TEX[key];
-  const W=256,H=Math.max(32,Math.round(256*d/w)),c=mkCanvas(W,H),g=c.getContext('2d'),img=g.createImageData(W,H),px=img.data;
-  const pad=Math.max(2,soft*Math.min(W,H)*.3),x0=pad,x1=W-pad,y0=pad,y1=H-pad;
+function aoTexture(w,d,fw,fd,r,reach){
+  const key=[w,d,fw,fd,r,reach].map(v=>v.toFixed(2)).join('/');if(AO_TEX[key])return AO_TEX[key];
+  const long=Math.max(w,d),W=Math.max(48,Math.round(320*w/long)),H=Math.max(48,Math.round(320*d/long)),c=mkCanvas(W,H),g=c.getContext('2d'),img=g.createImageData(W,H),px=img.data;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    const dx=Math.max(x0-(x+.5),0,(x+.5)-x1),dy=Math.max(y0-(y+.5),0,(y+.5)-y1),t=Math.min(1,Math.hypot(dx,dy)/pad);
-    const s=1-t*t*(3-2*t),v=Math.round(255*s*s),i=(y*W+x)*4;px[i]=px[i+1]=px[i+2]=v;px[i+3]=255;
+    const qx=Math.abs((x+.5)/W-.5)*w-fw/2+r,qy=Math.abs((y+.5)/H-.5)*d-fd/2+r;  // signed distance to the rounded rectangle
+    const dist=Math.hypot(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-r,t=Math.min(1,Math.max(0,dist/reach));
+    const v=Math.round(255*(1-t)**3),i=(y*W+x)*4;px[i]=px[i+1]=px[i+2]=v;px[i+3]=255;
   }
   g.putImageData(img,0,0);
   return AO_TEX[key]=new THREE.CanvasTexture(c);
 }
-function aoPlane(w,d,opacity,y,soft){
-  const m=mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:0x000000,alphaMap:aoTexture(w,d,soft||1),transparent:true,opacity,depthWrite:false}));
+function aoPlane(fw,fd,reach,opacity,y,o={}){
+  const w=o.size?o.size[0]:fw+2*reach,d=o.size?o.size[1]:fd+2*reach,r=Math.min(o.r??0,fw/2,fd/2);
+  const m=mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:0x000000,alphaMap:aoTexture(w,d,fw,fd,r,reach),transparent:true,opacity,depthWrite:false}));
   m.rotation.x=-Math.PI/2;m.position.y=y;m.userData.decal=true;m.userData.ao=true;m.renderOrder=-1;return m;
+}
+// the same under a phone or tablet lying on its back: w x h, gap cm behind its centre plane (the camera holds it up)
+function aoLying(w,h,r,gap){
+  const m=aoPlane(w-.5,h-.5,1.5,.7,0,{r});m.rotation.x=0;m.position.set(0,0,-gap+.003);return m;
 }
 function alphaMat(t){return new THREE.MeshStandardMaterial({color:lin(0x030304),roughness:1,metalness:0,alphaMap:t,transparent:true,alphaTest:.35,depthWrite:false});}
 
-export {alphaMat,aoPlane,dotTexture,flatRR,hole,innerRadii,lens,mesh,onSide,rrShape,slab,slotTexture};
+export {alphaMat,aoLying,aoPlane,dotTexture,flatRR,hole,innerRadii,lens,mesh,onSide,rrShape,slab,slotTexture};
