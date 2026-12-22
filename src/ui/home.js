@@ -17,7 +17,7 @@ import {activate,clearAll,doc,fillThumbs,storeActive} from './boards.js';
 import {historyReady,holdHistory} from './history.js';
 import {icon} from './icons.js';
 import {deleteAccountAction,destroyAction,discardAction,downloadDataAction,duplicateAction,leave,newProject,openFromCloud,openId,renameAction,restoreAction,saveToCloud,signInHooks,trashAction} from './projects.js';
-import {openTemplate,templates} from './template-gallery.js';
+import {openTemplate,templates,thumbOf} from './template-gallery.js';
 import {toast} from './toast.js';
 import {closeWelcomeModal,openWelcome} from './welcome.js';
 import {openStoreDialog} from './store.js';
@@ -119,7 +119,7 @@ function rec(big){
     '<div class="hm-rec-grid">'+items.map(t=>tplCard(t)).join('')+'</div>'+
     '<button class="hm-link" type="button" data-view="templates">'+tx('Tüm şablonlar →')+'</button></section>';
 }
-const tplCard=t=>'<button class="hm-tp" type="button" data-tpl="'+t.id+'"><span class="hm-tth"><img alt="" loading="lazy" src="templates/'+esc(t.variants.light.thumb)+'"></span>'+
+const tplCard=t=>'<button class="hm-tp" type="button" data-tpl="'+t.id+'"><span class="hm-tth"><img alt="" loading="lazy" src="'+esc(thumbOf(t,'light'))+'"></span>'+
   '<span class="hm-tn"><b>'+esc(tx(t.name))+'</b><span>'+esc(tx(t.goalName))+(t.boards>1?' · '+tx('{n} ekran',{n:t.boards}):'')+(t.motion?' · '+tx('hareketli'):'')+'</span></span></button>';
 function cards(list,{trash:isTrash=false}={}){
   const open=openId();

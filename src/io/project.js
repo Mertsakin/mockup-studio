@@ -33,6 +33,7 @@ const copy=o=>JSON.parse(JSON.stringify(o));
 const DEV_DEFAULTS={video:null,videoName:'',videoT0:0,videoLoop:true,videoPoster:null,model:null,modelName:'',modelSize:DEFAULT_MODEL_CM,modelScreen:null,
   // models from before these settings: planar screen, shadows as they were (cast), no contact shadow
   modelScreenUV:'plane',modelShadow:true,modelContact:false,
+  kb:'tr',  // laptops from before the choice had Turkish keys
   // documents from before the status bar keep their screens as they were
   statusBar:false,statusTime:'12:30',statusStyle:'auto',statusBg:'#ffffff',statusInk:'#0b0b0d'};
 

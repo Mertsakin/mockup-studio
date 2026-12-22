@@ -8,7 +8,7 @@ import {loadShotVideo} from './image-input.js';
 import {toast} from './toast.js';
 import {setUi} from './ui-state.js';
 import {fitAll} from './workspace.js';
-import {t as uiT} from '../lang.js';
+import {LANG,t as uiT} from '../lang.js';
 import {$,$$} from '../util.js';
 
 /* The template set (public/templates, made by tools/templates/build.mjs from tools/templates/specs.mjs): the
@@ -45,11 +45,19 @@ function screensOnBoard(){
   return {tall,wide};
 }
 
+// a variant's pictures: English by default, their Turkish twins in the Turkish studio
+const thumbOf=(t,variant)=>{const v=t.variants[variant]||t.variants.light;return BASE+(LANG==='tr'&&v.thumbTr||v.thumb);};
+const previewOf=(t,variant)=>{const v=t.variants[variant]||t.variants.light,p=LANG==='tr'&&v.previewTr||v.preview;return p?BASE+p:'';};
+// the files carry the Turkish source texts: the sample headlines and layer names arrive in the studio's language
+function localTexts(doc){
+  doc.boards.forEach(b=>(b.snap.state.items||[]).forEach(i=>{i.name=uiT(i.name||'');if(i.kind==='text')i.text=uiT(i.text);}));
+  return doc;
+}
 // a template's project file (parsed once per variant)
 const files=new Map();
 async function templateDoc(t,variant){
   const v=t.variants[variant]||t.variants.light,k=v.file;
-  if(!files.has(k))files.set(k,(async()=>{const r=await fetch(BASE+k);if(!r.ok)throw new Error(uiT('şablon dosyası {s}',{s:r.status}));return fromProjectFile(await r.text());})());
+  if(!files.has(k))files.set(k,(async()=>{const r=await fetch(BASE+k);if(!r.ok)throw new Error(uiT('şablon dosyası {s}',{s:r.status}));return localTexts(await fromProjectFile(await r.text()));})());
   return files.get(k);
 }
 // the device types on a template's first artboard (what screens it needs)
@@ -77,14 +85,14 @@ async function renderTab(){
   all.filter(t=>goal==='all'||t.goal===goal).forEach(t=>{
     const b=document.createElement('button');b.type='button';b.className='tpl';b.title=uiT(t.name)+': '+uiT(t.desc);
     b.innerHTML='<span class="tpl-im"><img loading="lazy" alt=""><span class="tpl-b"></span></span><span class="tpl-n"></span>';
-    b.querySelector('img').src=BASE+(t.variants[variant]||t.variants.light).thumb;
+    b.querySelector('img').src=thumbOf(t,variant);
     b.querySelector('.tpl-b').textContent=badge(t).join(' · ');b.querySelector('.tpl-n').textContent=uiT(t.name);
     b.addEventListener('click',()=>useFromTab(t));
     // a moving template plays its short preview while pointed at or focused (not with reduced motion)
-    const pv=(t.variants[variant]||t.variants.light).preview;
+    const pv=previewOf(t,variant);
     if(pv&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
       let v=null;
-      const on=()=>{if(v)return;v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.autoplay=true;v.src=BASE+pv;v.setAttribute('aria-hidden','true');
+      const on=()=>{if(v)return;v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.autoplay=true;v.src=pv;v.setAttribute('aria-hidden','true');
         b.querySelector('.tpl-im').appendChild(v);v.play().catch(()=>{});};
       const off=()=>{if(!v)return;v.pause();v.remove();v=null;};
       b.addEventListener('pointerenter',on);b.addEventListener('pointerleave',off);b.addEventListener('focus',on);b.addEventListener('blur',off);
@@ -214,4 +222,4 @@ if(urlTemplate){
   const wait=()=>{if(document.documentElement.classList.contains('booting'))setTimeout(wait,50);else go();};wait();
 }
 
-export {MOBILE,deviceTypes,dressScreens,openTemplate,saveAsTemplate,templates,urlTemplate};
+export {MOBILE,deviceTypes,dressScreens,openTemplate,saveAsTemplate,templates,thumbOf,urlTemplate};

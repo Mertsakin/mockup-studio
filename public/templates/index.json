@@ -11,12 +11,14 @@
    "motion": false,
    "variants": {
     "light": {
-     "file": "studio-light.mockup.json",
-     "thumb": "studio-light.jpg"
+     "thumb": "studio-light.jpg",
+     "thumbTr": "studio-light-tr.jpg",
+     "file": "studio-light.mockup.json"
     },
     "dark": {
-     "file": "studio-dark.mockup.json",
-     "thumb": "studio-dark.jpg"
+     "thumb": "studio-dark.jpg",
+     "thumbTr": "studio-dark-tr.jpg",
+     "file": "studio-dark.mockup.json"
     }
    }
   },
@@ -31,12 +33,14 @@
    "motion": false,
    "variants": {
     "light": {
-     "file": "hero-light.mockup.json",
-     "thumb": "hero-light.jpg"
+     "thumb": "hero-light.jpg",
+     "thumbTr": "hero-light-tr.jpg",
+     "file": "hero-light.mockup.json"
     },
     "dark": {
-     "file": "hero-dark.mockup.json",
-     "thumb": "hero-dark.jpg"
+     "thumb": "hero-dark.jpg",
+     "thumbTr": "hero-dark-tr.jpg",
+     "file": "hero-dark.mockup.json"
     }
    }
   },
@@ -51,12 +55,14 @@
    "motion": false,
    "variants": {
     "light": {
-     "file": "browser-light.mockup.json",
-     "thumb": "browser-light.jpg"
+     "thumb": "browser-light.jpg",
+     "thumbTr": "browser-light-tr.jpg",
+     "file": "browser-light.mockup.json"
     },
     "dark": {
-     "file": "browser-dark.mockup.json",
-     "thumb": "browser-dark.jpg"
+     "thumb": "browser-dark.jpg",
+     "thumbTr": "browser-dark-tr.jpg",
+     "file": "browser-dark.mockup.json"
     }
    }
   },
@@ -71,10 +77,12 @@
    "motion": false,
    "variants": {
     "light": {
-     "file": "desk-light.mockup.json",
-     "thumb": "desk-light.jpg"
+     "thumb": "desk-light.jpg",
+     "thumbTr": "desk-light-tr.jpg",
+     "file": "desk-light.mockup.json"
     },
     "dark": {
+     "thumbTr": "desk-dark-tr.jpg",
      "file": "desk-dark.mockup.json",
      "thumb": "desk-dark.jpg"
     }
@@ -91,12 +99,14 @@
    "motion": false,
    "variants": {
     "light": {
-     "file": "store-classic-light.mockup.json",
-     "thumb": "store-classic-light.jpg"
+     "thumb": "store-classic-light.jpg",
+     "thumbTr": "store-classic-light-tr.jpg",
+     "file": "store-classic-light.mockup.json"
     },
     "dark": {
-     "file": "store-classic-dark.mockup.json",
-     "thumb": "store-classic-dark.jpg"
+     "thumb": "store-classic-dark.jpg",
+     "thumbTr": "store-classic-dark-tr.jpg",
+     "file": "store-classic-dark.mockup.json"
     }
    }
   },
@@ -111,12 +121,14 @@
    "motion": false,
    "variants": {
     "light": {
-     "file": "store-tilt-light.mockup.json",
-     "thumb": "store-tilt-light.jpg"
+     "thumb": "store-tilt-light.jpg",
+     "thumbTr": "store-tilt-light-tr.jpg",
+     "file": "store-tilt-light.mockup.json"
     },
     "dark": {
-     "file": "store-tilt-dark.mockup.json",
-     "thumb": "store-tilt-dark.jpg"
+     "thumb": "store-tilt-dark.jpg",
+     "thumbTr": "store-tilt-dark-tr.jpg",
+     "file": "store-tilt-dark.mockup.json"
     }
    }
   },
@@ -131,12 +143,14 @@
    "motion": false,
    "variants": {
     "light": {
-     "file": "play-classic-light.mockup.json",
-     "thumb": "play-classic-light.jpg"
+     "thumb": "play-classic-light.jpg",
+     "thumbTr": "play-classic-light-tr.jpg",
+     "file": "play-classic-light.mockup.json"
     },
     "dark": {
-     "file": "play-classic-dark.mockup.json",
-     "thumb": "play-classic-dark.jpg"
+     "thumb": "play-classic-dark.jpg",
+     "thumbTr": "play-classic-dark-tr.jpg",
+     "file": "play-classic-dark.mockup.json"
     }
    }
   },
@@ -151,12 +165,14 @@
    "motion": false,
    "variants": {
     "light": {
-     "file": "play-tilt-light.mockup.json",
-     "thumb": "play-tilt-light.jpg"
+     "thumb": "play-tilt-light.jpg",
+     "thumbTr": "play-tilt-light-tr.jpg",
+     "file": "play-tilt-light.mockup.json"
     },
     "dark": {
-     "file": "play-tilt-dark.mockup.json",
-     "thumb": "play-tilt-dark.jpg"
+     "thumb": "play-tilt-dark.jpg",
+     "thumbTr": "play-tilt-dark-tr.jpg",
+     "file": "play-tilt-dark.mockup.json"
     }
    }
   },
@@ -171,10 +187,12 @@
    "motion": false,
    "variants": {
     "light": {
+     "thumbTr": "trio-light-tr.jpg",
      "file": "trio-light.mockup.json",
      "thumb": "trio-light.jpg"
     },
     "dark": {
+     "thumbTr": "trio-dark-tr.jpg",
      "file": "trio-dark.mockup.json",
      "thumb": "trio-dark.jpg"
     }
@@ -191,10 +209,12 @@
    "motion": false,
    "variants": {
     "light": {
-     "file": "bokeh-light.mockup.json",
-     "thumb": "bokeh-light.jpg"
+     "thumb": "bokeh-light.jpg",
+     "thumbTr": "bokeh-light-tr.jpg",
+     "file": "bokeh-light.mockup.json"
     },
     "dark": {
+     "thumbTr": "bokeh-dark-tr.jpg",
      "file": "bokeh-dark.mockup.json",
      "thumb": "bokeh-dark.jpg"
     }
@@ -211,10 +231,12 @@
    "motion": false,
    "variants": {
     "light": {
-     "file": "story-light.mockup.json",
-     "thumb": "story-light.jpg"
+     "thumb": "story-light.jpg",
+     "thumbTr": "story-light-tr.jpg",
+     "file": "story-light.mockup.json"
     },
     "dark": {
+     "thumbTr": "story-dark-tr.jpg",
      "file": "story-dark.mockup.json",
      "thumb": "story-dark.jpg"
     }
@@ -231,11 +253,15 @@
    "motion": true,
    "variants": {
     "light": {
-     "file": "push-in-light.mockup.json",
      "thumb": "push-in-light.jpg",
-     "preview": "push-in-light.webm"
+     "preview": "push-in-light.webm",
+     "thumbTr": "push-in-light-tr.jpg",
+     "previewTr": "push-in-light-tr.webm",
+     "file": "push-in-light.mockup.json"
     },
     "dark": {
+     "thumbTr": "push-in-dark-tr.jpg",
+     "previewTr": "push-in-dark-tr.webm",
      "file": "push-in-dark.mockup.json",
      "thumb": "push-in-dark.jpg",
      "preview": "push-in-dark.webm"
@@ -253,11 +279,15 @@
    "motion": true,
    "variants": {
     "light": {
+     "thumbTr": "float-title-light-tr.jpg",
+     "previewTr": "float-title-light-tr.webm",
      "file": "float-title-light.mockup.json",
      "thumb": "float-title-light.jpg",
      "preview": "float-title-light.webm"
     },
     "dark": {
+     "thumbTr": "float-title-dark-tr.jpg",
+     "previewTr": "float-title-dark-tr.webm",
      "file": "float-title-dark.mockup.json",
      "thumb": "float-title-dark.jpg",
      "preview": "float-title-dark.webm"
@@ -275,11 +305,15 @@
    "motion": true,
    "variants": {
     "light": {
-     "file": "turntable-light.mockup.json",
      "thumb": "turntable-light.jpg",
-     "preview": "turntable-light.webm"
+     "preview": "turntable-light.webm",
+     "thumbTr": "turntable-light-tr.jpg",
+     "previewTr": "turntable-light-tr.webm",
+     "file": "turntable-light.mockup.json"
     },
     "dark": {
+     "thumbTr": "turntable-dark-tr.jpg",
+     "previewTr": "turntable-dark-tr.webm",
      "file": "turntable-dark.mockup.json",
      "thumb": "turntable-dark.jpg",
      "preview": "turntable-dark.webm"

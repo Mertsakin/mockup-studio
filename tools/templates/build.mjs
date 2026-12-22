@@ -1,8 +1,9 @@
 // Renders and saves the template set (specs.mjs) into public/templates/: for each template and variant a
-// thumbnail (<id>-<v>.jpg, sample screens, the real export path) and the template itself (<id>-<v>.mockup.json:
-// a project file whose device screens are emptied), plus index.json (the list the studio reads).
-// Usage: node tools/templates/build.mjs [id …]   (GPU: ANGLE/Metal). Sample screens: tools/landing/src/ (made by
-// node tools/landing/shots.mjs).
+// thumbnail (<id>-<v>.jpg, sample screens, the real export path; English, and -tr.jpg for the Turkish studio) and the
+// template itself (<id>-<v>.mockup.json: a project file whose device screens are emptied, with the Turkish source
+// texts: template-gallery.js translates them on opening), plus index.json (the list the studio reads).
+// Usage: node tools/templates/build.mjs [id …]   (GPU: ANGLE/Metal). Sample screens: tools/landing/src/ and its en/
+// (made by node tools/landing/shots.mjs and node tools/landing/shots.mjs en).
 import fs from 'fs';
 import path from 'path';
 import {fileURLToPath} from 'url';
@@ -16,9 +17,10 @@ const LINES=[{h:'Planını saniyeler içinde kur',s:'Tek dokunuşla görev, hat�
   {h:'Gece de gözlerin dinlensin',s:'Koyu tema, her ekranda.'},{h:'Her yerden eriş',s:'Telefon, tablet ve bilgisayarda.'},{h:'Verilerin güvende',s:'Uçtan uca şifreleme.'}];
 
 // runs in the page: builds one variant on an empty document, returns {thumb (data URL), file (project JSON text)}
-async function buildInPage({spec,W,set,dur,name,lines}){
-  const app=window.__app,st=app('state');
-  const load=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('image '+src));i.src=src;});
+async function buildInPage({spec,W,set,dur,name,lines,lang}){
+  const app=window.__app,st=app('state'),tr=s=>s&&app('lang.js:t')(s),fmt0=spec.store?'png24':'png';
+  lines=lines.map(l=>({h:tr(l.h),s:tr(l.s)}));
+  const load=src=>new Promise((res,rej)=>{const i=new Image();if(lang==='en')src=src.replace('/tools/landing/src/','/tools/landing/src/en/').replace('showcases-tablet','app-gallery');i.onload=()=>res(i);i.onerror=()=>rej(new Error('image '+src));i.src=src;});
   const frames=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   const exportBoard=async w=>{st.size=w;st.format='jpg';const b=await app('renderExport')(()=>{});return b;};
   if(spec.store){
@@ -33,7 +35,7 @@ async function buildInPage({spec,W,set,dur,name,lines}){
     if(spec.lensMm)st.scene.fov=app('fovFromMm')(spec.lensMm);
     if(spec.dof){st.dof=Object.assign({on:true,focus:null,blades:0,bg:true},st.dof||{},{on:true});st.scene.fnum=spec.dof.fnum||2;
       const d=st.devices[spec.dof.focus||0];if(d)st.dof.focus={dev:d.id};}
-    (spec.texts||[]).forEach(t=>app('addText')(t));
+    (spec.texts||[]).forEach(t=>app('addText')(Object.assign({},t,{text:tr(t.text)})));
     if(dur)st.anim.dur=dur;
     for(const m of spec.motion||[]){
       if(m.text){const it=st.items.find(x=>x.name===m.text);if(it)it.fx=Object.assign({},it.fx||{},{in:Object.assign(app('newFx')(m.fx,Array.from(it.text.replace(/\s/g,'')).length),{t:m.t||0})});}
@@ -68,8 +70,9 @@ async function buildInPage({spec,W,set,dur,name,lines}){
     const blob=await enc.finish();
     preview=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(blob);});
   }
-  // the template: every board's screens emptied (they show the placeholder until the user's screens arrive)
-  for(const b of doc.boards){app('activate')(b.id);
+  if(lang!=='tr')return {thumb,preview};
+  // the template: every board's screens emptied, the export as in a new document (PNG, the largest size) (they show the placeholder until the user's screens arrive)
+  for(const b of doc.boards){app('activate')(b.id);st.format=fmt0;st.size=3840;
     // (the status bar back to the default: the user's screens decide, a device's own screenshot switches it off)
     st.devices.forEach(d=>{d.img=null;d.imgName='';d.video=null;d.videoName='';d.scroll=0;d.siteUrl='';d.statusBar=true;app('setScreenTexture')(d);});
     app('storeActive')();}
@@ -87,28 +90,28 @@ fs.mkdirSync(OUT,{recursive:true});
 const index=fs.existsSync(path.join(OUT,'index.json'))?JSON.parse(fs.readFileSync(path.join(OUT,'index.json'),'utf8')):{templates:[]};
 let failed=false;
 try{
+  const jobs=[],entries=new Map();
   for(const t of TEMPLATES.filter(x=>!only.length||only.includes(x.id))){
-    const entry={id:t.id,name:t.n,goal:t.goal,goalName:GOALS[t.goal],desc:t.d,ratio:t.set?'9:19.5':null,boards:t.set||1,motion:t.goal==='video',variants:{}};
-    for(const v of VARIANTS){
-      const page=await browser.newPage({locale:'tr-TR',viewport:{width:1400,height:900}});
-      await page.addInitScript(()=>{window.__noPhotoPreview=true;});
-      page.on('pageerror',e=>{failed=true;console.error(t.id,v,'page error:',e.message);});
-      page.on('console',m=>{if(m.type()==='error'){failed=true;console.error(t.id,v,'console error:',m.text());}});
-      await page.goto(url);
-      await page.waitForFunction(()=>window.__app&&!document.documentElement.classList.contains('booting'),null,{timeout:60000});
-      const spec=t.v(v);
-      const r=await page.evaluate(buildInPage,{spec,W:t.W,H:t.H,set:t.set||0,dur:t.dur||0,name:t.n,lines:LINES});
-      const base=t.id+'-'+v;
-      fs.writeFileSync(path.join(OUT,base+'.jpg'),Buffer.from(r.thumb.split(',')[1],'base64'));
-      fs.writeFileSync(path.join(OUT,base+'.mockup.json'),r.file);
-      entry.ratio=entry.ratio||spec.ratio;
-      entry.variants[v]={file:base+'.mockup.json',thumb:base+'.jpg'};
-      if(r.preview){fs.writeFileSync(path.join(OUT,base+'.webm'),Buffer.from(r.preview.split(',')[1],'base64'));entry.variants[v].preview=base+'.webm';}
-      console.log('wrote',base,Math.round(r.file.length/1024)+' KB');
-      await page.close();
-    }
-    index.templates=index.templates.filter(x=>x.id!==t.id).concat(entry);
+    entries.set(t.id,{id:t.id,name:t.n,goal:t.goal,goalName:GOALS[t.goal],desc:t.d,ratio:t.set?'9:19.5':t.v('light').ratio,boards:t.set||1,motion:t.goal==='video',variants:{light:{},dark:{}}});
+    for(const v of VARIANTS)for(const lang of ['tr','en'])jobs.push({t,v,lang});
   }
+  const one=async({t,v,lang})=>{
+    const page=await browser.newPage({locale:lang==='tr'?'tr-TR':'en-US',viewport:{width:1400,height:900}});
+    await page.addInitScript(()=>{window.__noPhotoPreview=true;});
+    page.on('pageerror',e=>{failed=true;console.error(t.id,v,lang,'page error:',e.message);});
+    page.on('console',m=>{if(m.type()==='error'){failed=true;console.error(t.id,v,lang,'console error:',m.text());}});
+    await page.goto(url);
+    await page.waitForFunction(()=>window.__app&&!document.documentElement.classList.contains('booting'),null,{timeout:60000});
+    const r=await page.evaluate(buildInPage,{spec:t.v(v),W:t.W,H:t.H,set:t.set||0,dur:t.dur||0,name:t.n,lines:LINES,lang});
+    const base=t.id+'-'+v,sfx=lang==='tr'?'-tr':'',K=lang==='tr'?'Tr':'',e=entries.get(t.id).variants[v],put=(name,url)=>fs.writeFileSync(path.join(OUT,name),Buffer.from(url.split(',')[1],'base64'));
+    put(base+sfx+'.jpg',r.thumb);e['thumb'+K]=base+sfx+'.jpg';
+    if(r.preview){put(base+sfx+'.webm',r.preview);e['preview'+K]=base+sfx+'.webm';}
+    if(r.file){fs.writeFileSync(path.join(OUT,base+'.mockup.json'),r.file);e.file=base+'.mockup.json';}
+    console.log('wrote',base+sfx,r.file?Math.round(r.file.length/1024)+' KB':'');
+    await page.close();
+  };
+  await Promise.all(Array.from({length:4},async()=>{while(jobs.length)await one(jobs.shift());}));
+  entries.forEach((e,id)=>{index.templates=index.templates.filter(x=>x.id!==id).concat(e);});
   // the list in the set's own order
   const order=TEMPLATES.map(x=>x.id);index.templates.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
   fs.writeFileSync(path.join(OUT,'index.json'),JSON.stringify(index,null,1));

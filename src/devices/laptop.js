@@ -11,12 +11,12 @@ const W=31.2,Dp=21.8,T=.675,R=1.15,Hl=20.4,Tl=.252;
 const CAP_T=.108,KEY_UP=.027,WELL=.135,FEET=.07;
 const SPEAKER_TEX=dotTexture(14,90,256,4096,5.2,'#fff');
 const VENT_TEX=slotTexture(36,2048,64,'#fff');
-function buildLaptop(m){
+function buildLaptop(m,d){
   const g=new THREE.Group(),H1=T-WELL,yU=T*.38;
   // lower shell
   const lo=slab(W,Dp,R,H1,Math.min(.3,H1*.35));lo.rotateX(-Math.PI/2);lo.translate(0,H1/2,0);g.add(mesh(lo,m.frame));
   // top deck with keyboard and trackpad openings
-  const kbW=23.4,kbZ=-Dp*.13,{group:kb,depth:kbD}=buildKeyboard(kbW,CAP_T),tpW=W*.42,tpD=Dp*.31,tpZ=Dp*.285,b=.045;
+  const kbW=23.4,kbZ=-Dp*.13,{group:kb,depth:kbD}=buildKeyboard(kbW,CAP_T,d.kb),tpW=W*.42,tpD=Dp*.31,tpZ=Dp*.285,b=.045;
   const top=rrShape(W-2*b,Dp-2*b,R-b);
   top.holes.push(rrShape(kbW+.3,kbD+.3,.35,0,-kbZ));
   top.holes.push(rrShape(tpW+.08,tpD+.08,.5,0,-tpZ));

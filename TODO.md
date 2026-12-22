@@ -25,7 +25,7 @@ On maddenin hepsi onaylandı; her madde ayrı commit, önce/sonra görselleri `a
 - [x] 2. Cihazlar zeminde durur: Eğim kamerayı kaldırır (eski belgeler eski görünümünü korur).
 - [x] 3. Koyu metal okunuyor: dolgu ışıklı oda, iki kalitede ortak ton eğrisi.
 - [x] 4. Temas gölgesi cihazın ayak izini izler (yanlardaki koyu kanatlar yok).
-- [ ] 5. İngilizce örnek içerik, ABD klavyesi (Türkçe seçenek), şablonlar PNG.
+- [x] 5. İngilizce örnek içerik, ABD klavyesi (Türkçe seçenek), şablonlar PNG.
 - [ ] 6. Fotoğraf kalitesinde şeffaf PNG'nin açık gri kenarı.
 - [ ] 7. Dizüstü doku sızıntısı.
 - [ ] 8. Otomatik testler (renk, bellek, referans sahneler, CI), kararsız sunum testi.

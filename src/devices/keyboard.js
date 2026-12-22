@@ -5,18 +5,28 @@ import {ANISO} from '../render/renderer.js';
 import {mkCanvas} from '../util.js';
 
 /* ---------- laptop keyboard ---------- */
-const KB_ROWS=[
-  {h:.62,keys:[['esc',1.5],['F1',1],['F2',1],['F3',1],['F4',1],['F5',1],['F6',1],['F7',1],['F8',1],['F9',1],['F10',1],['F11',1],['F12',1],['',1.5]]},
-  {h:1,keys:[['"',1],['1',1],['2',1],['3',1],['4',1],['5',1],['6',1],['7',1],['8',1],['9',1],['0',1],['*',1],['-',1],['⌫',2]]},
-  {h:1,keys:[['tab',1.5],['Q',1],['W',1],['E',1],['R',1],['T',1],['Y',1],['U',1],['I',1],['O',1],['P',1],['Ğ',1],['Ü',1],[',',1.5]]},
-  {h:1,keys:[['caps',1.75],['A',1],['S',1],['D',1],['F',1],['G',1],['H',1],['J',1],['K',1],['L',1],['Ş',1],['İ',1],['enter',2.25]]},
-  {h:1,keys:[['shift',1.25],['<',1],['Z',1],['X',1],['C',1],['V',1],['B',1],['N',1],['M',1],['Ö',1],['Ç',1],['.',1],['shift',2.75]]},
-  {h:1,keys:[['ctrl',1.25],['fn',1],['alt',1.25],['',6],['alt gr',1.25],['ctrl',1.25],['◀',1],['▲▼',1],['▶',1]]}
-];
-function keyboardLayout(kbW){
-  const p=kbW/15,gap=.3,rows=[];let z=0;
-  const total=KB_ROWS.reduce((a,r)=>a+r.h*p,0);
-  KB_ROWS.forEach(r=>{const rh=r.h*p;let x=-kbW/2;
+// two layouts, 15 key units wide: the US one (default) and Turkish Q (d.kb)
+const u1=str=>[...str].map(c=>[c,1]);
+const FN={h:.62,keys:[['esc',1.5],...Array.from({length:12},(_,i)=>['F'+(i+1),1]),['',1.5]]};
+const BOTTOM=alt=>({h:1,keys:[['ctrl',1.25],['fn',1],['alt',1.25],['',6],[alt,1.25],['ctrl',1.25],['◀',1],['▲▼',1],['▶',1]]});
+const KB={
+  us:[FN,
+    {h:1,keys:[...u1('`1234567890-='),['⌫',2]]},
+    {h:1,keys:[['tab',1.5],...u1('QWERTYUIOP[]'),['\\',1.5]]},
+    {h:1,keys:[['caps',1.75],...u1("ASDFGHJKL;'"),['enter',2.25]]},
+    {h:1,keys:[['shift',2.25],...u1('ZXCVBNM,./'),['shift',2.75]]},
+    BOTTOM('alt')],
+  tr:[FN,
+    {h:1,keys:[...u1('"1234567890*-'),['⌫',2]]},
+    {h:1,keys:[['tab',1.5],...u1('QWERTYUIOPĞÜ'),[',',1.5]]},
+    {h:1,keys:[['caps',1.75],...u1('ASDFGHJKLŞİ'),['enter',2.25]]},
+    {h:1,keys:[['shift',1.25],...u1('<ZXCVBNMÖÇ.'),['shift',2.75]]},
+    BOTTOM('alt gr')]
+};
+function keyboardLayout(kbW,kb){
+  const p=kbW/15,gap=.3,rows=[],src=KB[kb]||KB.us;let z=0;
+  const total=src.reduce((a,r)=>a+r.h*p,0);
+  src.forEach(r=>{const rh=r.h*p;let x=-kbW/2;
     r.keys.forEach(([label,u])=>{const w=u*p;
       if(label==='▲▼'){rows.push({label:'▲',x:x+w/2,z:z+rh*.25,w:w-gap,d:rh/2-gap*.6});rows.push({label:'▼',x:x+w/2,z:z+rh*.75,w:w-gap,d:rh/2-gap*.6});}
       else if(label==='◀'||label==='▶')rows.push({label,x:x+w/2,z:z+rh*.75,w:w-gap,d:rh/2-gap*.6});
@@ -37,8 +47,8 @@ function legendTexture(keys,kbW,kbD){
   const t=new THREE.CanvasTexture(c);t.anisotropy=ANISO;return t;
 }
 // capT: keycap thickness. Keys are plain meshes sharing one geometry per size (the path tracer cannot read InstancedMesh).
-function buildKeyboard(kbW,capT=.26){
-  const grp=new THREE.Group(),{keys,depth}=keyboardLayout(kbW),byW={};
+function buildKeyboard(kbW,capT=.26,kb='us'){
+  const grp=new THREE.Group(),{keys,depth}=keyboardLayout(kbW,kb),byW={};
   keys.forEach(k=>{const key=k.w.toFixed(3)+'x'+k.d.toFixed(3);(byW[key]=byW[key]||[]).push(k);});
   Object.values(byW).forEach(list=>{
     const k0=list[0],geo=slab(k0.w,k0.d,.16,capT,Math.min(.075,capT*.4));geo.rotateX(-Math.PI/2);
