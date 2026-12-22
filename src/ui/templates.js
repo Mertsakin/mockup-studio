@@ -38,7 +38,7 @@ function applyTemplate(t){
   });
   [...RT.keys()].forEach(disposeRT);
   state.devices=next;state.selected=next[0].id;
-  Object.assign(state,{ratio:t.ratio,floor:!!t.floor,wall:false,shadowOpacity:t.shadowOpacity??.55,exposure:t.exposure??1});
+  Object.assign(state,{ratio:t.ratio,stand:true,floor:!!t.floor,wall:false,shadowOpacity:t.shadowOpacity??.55,exposure:t.exposure??1});
   Object.assign(state,t.bg.bg==='pattern'?patternBg(Object.assign({},state,t.bg)):t.bg);
   renderer.toneMappingExposure=state.exposure;
   Object.assign(state.scene,{rx:0,ry:0,rz:0,zoom:1,fov:28,panX:0,panY:0},t.scene);

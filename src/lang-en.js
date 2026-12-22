@@ -233,6 +233,8 @@ export default {
   'Işık sahneyle döner':'Lights turn with the scene',
   'Işıklar sahneyle birlikte dönsün':'Turn the lights with the scene',
   'Zemine gölge':'Shadow on the floor',
+  'Cihazlar zeminde durur':'Devices stand on the floor',
+  'Eğim kamerayı kaldırır, cihazlar zeminde durur':'Tilt raises the camera, the devices stay on the floor',
   'Arka duvar':'Back wall',
   'Parlak zemin':'Glossy floor',
   "Müzik katmanını sil":"Delete the music layer",

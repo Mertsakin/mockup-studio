@@ -8,7 +8,7 @@ import {camera,canvas,req} from '../render/renderer.js';
 import {comp} from '../render/stage.js';
 import {applyTransform,autoRefit,compBox,deviceBox,refit} from '../render/transform.js';
 import {COLORS,COMPS,DEFAULT_MODEL_CM,DEFAULT_SCENE,SCALE_MIN,TYPES,ZOOM_MIN,typeName} from '../state/constants.js';
-import {newDevice,sel,state} from '../state/state.js';
+import {floorOn,newDevice,sel,standing,state} from '../state/state.js';
 import {parseV} from './controls.js';
 import {icon} from './icons.js';
 import {fPct,makeSlider,syncSliders} from './sliders.js';
@@ -64,6 +64,8 @@ function addDeviceOf(d){
     const nb=boxOf(o.holder);z=ob.max.z+(nb.max.z-nb.min.z)/2+1;}
   const at=comp.worldToLocal(new THREE.Vector3(0,0,z));
   d.px=+at.x.toFixed(1);d.py=+at.y.toFixed(1);d.pz=+at.z.toFixed(1);applyTransform();
+  const stand=()=>{if(standing()&&floorOn())settleModel(d);};  // on the floor the others stand on
+  stand();
   // extent of the new device in the full frame (no live crop): 1 = the frame's edge
   const extent=()=>{const cam=camera.clone();cam.clearViewOffset();cam.updateProjectionMatrix();
     const b=boxOf(o.holder),q=new THREE.Vector3();let m=0;
@@ -71,7 +73,7 @@ function addDeviceOf(d){
     return m;};
   const z0=state.scene.zoom;
   for(let i=0;i<4;i++){const m=extent();if(m<=.85||state.scene.zoom<=ZOOM_MIN)break;state.scene.zoom=+Math.max(ZOOM_MIN,state.scene.zoom*.85/m).toFixed(3);applyTransform();}
-  const m=extent();if(m>.85){d.scale=+Math.max(SCALE_MIN,d.scale*.85/m).toFixed(3);applyTransform();}
+  const m=extent();if(m>.85){d.scale=+Math.max(SCALE_MIN,d.scale*.85/m).toFixed(3);applyTransform();stand();}
   $('#placeDetails').open=true;syncAll();
   toast(t('{d} eklendi',{d:t(typeName(d))})+(state.scene.zoom<z0-1e-3?'. '+t('Sığması için kamera geri çekildi.'):''));
   return o;

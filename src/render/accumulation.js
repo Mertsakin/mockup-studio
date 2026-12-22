@@ -53,7 +53,7 @@ const dbs=new THREE.Vector2();
 function lensSample(i){
   const pos=camera.position.clone(),r=apertureCm()/2,[ax,ay]=apertureSample(i,dof().blades),dx=ax*r,dy=ay*r,F=focusDistance();
   const tanV=Math.tan(camera.fov*Math.PI/360)/(camera.zoom||1);
-  camera.position.x+=dx;camera.position.y+=dy;camera.updateMatrixWorld();
+  camera.translateX(dx);camera.translateY(dy);camera.updateMatrixWorld();
   shift.dx=dx/(F*tanV*camera.aspect);shift.dy=dy/(F*tanV);camera.updateProjectionMatrix();
   return {pos};
 }

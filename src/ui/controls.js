@@ -1,7 +1,7 @@
 import {RT} from '../devices/rt.js';
 import {req} from '../render/renderer.js';
-import {applyTransform} from '../render/transform.js';
-import {state} from '../state/state.js';
+import {applyTransform,reorderView} from '../render/transform.js';
+import {state,viewOrder} from '../state/state.js';
 import {renderDome} from './dome.js';
 import {setGizmoMode} from './gizmo.js';
 import {bgCss,layout} from './layout.js';
@@ -20,6 +20,7 @@ function onGlobal(key){
   else if(key==='gizmo')setGizmoMode(state.gizmo);
   else if(key==='ratio')layout();
   else if(key==='env'){
+    if(state.stand)reorderView(state.env==='space'?'XYZ':'YXZ',viewOrder());  // the picture stays
     // back to the studio: the view upright again (Eğim within ±90°, no upside-down roll), the floor under it
     if(state.env!=='space'){const S=state.scene;S.rx=Math.max(-90,Math.min(90,S.rx));if(Math.abs(S.rz)>90)S.rz=0;}
     applyTransform();
@@ -29,7 +30,7 @@ function onGlobal(key){
 const bindColor=(id,key,fn)=>{const el=$('#'+id);el.value=state[key];el.addEventListener('input',()=>{state[key]=el.value;fn();});};
 bindColor('solid','solid',bgCss);bindColor('bg1','bg1',bgCss);bindColor('bg2','bg2',bgCss);
 const bindSwitch=(id,key,fn)=>{const el=$('#'+id);el.checked=state[key];el.addEventListener('change',()=>{state[key]=el.checked;if(fn)fn();applyTransform();syncUI();});};
-bindSwitch('showDome','showDome',()=>renderDome());bindSwitch('floor','floor');bindSwitch('wall','wall');bindSwitch('floorGloss','floorGloss');bindSwitch('markers','markers');
+bindSwitch('showDome','showDome',()=>renderDome());bindSwitch('floor','floor');bindSwitch('stand','stand');bindSwitch('wall','wall');bindSwitch('floorGloss','floorGloss');bindSwitch('markers','markers');
 bindSwitch('selfShadow','selfShadow',()=>RT.forEach(o=>o.holder.traverse(x=>{if(x.isMesh)x.receiveShadow=state.selfShadow&&!x.material.userData.glare;})));
 bindColor('shadowColor','shadowColor',applyTransform);
 bindSwitch('worldLights','worldLights');
@@ -46,7 +47,7 @@ makeSlider($('#gradAngleSlot'),{id:'g-gang',k:'gradAngle',l:t('Açı'),min:0,max
 onSyncUI(()=>{
   // inputs bound once at start-up; templates change state underneath them
   ['solid','bg1','bg2','shadowColor'].forEach(k=>{const el=$('#'+k);if(el&&document.activeElement!==el)el.value=state[k];});
-  ['floor','wall','floorGloss','markers','selfShadow','showDome','worldLights'].forEach(k=>{const el=$('#'+k);if(el)el.checked=!!state[k];});
+  ['stand','floor','wall','floorGloss','markers','selfShadow','showDome','worldLights'].forEach(k=>{const el=$('#'+k);if(el)el.checked=!!state[k];});
   // studio-only and space-only rows ([data-env], style.css)
   document.documentElement.dataset.env=state.env||'studio';
   sizeEl.value=String(state.size);formatEl.value=state.format;previewEl.checked=state.photoPreview;

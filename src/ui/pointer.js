@@ -4,7 +4,7 @@ import {scrollScreen,scrollScreens} from '../devices/screen.js';
 import {LRT} from '../lights/runtime.js';
 import {camera,canvas} from '../render/renderer.js';
 import {pivot} from '../render/stage.js';
-import {applyTransform,camDist,orbit} from '../render/transform.js';
+import {applyTransform,camDist,orbit,viewToComp} from '../render/transform.js';
 import {POS_MAX,ZOOM_MAX,ZOOM_MIN} from '../state/constants.js';
 import {sel,state,view} from '../state/state.js';
 import {lightMoved} from './dome.js';
@@ -57,7 +57,7 @@ function dragLight3D(id,cx,cy){
 function pan(dx,dy){const r=frame.getBoundingClientRect();const S=state.scene;S.panX=clamp(S.panX+dx/r.width,-.6,.6);S.panY=clamp(S.panY-dy/r.height,-.6,.6);}
 function moveSelected(dx,dy){
   const d=sel(),r=frame.getBoundingClientRect(),dist=camDist(),vh=2*dist*Math.tan(state.scene.fov*D2R/2),upp=vh/r.height;
-  const w=new V3(dx*upp,-dy*upp,0).applyQuaternion(pivot.quaternion.clone().invert());
+  const w=new V3(dx*upp,-dy*upp,0);viewToComp(w);
   d.px=clamp(d.px+w.x,-POS_MAX,POS_MAX);d.py=clamp(d.py+w.y,-POS_MAX,POS_MAX);d.pz=clamp(d.pz+w.z,-POS_MAX,POS_MAX);
 }
 /* Tools (ui-state.js): Select / Move / Rotate pick devices; dragging a device moves it across the screen, dragging

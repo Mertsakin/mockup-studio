@@ -61,8 +61,9 @@ function deviceCenter(dev){
   B.makeEmpty();o.holder.updateWorldMatrix(true,true);o.holder.traverse(x=>{if(x.isMesh&&!x.userData.ao&&!x.userData.decal)B.expandByObject(x);});
   return B.isEmpty()?null:B.getCenter(new THREE.Vector3());
 }
-// depth of a world point along the camera's axis (the camera looks down -z)
-const depthOf=p=>Math.max(1,camera.position.z-p.z);
+// depth of a world point along the camera's axis
+const axis=new THREE.Vector3(),rel=new THREE.Vector3();
+const depthOf=p=>Math.max(1,rel.copy(p).sub(camera.position).dot(axis.set(0,0,-1).applyQuaternion(camera.quaternion)));
 // the "Hedef" device: the chosen one, else the selected one, else the first
 const targetDevice=()=>{const fc=dof().focus,d=fc&&fc.dev!=null?byId(fc.dev):null;return d||byId(state.selected)||state.devices[0];};
 // the focus target of the "Hedef" mode in world space: a device's centre, a picked point, or the composition's centre

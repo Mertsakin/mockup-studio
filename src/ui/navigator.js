@@ -3,7 +3,7 @@ import {RT} from '../devices/rt.js';
 import {canvas} from '../render/renderer.js';
 import {comp} from '../render/stage.js';
 import {applyTransform,deviceBox,orbit} from '../render/transform.js';
-import {sel,state,view} from '../state/state.js';
+import {sel,state,view,viewOrder} from '../state/state.js';
 import {pick} from './pointer.js';
 import {syncSliders} from './sliders.js';
 import {syncAll} from './sync.js';
@@ -38,8 +38,8 @@ const M=new THREE.Matrix4(),E=new THREE.Euler(),v=new THREE.Vector3();let sig=''
 const proj=p=>{v.set(p[0],p[1],p[2]).applyMatrix4(M);return {x:v.x*S,y:-v.y*S,z:v.z};};
 const lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
 function draw(){
-  const Sc=state.scene,s=[Sc.rx,Sc.ry,Sc.rz].join();if(s===sig)return;sig=s;
-  E.set(Sc.rx*D2R,Sc.ry*D2R,Sc.rz*D2R,'YXZ');M.makeRotationFromEuler(E);cubeG.innerHTML='';  // same rotation as the pivot (applyTransform)
+  const Sc=state.scene,s=[Sc.rx,Sc.ry,Sc.rz,viewOrder()].join();if(s===sig)return;sig=s;
+  E.set(Sc.rx*D2R,Sc.ry*D2R,Sc.rz*D2R,viewOrder());M.makeRotationFromEuler(E);cubeG.innerHTML='';  // same rotation as the pivot (applyTransform)
   cap.textContent=Math.round(wrap(Sc.ry))+'° · '+Math.round(Sc.rx)+'°';
   FACES.map(f=>{v.set(...f.n).applyMatrix4(M);return {f,z:v.z,lit:v.y*.55+v.z*.45+v.x*.12};}).filter(o=>o.z>.02).sort((a,b)=>a.z-b.z).forEach(({f,z,lit})=>{
     const c=faceCorners(f.n).map(proj),g=el('g',{class:'nav-face'},cubeG);

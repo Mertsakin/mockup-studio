@@ -1,7 +1,6 @@
 import {buildRT,disposeRT} from '../devices/runtime.js';
 import {onChange} from '../render/renderer.js';
-import {pivot} from '../render/stage.js';
-import {applyTransform,autoRefit,camDist} from '../render/transform.js';
+import {applyTransform,autoRefit,camDist,viewToComp} from '../render/transform.js';
 import {POS_MAX} from '../state/constants.js';
 import {newDevice,nextItemId,state} from '../state/state.js';
 import {doc,sizeOf} from './boards.js';
@@ -61,7 +60,7 @@ onSyncUI(()=>{
 // a device: across the screen at its depth, like dragging it (pointer.js)
 function moveDevice(d,dx,dy){
   const r=frame.getBoundingClientRect(),vh=2*camDist()*Math.tan(state.scene.fov*D2R/2),upp=vh/r.height;
-  const w=new V3(dx*upp,-dy*upp,0).applyQuaternion(pivot.quaternion.clone().invert());
+  const w=new V3(dx*upp,-dy*upp,0);viewToComp(w);
   d.px=clamp(d.px+w.x,-POS_MAX,POS_MAX);d.py=clamp(d.py+w.y,-POS_MAX,POS_MAX);d.pz=clamp(d.pz+w.z,-POS_MAX,POS_MAX);
 }
 // an item: in its parent's terms (screen px -> board px); auto layout places its own children

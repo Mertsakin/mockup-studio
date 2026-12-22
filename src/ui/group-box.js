@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {inFlow,subtree} from '../render/item-layout.js';
-import {canvas,onChange,req} from '../render/renderer.js';
+import {camera,canvas,onChange,req} from '../render/renderer.js';
 import {comp} from '../render/stage.js';
 import {applyTransform} from '../render/transform.js';
 import {SCALE_MAX,SCALE_MIN} from '../state/constants.js';
@@ -58,7 +58,7 @@ function begin(e,mode){
     items:items.map(o=>{const n=nodeOf(o);return {o,v:pick(o,ITEM_KEYS),c:{x:n.cx,y:n.cy},w:n.w,h:n.h};}),
     devs:devs.map(o=>({o,v:pick(o,DEV_KEYS)}))};
   // the camera's line of sight in the composition's space (devices turn about it)
-  comp.updateWorldMatrix(true,false);comp.getWorldQuaternion(Q);drag.axis=new THREE.Vector3(0,0,1).applyQuaternion(Q.invert()).normalize();
+  comp.updateWorldMatrix(true,false);comp.getWorldQuaternion(Q);drag.axis=new THREE.Vector3(0,0,1).applyQuaternion(camera.quaternion).applyQuaternion(Q.invert()).normalize();
   canvas.classList.add('dragging');box.classList.add('active');
   addEventListener('pointermove',onMove);addEventListener('pointerup',onUp);addEventListener('pointercancel',onCancel);addEventListener('keydown',onKey,true);
 }

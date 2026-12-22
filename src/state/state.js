@@ -19,7 +19,7 @@ function newDevice(type,o){
 const state={
   // the camera: view angles, Yakınlık, lens (fov: vertical angle), shift; fnum and focusDist (cm) belong to the depth of
   // field (render/lens.js) and animate like the rest
-  scene:{rx:-6,ry:26,rz:0,zoom:1,fov:28,panX:0,panY:0,fnum:2.8,focusDist:60},
+  scene:{rx:6,ry:26,rz:0,zoom:1,fov:28,panX:0,panY:0,fnum:2.8,focusDist:60},
   devices:[],selected:null,mode:'rotate',gizmo:'translate',
   bg:'gradient',solid:'#eef1f4',bg1:'#dfe6ff',bg2:'#f4dcea',
   gradType:'linear',gradAngle:135,  // gradient: linear at gradAngle (CSS degrees: 0 = upwards, clockwise) or radial from the centre
@@ -38,7 +38,9 @@ const state={
   floorGloss:false,floorReflect:.45,floorBlur:.5,
   // the board's music layers (state/music.js, ui/music.js)
   music:[],
-  env:'studio',worldLights:false,
+  // stand: the devices stand on the floor and Eğim moves the camera (render/transform.js standView); off in documents
+  // from before, where Eğim tilts the devices
+  env:'studio',stand:true,worldLights:false,
   // depth of field (render/lens.js): null = off; {on, f, focus, blades, bg}
   dof:null,
   floor:true,wall:false,wallGap:.35,selfShadow:true,shadowColor:'#000000',shadowOpacity:.55,ambient:1,exposure:1,markers:true,showDome:true,lights:[],selLight:null,
@@ -53,7 +55,9 @@ const selItem=()=>state.items.find(i=>i.id===state.selItem)||null;
 const sel=()=>byId(state.selected)||state.devices[0];
 // the floor (and the shadows it catches) is there: switched on, and not in space
 const floorOn=()=>state.floor&&state.env!=='space';
+// Eğim is the camera's height (the devices stand on the floor); not in space. The angles' order differs (Euler)
+const standing=()=>!!state.stand&&state.env!=='space',viewOrder=()=>standing()?'XYZ':'YXZ';
 // Framing shared by transforms, lights, layout and export (reassigned, so kept on an object).
 const view={fitRadius:10,fitBox:new THREE.Box3(new V3(-5,-5,-5),new V3(5,5,5)),aspect:1};
 
-export {byId,floorOn,newDevice,nextItemId,reserveDeviceIds,reserveItemIds,sel,selItem,state,view};
+export {byId,floorOn,newDevice,nextItemId,reserveDeviceIds,reserveItemIds,sel,selItem,standing,state,view,viewOrder};
