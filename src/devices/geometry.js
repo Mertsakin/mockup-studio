@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
 import {M,lin} from './materials.js';
 import {ANISO} from '../render/renderer.js';
 import {mkCanvas,roundRect} from '../util.js';
@@ -27,15 +28,39 @@ function flatRR(w,h,r){
 }
 function slab(w,h,r,d,b){
   const g=new THREE.ExtrudeGeometry(rrShape(w-2*b,h-2*b,r-b),{depth:d-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:5,curveSegments:24});
-  g.translate(0,0,-(d-2*b)/2);return g;
+  g.translate(0,0,-(d-2*b)/2);
+  // Rounded edges shade as one curve: the extrusion's own normals are one per facet, five flat bands on every edge.
+  // The exact ones: outwards from the rounded rectangle's core, tilting to ±z through the bevel; the flat faces stay flat
+  const p=g.attributes.position,n=g.attributes.normal,cx=w/2-r,cy=h/2-r;
+  for(let i=0;i<p.count;i++){if(Math.abs(n.getZ(i))>.9999)continue;
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),dx=x-Math.max(-cx,Math.min(cx,x)),dy=y-Math.max(-cy,Math.min(cy,y)),l=Math.hypot(dx,dy)||1;
+    const s=Math.max(0,Math.min(1,(Math.abs(z)-(d/2-b))/b)),k=Math.sqrt(1-s*s);n.setXYZ(i,dx/l*k,dy/l*k,s*Math.sign(z));}
+  return g;
 }
 const mesh=(g,m)=>new THREE.Mesh(g,m);
+/* A camera lens on a back (looking along -z), r the glass opening's radius. Real relief instead of a painted disc: a
+   metal ring with rounded edges, a dark barrel stepping down inside it, and a domed front element whose coating tints
+   what it mirrors (M.lensGlass). Generic on purpose: no maker's ring or pattern. */
+// steps: the profile has sharp corners (else the lathe's own smooth normals)
+function lathe(pts,mat,seg=72,steps=false){
+  const g=new THREE.LatheGeometry(pts.map(([x,y])=>new THREE.Vector2(x,y)),seg),uv=g.attributes.uv,R=pts[0][0],len=pts.reduce((s,q,i)=>i?s+Math.hypot(q[0]-pts[i-1][0],q[1]-pts[i-1][1]):0,0);
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*2*Math.PI*R,uv.getY(i)*len);  // in cm, like the extruded bodies: the same surface grain
+  const m=mesh(steps?toCreasedNormals(g,.6):g,mat);m.rotation.x=-Math.PI/2;return m;
+}
+const arc=(cx,cy,rad,a0,a1,n)=>Array.from({length:n+1},(_,i)=>{const a=(a0+(a1-a0)*i/n)*Math.PI/180;return [cx+rad*Math.cos(a),cy+rad*Math.sin(a)];});
 function lens(r,frameMat){
-  const grp=new THREE.Group();
-  const ring=mesh(new THREE.CylinderGeometry(r+.11,r+.13,.12,48),frameMat);ring.rotation.x=Math.PI/2;
-  const inner=mesh(new THREE.CylinderGeometry(r+.01,r+.01,.13,48),M.lens);inner.rotation.x=Math.PI/2;inner.position.z=-.004;
-  const face=mesh(new THREE.CircleGeometry(r,48),M.lensFace);face.rotation.y=Math.PI;face.position.z=-.072;
-  grp.add(ring,inner,face);return grp;
+  const grp=new THREE.Group(),h=.075,o=r+.13,e=.022;  // h: the ring's top above the group's origin
+  const ring=lathe([[o,-.06],...arc(o-e,h-e,e,0,90,5),...arc(r+e*.8,h-e*.8,e*.8,90,180,4),[r,h-.05]],frameMat);
+  const b=r*.62,barrel=lathe([[r,h-.03],[r*.86,h-.034],[r*.85,h-.052],[r*.74,h-.056],[r*.73,h-.074],[b,h-.08],[b,h-.1],[0,h-.1]],M.lens,72,true);
+  const R=(b*b+.05*.05)/(2*.05),a=Math.asin(b/R)*180/Math.PI,dome=lathe([...arc(0,h-.035-R,R,90-a,90,14)].map(([x,y])=>[Math.max(0,x),y]),M.lensGlass);
+  // the coating's colours run from the centre outwards: UVs across the disc
+  const p=dome.geometry.attributes.position,uv=dome.geometry.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/b/2+.5,p.getZ(i)/b/2+.5);
+  grp.add(ring,barrel,dome);return grp;
+}
+// a two-tone LED flash behind a ribbed diffuser, in a thin metal rim, flat in the back (looking along -z)
+function flash(r,frameMat){
+  const grp=new THREE.Group(),face=mesh(new THREE.CircleGeometry(r,48),M.flash);face.rotation.y=Math.PI;face.position.z=-.012;
+  grp.add(face,lathe([[r+.035,-.02],...arc(r+.023,.008,.012,0,180,6),[r+.011,-.005],[r-.004,.012]],frameMat,48));return grp;
 }
 /* small helpers for openings: dark recessed shapes placed on a surface */
 function hole(w,h,r,mat){return mesh(flatRR(w,h,r),mat||M.port);}
@@ -82,4 +107,4 @@ function aoLying(w,h,r,gap){
 }
 function alphaMat(t){return new THREE.MeshStandardMaterial({color:lin(0x030304),roughness:1,metalness:0,alphaMap:t,transparent:true,alphaTest:.35,depthWrite:false});}
 
-export {alphaMat,aoLying,aoPlane,dotTexture,flatRR,hole,innerRadii,lens,mesh,onSide,rrShape,slab,slotTexture};
+export {alphaMat,aoLying,aoPlane,dotTexture,flash,flatRR,hole,innerRadii,lens,mesh,onSide,rrShape,slab,slotTexture};

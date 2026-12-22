@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {aoLying,aoPlane,flatRR,innerRadii,lens,mesh,rrShape} from './geometry.js';
+import {aoLying,aoPlane,flash,flatRR,innerRadii,lens,mesh,rrShape} from './geometry.js';
 import {M} from './materials.js';
 import {D2R} from '../util.js';
 
@@ -74,9 +74,9 @@ return function buildFoldable(m,d){
   const cglare=mesh(flatRR(cw,ch,cr),M.glare);cglare.rotation.y=Math.PI;cglare.position.set(sm*HW/2,0,-D/2-.004);move.add(cglare);
   // camera on the staying half's back, near its outer top corner: a low rounded module with two lenses and a flash
   const cm=new THREE.Group();cm.add(mesh(new THREE.ExtrudeGeometry(rrShape(cam.w,cam.h,cam.r),{depth:.1,bevelEnabled:true,bevelThickness:.04,bevelSize:.04,bevelSegments:3,curveSegments:24}),m.frame));
-  const l1=lens(.55,m.frame);l1.position.set(0,cam.ly,.12);const l2=lens(.55,m.frame);l2.position.set(0,-cam.ly,.12);cm.add(l1,l2);
+  const l1=lens(.55,m.frame);l1.rotation.y=Math.PI;l1.position.set(0,cam.ly,.17);const l2=lens(.55,m.frame);l2.rotation.y=Math.PI;l2.position.set(0,-cam.ly,.17);cm.add(l1,l2);
   cm.rotation.y=Math.PI;cm.position.set(-sm*(HW-cam.x),H/2-cam.y,-D/2-.03);stay.add(cm);
-  const fl=mesh(new THREE.CylinderGeometry(.14,.14,.03,24),M.flash);fl.rotation.x=Math.PI/2;fl.position.set(-sm*(HW-cam.fx),H/2-cam.fy,-D/2-.015);stay.add(fl);
+  const fl=flash(.14,m.frame);fl.position.set(-sm*(HW-cam.fx),H/2-cam.fy,-D/2);stay.add(fl);
   // the hinge spine: half a rounded bar on the hinge line, facing away from the hinge as the device closes
   const spineG=new THREE.Group();spineG.position.set(0,0,D/2);g.add(spineG);
   const sp=mesh(new THREE.CylinderGeometry(D*.98,D*.98,H-1.2,40,1,false,Math.PI/2,Math.PI),m.frame);spineG.add(sp);

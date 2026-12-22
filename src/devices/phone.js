@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {phoneDetails} from './details/phone.js';
-import {aoLying,aoPlane,flatRR,innerRadii,lens,mesh,slab} from './geometry.js';
+import {aoLying,aoPlane,flash,flatRR,innerRadii,lens,mesh,slab} from './geometry.js';
 import {M} from './materials.js';
 
 function buildPhone(m){
@@ -19,7 +19,7 @@ function buildPhone(m){
   const cm=new THREE.Group();cm.add(mesh(slab(2.0,3.3,1.0,.14,.05),m.frame));
   const l1=lens(.6,m.frame);l1.position.set(0,.74,-.1);const l2=lens(.6,m.frame);l2.position.set(0,-.74,-.1);cm.add(l1,l2);
   cm.position.set(W/2-1.55,H/2-2.2,-D/2-.07);g.add(cm);
-  const fl=mesh(new THREE.CylinderGeometry(.17,.17,.04,32),M.flash);fl.rotation.x=Math.PI/2;fl.position.set(W/2-3.0,H/2-1.3,-D/2-.02);g.add(fl);
+  const fl=flash(.17,m.frame);fl.position.set(W/2-3.0,H/2-1.3,-D/2);g.add(fl);
   const mic=mesh(new THREE.CircleGeometry(.05,12),M.hole);mic.rotation.y=Math.PI;mic.position.set(W/2-3.0,H/2-1.85,-D/2-.006);g.add(mic);
   // side buttons: 3.2 mm deep along x after the rotation, standing BTN_OUT proud of the wall (the rest sits inside)
   const BTN_D=.32,BTN_OUT=.06,BTN_W=.06;  // BTN_W: front-to-back width

@@ -33,14 +33,14 @@
    "motion": false,
    "variants": {
     "light": {
-     "thumb": "hero-light.jpg",
      "thumbTr": "hero-light-tr.jpg",
-     "file": "hero-light.mockup.json"
+     "file": "hero-light.mockup.json",
+     "thumb": "hero-light.jpg"
     },
     "dark": {
-     "thumb": "hero-dark.jpg",
      "thumbTr": "hero-dark-tr.jpg",
-     "file": "hero-dark.mockup.json"
+     "file": "hero-dark.mockup.json",
+     "thumb": "hero-dark.jpg"
     }
    }
   },
@@ -82,9 +82,9 @@
      "file": "desk-light.mockup.json"
     },
     "dark": {
+     "thumb": "desk-dark.jpg",
      "thumbTr": "desk-dark-tr.jpg",
-     "file": "desk-dark.mockup.json",
-     "thumb": "desk-dark.jpg"
+     "file": "desk-dark.mockup.json"
     }
    }
   },
@@ -192,9 +192,9 @@
      "thumb": "trio-light.jpg"
     },
     "dark": {
+     "thumb": "trio-dark.jpg",
      "thumbTr": "trio-dark-tr.jpg",
-     "file": "trio-dark.mockup.json",
-     "thumb": "trio-dark.jpg"
+     "file": "trio-dark.mockup.json"
     }
    }
   },
@@ -209,14 +209,14 @@
    "motion": false,
    "variants": {
     "light": {
-     "thumb": "bokeh-light.jpg",
      "thumbTr": "bokeh-light-tr.jpg",
-     "file": "bokeh-light.mockup.json"
+     "file": "bokeh-light.mockup.json",
+     "thumb": "bokeh-light.jpg"
     },
     "dark": {
+     "thumb": "bokeh-dark.jpg",
      "thumbTr": "bokeh-dark-tr.jpg",
-     "file": "bokeh-dark.mockup.json",
-     "thumb": "bokeh-dark.jpg"
+     "file": "bokeh-dark.mockup.json"
     }
    }
   },
@@ -231,9 +231,9 @@
    "motion": false,
    "variants": {
     "light": {
-     "thumb": "story-light.jpg",
      "thumbTr": "story-light-tr.jpg",
-     "file": "story-light.mockup.json"
+     "file": "story-light.mockup.json",
+     "thumb": "story-light.jpg"
     },
     "dark": {
      "thumbTr": "story-dark-tr.jpg",
@@ -253,11 +253,11 @@
    "motion": true,
    "variants": {
     "light": {
-     "thumb": "push-in-light.jpg",
-     "preview": "push-in-light.webm",
      "thumbTr": "push-in-light-tr.jpg",
      "previewTr": "push-in-light-tr.webm",
-     "file": "push-in-light.mockup.json"
+     "file": "push-in-light.mockup.json",
+     "thumb": "push-in-light.jpg",
+     "preview": "push-in-light.webm"
     },
     "dark": {
      "thumb": "push-in-dark.jpg",
@@ -305,11 +305,11 @@
    "motion": true,
    "variants": {
     "light": {
-     "thumb": "turntable-light.jpg",
-     "preview": "turntable-light.webm",
      "thumbTr": "turntable-light-tr.jpg",
      "previewTr": "turntable-light-tr.webm",
-     "file": "turntable-light.mockup.json"
+     "file": "turntable-light.mockup.json",
+     "thumb": "turntable-light.jpg",
+     "preview": "turntable-light.webm"
     },
     "dark": {
      "thumbTr": "turntable-dark-tr.jpg",

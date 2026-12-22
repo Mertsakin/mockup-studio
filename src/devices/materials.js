@@ -12,12 +12,11 @@ const LAYER={polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2},LA
 const M={
   glass:new THREE.MeshPhysicalMaterial({color:lin(0x030405),roughness:.18,metalness:0,clearcoat:1,clearcoatRoughness:.04}),
   black:new THREE.MeshBasicMaterial(Object.assign({color:0x000000},LAYER2)),  // the phone's camera hole, on the screen
-  lens:new THREE.MeshStandardMaterial({color:lin(0x07080a),roughness:.04,metalness:.6}),
-  flash:new THREE.MeshStandardMaterial({color:lin(0xf1ead8),roughness:.3,metalness:0}),
+  lens:new THREE.MeshStandardMaterial({color:lin(0x07080a),roughness:.38,metalness:.35}),
   glare:new THREE.MeshPhysicalMaterial({color:0x000000,metalness:0,roughness:.035,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,envMapIntensity:.45,
     polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,userData:{glare:true}}),  // userData.glare: also on a device's own copy (runtime.js applyGlare)
   // matte PBT caps; low env reflection keeps them charcoal under a bright studio environment
-  keycap:new THREE.MeshPhysicalMaterial({color:lin(0x0d0e10),roughness:.62,metalness:0,envMapIntensity:.35}),
+  keycap:new THREE.MeshPhysicalMaterial({color:lin(0x07080a),roughness:.62,metalness:0,envMapIntensity:.35,specularIntensity:.4}),
   well:new THREE.MeshStandardMaterial({color:lin(0x0b0c0e),roughness:.9,metalness:0}),
   port:new THREE.MeshStandardMaterial({color:lin(0x040405),roughness:.95,metalness:0}),
   portIn:new THREE.MeshStandardMaterial({color:lin(0x6c7078),roughness:.5,metalness:.6}),
@@ -84,7 +83,7 @@ const SURF=(function(){
 const FINISHES={
   brushed:{n:'Fırçalanmış',metal:.93,rough:.36,n2:'brushed',ns:.38,rep:.09},
   blasted:{n:'Kumlanmış',metal:.9,rough:.48,n2:'blast',ns:.35,rep:.5},
-  anodized:{n:'Eloksal',metal:1,rough:.34,n2:'blast',ns:.1,rep:.5},  // fine bead-blast under anodising
+  anodized:{n:'Eloksal',metal:1,rough:.34,n2:'blast',ns:.08,rep:1.4},  // fine bead-blast under anodising
   chrome:{n:'Krom',metal:1,rough:.07},
   glossy:{n:'Parlak boya',metal:0,rough:.32,clear:1},
   matte:{n:'Mat',metal:0,rough:.72,n2:'blast',ns:.2,rep:.5}
@@ -160,6 +159,24 @@ const LENS_TEX=(function(){
   g.fillStyle=gr;g.beginPath();g.arc(128,128,60,0,Math.PI*2);g.fill();
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
 })();
+// the front element's coating: near black in the middle, violet and teal towards the rim; as a metal's colour it tints
+// the reflections, which is all one sees of a coated lens
+const COAT_TEX=(function(){
+  const c=mkCanvas(256,256),g=c.getContext('2d'),gr=g.createRadialGradient(128,128,0,128,128,128);
+  [[0,'#15131f'],[.2,'#1b1830'],[.42,'#3b2c5c'],[.62,'#2b3a66'],[.8,'#1c4a55'],[.93,'#16302f'],[1,'#0a0c0e']].forEach(([k,v])=>gr.addColorStop(k,v));
+  g.fillStyle=gr;g.fillRect(0,0,256,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+})();
+M.lensGlass=new THREE.MeshPhysicalMaterial({map:COAT_TEX,roughness:.05,metalness:.9,envMapIntensity:1.15,clearcoat:.3,clearcoatRoughness:.02});
+// two LEDs (cool and warm) behind a diffuser with fine concentric ribs
+const FLASH_TEX=(function(){
+  const S=256,c=mkCanvas(S,S),g=c.getContext('2d'),h=mkCanvas(S,S),q=h.getContext('2d');
+  g.fillStyle='#b9b4a6';g.fillRect(0,0,S,S);
+  [[96,'#f6efc9','#d9b64a'],[160,'#f4e3bd','#d08a3a']].forEach(([y,a,b])=>{const gr=g.createRadialGradient(128,y,6,128,y,58);gr.addColorStop(0,b);gr.addColorStop(.45,a);gr.addColorStop(1,'rgba(214,208,192,0)');g.fillStyle=gr;g.fillRect(0,0,S,S);});
+  q.fillStyle='#808080';q.fillRect(0,0,S,S);
+  for(let r=10;r<128;r+=11){g.strokeStyle='rgba(70,62,44,.22)';g.lineWidth=2.5;g.beginPath();g.arc(128,128,r,0,Math.PI*2);g.stroke();q.strokeStyle='#d0d0d0';q.lineWidth=5;q.beginPath();q.arc(128,128,r,0,Math.PI*2);q.stroke();}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return {map:t,bump:new THREE.CanvasTexture(h)};
+})();
+M.flash=new THREE.MeshPhysicalMaterial({map:FLASH_TEX.map,bumpMap:FLASH_TEX.bump,bumpScale:.6,roughness:.32,metalness:0,clearcoat:1,clearcoatRoughness:.03});
 M.lensFace=new THREE.MeshPhysicalMaterial(Object.assign({map:LENS_TEX,roughness:.08,metalness:0,clearcoat:1,clearcoatRoughness:.02},LAYER2));  // on the cover glass / the laptop's screen
 
 export {FINISHES,M,applyColorTo,glareU,lin,makeMats,tex};
