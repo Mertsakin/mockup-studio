@@ -314,17 +314,46 @@ function fixFloor(c,fx){
   }
   g.putImageData(img,0,0);
 }
-/* Transparent background: the floor was a grey catcher (CATCH_GREY). Its pixels become the shadow colour with alpha =
-   1 - their brightness over the grey's (linear), times the alpha they already had (the disc's fading rim). Devices
-   are not in the mask (floorMask leaves out what is in front of the floor) and stay as rendered. */
-const CATCH_GREY='#bcbcbc';
-function shadowToAlpha(c,fx){
-  const {mask,W,H}=fx,g=c.getContext('2d'),img=g.getImageData(0,0,W,H),a=img.data,ref=S2L[0xbc];
-  const hx=/^#?([0-9a-f]{6})$/i.exec(state.shadowColor||'')?.[1]||'000000',sr=parseInt(hx.slice(0,2),16),sg=parseInt(hx.slice(2,4),16),sb=parseInt(hx.slice(4,6),16);  // the CSS colour as given (sRGB bytes)
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    if(!mask[(H-1-y)*W+x])continue;
-    const i=(y*W+x)*4,lum=(S2L[a[i]]+S2L[a[i+1]]+S2L[a[i+2]])/3,s=Math.max(0,Math.min(1,1-lum/ref));
-    a[i]=sr;a[i+1]=sg;a[i+2]=sb;a[i+3]=Math.round(a[i+3]*s);
+/* Transparent background: the floor was a grey catcher (CATCH_GREY). It becomes the shadow colour with alpha = 1 - its
+   brightness over the grey's (linear), times the alpha it had (the disc's fading rim). A pixel on a device's edge is a
+   mix of the two: with cov (how much of it the devices cover, deviceCoverage) the floor's share is taken out again and
+   replaced by the shadow, otherwise its grey stayed on every edge as a light fringe. The shadow behind an edge comes from
+   the floor around it (spread), and what is left of the device's colour stays within the colours of the full device
+   pixels next to it, so an error in the coverage cannot tint the edge. */
+const CATCH_GREY='#bcbcbc',COV_FULL=250,COV_NONE=3;
+// fills the gaps of field v (known where w = 1) from around them: weighted halving down to one pixel, then back up
+function spread(v,w,W,H){
+  const levels=[[v,w,W,H]];
+  while(levels.at(-1)[2]>1||levels.at(-1)[3]>1){
+    const [pv,pw,w0,h0]=levels.at(-1),w1=Math.ceil(w0/2),h1=Math.ceil(h0/2),nv=new Float32Array(w1*h1),nw=new Float32Array(w1*h1);
+    for(let y=0;y<h0;y++)for(let x=0;x<w0;x++){const i=y*w0+x;if(!pw[i])continue;const j=(y>>1)*w1+(x>>1);nv[j]+=pv[i]*pw[i];nw[j]+=pw[i];}
+    for(let j=0;j<nv.length;j++)if(nw[j]){nv[j]/=nw[j];nw[j]=Math.min(1,nw[j]);}
+    levels.push([nv,nw,w1,h1]);
+  }
+  for(let l=levels.length-2;l>=0;l--){const [pv,pw,w0,h0]=levels[l],[nv,,w1]=levels[l+1];
+    for(let y=0;y<h0;y++)for(let x=0;x<w0;x++){const i=y*w0+x;if(!pw[i])pv[i]=nv[(y>>1)*w1+(x>>1)];}}
+  return v;
+}
+function shadowToAlpha(c,cov){
+  const W=c.width,H=c.height,n=W*H,g=c.getContext('2d'),img=g.getImageData(0,0,W,H),a=img.data,ref=S2L[0xbc];
+  const hx=/^#?([0-9a-f]{6})$/i.exec(state.shadowColor||'')?.[1]||'000000',sc=[0,2,4].map(i=>parseInt(hx.slice(i,i+2),16)),sl=sc.map(v=>S2L[v]);  // the CSS colour as given (sRGB bytes), and linear
+  const s=new Float32Array(n),w=new Float32Array(n);
+  for(let i=0;i<n;i++){if(cov[i]>COV_NONE||!a[i*4+3])continue;s[i]=Math.max(0,Math.min(1,1-(S2L[a[i*4]]+S2L[a[i*4+1]]+S2L[a[i*4+2]])/3/ref));w[i]=1;}
+  spread(s,w,W,H);
+  const src=a.slice(),to8=v=>L2S8[v<=0?0:v>=1?4095:Math.round(v*4095)];
+  for(let i=0;i<n;i++){
+    const j=i*4,A=src[j+3]/255;if(cov[i]>=COV_FULL||!A)continue;
+    if(cov[i]<=COV_NONE){a[j]=sc[0];a[j+1]=sc[1];a[j+2]=sc[2];a[j+3]=Math.round(src[j+3]*s[i]);continue;}
+    const d=Math.min(A,cov[i]/255),f=A-d,fs=f*s[i],out=d+fs,x0=i%W,y0=(i-x0)/W;  // the device's share, the floor's, the shadow's
+    const lo=[1,1,1],hi=[0,0,0];let near=false;
+    const take=q=>{near=true;for(let k=0;k<3;k++){const v=S2L[src[q*4+k]];if(v<lo[k])lo[k]=v;if(v>hi[k])hi[k]=v;}};
+    for(let r=1;r<=3&&!near;r++)for(let y=Math.max(0,y0-r);y<=Math.min(H-1,y0+r);y++)for(let x=Math.max(0,x0-r);x<=Math.min(W-1,x0+r);x++){
+      const q=y*W+x;if(cov[q]>=COV_FULL)take(q);}
+    // an out-of-focus edge is wider: the nearest full pixels in sixteen directions
+    if(!near)for(let r=4;r<W/8&&!near;r=Math.ceil(r*1.25))for(let t=0;t<16;t++){const x=x0+Math.round(r*Math.cos(t*Math.PI/8)),y=y0+Math.round(r*Math.sin(t*Math.PI/8));
+      if(x>=0&&y>=0&&x<W&&y<H&&cov[y*W+x]>=COV_FULL)take(y*W+x);}
+    for(let k=0;k<3;k++){let v=(S2L[src[j+k]]*A-f*ref*(1-s[i]))/d;if(near)v=Math.min(hi[k],Math.max(lo[k],v));a[j+k]=to8((Math.max(0,v)*d+sl[k]*fs)/out);}
+    a[j+3]=Math.round(out*255);
   }
   g.putImageData(img,0,0);
 }
@@ -509,9 +538,9 @@ async function renderPathTraced(samples,onProgress,budgetMs=60000,backdrop=null,
   if(!window.__noOidn)try{await denoiseCanvas(raw,aux,p=>{if(onProgress)onProgress(.9+.1*p);});console.info('OIDN '+Math.round(performance.now()-tn)+' ms, '+Math.floor(pt.samples)+' örnek'+(aux?', albedo + normal':''));}
     catch(e){console.warn('OIDN kullanılamadı, basit gürültü giderme ile devam:',e);}
   if(fix)fixFloor(raw,fix);
-  if(fix&&fix.clear)shadowToAlpha(raw,fix);
   // the glossy floor: its reflection (raster, behind the devices' depth) laid over the finished picture
   if(ses)ses.undo.suspend();  // the raster passes below see the live scene (refresh sets the studio up again)
+  if(fix&&fix.clear)shadowToAlpha(raw,deviceCoverage(raw.width,raw.height,opts.subframes));
   screensOver(raw,opts.subframes);
   const refl=reflectionLayer(raw.width,raw.height);if(refl)raw.getContext('2d').drawImage(refl,0,0);
   if(onProgress)onProgress(1);
@@ -522,6 +551,27 @@ async function renderPathTraced(samples,onProgress,budgetMs=60000,backdrop=null,
    own pixels of them went through tone mapping and 8-bit linear textures and were as sharp as its ~20 samples (white
    came out 236, text jagged at 3840 px). Everything else is drawn as empty pixels with depth, so what stands in front of a screen stays traced; the edges and what is partly covered (depth of field) keep the traced pixel, blended in from EDGE. */
 const EDGE=.9,SCREEN_SAMPLES=32;
+/* How much of each pixel the devices cover (0-255, rows top down), by the rasteriser with the picture's own antialiasing,
+   depth of field and motion blur. A custom frame keeps its material (its PNG has holes). */
+function deviceCoverage(W,H,subs){
+  const solid=new Map(),undo=[],set=(o,k,v)=>{undo.push([o,k,o[k]]);o[k]=v;};
+  const restore=()=>{for(let i=undo.length-1;i>=0;i--){const [o,k,v]=undo[i];o[k]=v;}undo.length=0;};
+  const custom=new Set();RT.forEach(o=>{if(o.custom)custom.add(o.mats.custom);});
+  const flat=side=>{if(!solid.has(side))solid.set(side,new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false,side}));return solid.get(side);};
+  const prep=()=>{
+    [ground,wall,reflectionPlane].forEach(o=>set(o,'visible',false));
+    scene.traverseVisible(x=>{if(!x.isMesh||!x.material||custom.has(x.material))return;const m=Array.isArray(x.material)?x.material[0]:x.material;
+      if(x.userData.ao||x.userData.decal||m.userData.glare)set(x,'visible',false);else set(x,'material',flat(m.side));});
+  };
+  const n=dofOn()?DOF_SAMPLES:SCREEN_SAMPLES,K=subs&&subs.n>1?subs.n:0;
+  try{
+    if(K)renderNow(n,i=>{restore();subs.at(Math.min(K-1,Math.floor(i*K/n)));prep();});
+    else{prep();renderNow(n);}
+  }finally{restore();solid.forEach(m=>m.dispose());if(K)subs.at(Math.floor(K/2));}
+  const b=copyCanvas(renderer.domElement).getContext('2d').getImageData(0,0,W,H).data,out=new Uint8Array(W*H);
+  for(let i=0;i<out.length;i++)out[i]=b[i*4+3];
+  return out;
+}
 function screensOver(raw,subs){
   // M.black: the camera hole, a flat black disc on the screen (0.01 mm over it: the tracer's rays cannot tell them apart)
   const screens=new Set([M.black]);RT.forEach(o=>{if(!o.model||o.screen){screens.add(o.custom?o.mats.custom:o.mats.screen);if(o.mats.chrome.map)screens.add(o.mats.chrome);}});
