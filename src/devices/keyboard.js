@@ -46,6 +46,17 @@ function legendTexture(keys,kbW,kbD){
   });
   const t=new THREE.CanvasTexture(c);t.anisotropy=ANISO;return t;
 }
+/* The legends' material, one per layout, shared by every laptop: its 4096 px texture takes about 33 MB of GPU memory, and
+   a new one per rebuild was never freed. Drawn again once the web font is there (main.js rebuilds the laptops then). */
+const LEGENDS={};
+function legendMaterial(kb,keys,kbW,depth){
+  const ready=!document.fonts||document.fonts.check('500 20px "Instrument Sans"'),e=LEGENDS[kb];
+  if(e&&(e.ready||!ready))return e.mat;
+  const lt=legendTexture(keys,kbW,depth);
+  if(e){e.mat.map.dispose();e.mat.map=e.mat.alphaMap=lt;e.ready=ready;return e.mat;}
+  const mat=new THREE.MeshStandardMaterial({color:0xffffff,map:lt,alphaMap:lt,transparent:true,alphaTest:.3,roughness:.55,metalness:0,depthWrite:false});
+  LEGENDS[kb]={mat,ready};return mat;
+}
 // capT: keycap thickness. Keys are plain meshes sharing one geometry per size (the path tracer cannot read InstancedMesh).
 function buildKeyboard(kbW,capT=.26,kb='us'){
   const grp=new THREE.Group(),{keys,depth}=keyboardLayout(kbW,kb),byW={};
@@ -54,9 +65,7 @@ function buildKeyboard(kbW,capT=.26,kb='us'){
     const k0=list[0],geo=slab(k0.w,k0.d,.16,capT,Math.min(.075,capT*.4));geo.rotateX(-Math.PI/2);
     list.forEach(k=>{const key=mesh(geo,M.keycap);key.position.set(k.x,0,k.z);grp.add(key);});
   });
-  const lt=legendTexture(keys,kbW,depth);
-  const lm=new THREE.MeshStandardMaterial({color:0xffffff,map:lt,alphaMap:lt,transparent:true,alphaTest:.3,roughness:.55,metalness:0,depthWrite:false});
-  const legend=mesh(new THREE.PlaneGeometry(kbW,depth),lm);legend.rotation.x=-Math.PI/2;legend.position.y=capT/2+.004;legend.userData.decal=true;grp.add(legend);
+  const legend=mesh(new THREE.PlaneGeometry(kbW,depth),legendMaterial(kb,keys,kbW,depth));legend.rotation.x=-Math.PI/2;legend.position.y=capT/2+.004;legend.userData.decal=true;grp.add(legend);
   return {group:grp,depth,capT};
 }
 

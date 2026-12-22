@@ -1,0 +1,3 @@
+Dizüstü 20 kez yeniden kuruldu, GPU doku sayısı:
+önce  20 -> 41 (her biri ~33 MB)
+sonra 20 -> 21

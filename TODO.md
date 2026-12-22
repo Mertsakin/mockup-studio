@@ -27,7 +27,7 @@ On maddenin hepsi onaylandı; her madde ayrı commit, önce/sonra görselleri `a
 - [x] 4. Temas gölgesi cihazın ayak izini izler (yanlardaki koyu kanatlar yok).
 - [x] 5. İngilizce örnek içerik, ABD klavyesi (Türkçe seçenek), şablonlar PNG.
 - [x] 6. Fotoğraf kalitesinde şeffaf PNG'nin açık gri kenarı.
-- [ ] 7. Dizüstü doku sızıntısı.
+- [x] 7. Dizüstü doku sızıntısı.
 - [ ] 8. Otomatik testler (renk, bellek, referans sahneler, CI), kararsız sunum testi.
 - [ ] 9. Geniş cihazlarda kadraj, telefon düzeni.
 - [ ] 10. Kamera lensi, flaş ve pah ayrıntısı.
