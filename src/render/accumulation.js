@@ -13,9 +13,11 @@ function hookSeed(mat){
 }
 function hookAll(){scene.traverse(o=>{const m=o.material;if(Array.isArray(m))m.forEach(hookSeed);else hookSeed(m);});}
 const QUAD_VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}';
+// a running average: sample i is mixed in with weight 1 / (i + 1). A plain sum in a half-float target rounds every sample to
+// 1/32 once the total passes 32 (48 samples of a light grey 244 came out 242)
 const addMat=new THREE.ShaderMaterial({uniforms:{tex:{value:null}},vertexShader:QUAD_VS,
   fragmentShader:'uniform sampler2D tex;varying vec2 vUv;void main(){gl_FragColor=texture2D(tex,vUv);}',
-  blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneFactor,
+  blending:THREE.CustomBlending,blendSrc:THREE.ConstantAlphaFactor,blendDst:THREE.OneMinusConstantAlphaFactor,blendSrcAlpha:THREE.ConstantAlphaFactor,blendDstAlpha:THREE.OneMinusConstantAlphaFactor,
   depthTest:false,depthWrite:false,toneMapped:false});
 const showMat=new THREE.ShaderMaterial({uniforms:{tex:{value:null},count:{value:1}},vertexShader:QUAD_VS,
   fragmentShader:'uniform sampler2D tex;uniform float count;varying vec2 vUv;void main(){gl_FragColor=clamp(texture2D(tex,vUv)/count,0.0,1.0);}',
@@ -67,12 +69,12 @@ function renderSample(i){
   renderer.setRenderTarget(ACC.frame);renderer.clear();renderer.render(scene,camera);
   if(lens){camera.position.copy(lens.pos);camera.updateMatrixWorld();shift.dx=0;shift.dy=0;camera.updateProjectionMatrix();}
   if(i>0){if(c)camera.setViewOffset(c.fw,c.fh,c.x,c.y,c.w,c.h);else camera.clearViewOffset();}
-  quad.material=addMat;addMat.uniforms.tex.value=ACC.frame.texture;
+  quad.material=addMat;addMat.blendAlpha=1/(i+1);addMat.uniforms.tex.value=ACC.frame.texture;
   renderer.setRenderTarget(ACC.acc);if(i===0)renderer.clear();
   renderer.autoClear=false;renderer.render(quadScene,quadCam);renderer.autoClear=true;
 }
-function present(n){
-  quad.material=showMat;showMat.uniforms.tex.value=ACC.acc.texture;showMat.uniforms.count.value=n;
+function present(){
+  quad.material=showMat;showMat.uniforms.tex.value=ACC.acc.texture;showMat.uniforms.count.value=1;
   renderer.setRenderTarget(null);renderer.clear();renderer.render(quadScene,quadCam);
 }
 // beforeSample(i): called before each sample (video motion blur moves the scene between samples; shadows follow)
@@ -80,7 +82,7 @@ function renderNow(samples,beforeSample){
   renderer.getDrawingBufferSize(dbs);
   if(!accEnsure(dbs.x,dbs.y)){if(beforeSample)beforeSample(0);hookAll();renderer.shadowMap.needsUpdate=true;renderer.setRenderTarget(null);renderer.render(scene,camera);return;}
   for(let i=0;i<samples;i++){if(beforeSample){beforeSample(i);renderer.shadowMap.needsUpdate=true;}renderSample(i);}
-  present(samples);
+  present();
 }
 renderer.shadowMap.autoUpdate=false;
 /* Low-end hardware: while the scene keeps changing frame after frame (a drag, an orbit, the embed following the
@@ -138,7 +140,7 @@ function startLoop(){(function loop(now){
   if(!accEnsure(dbs.x,dbs.y)){hookAll();renderer.shadowMap.needsUpdate=true;renderer.setRenderTarget(null);renderer.render(scene,camera);ACC.n=ACC.max;return;}
   const per=ACC.n===0?ACC.first:(dt>SLOW_MS*1.5&&!window.__noAdapt?1:2);
   for(let k=0;k<per&&ACC.n<max;k++){renderSample(ACC.n);ACC.n++;}
-  present(ACC.n);
+  present();
 })();}
 
 const DOF_SAMPLES=192;

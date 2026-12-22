@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
 import {DenoiseMaterial,GradientEquirectTexture,PhysicalCamera,ShapedAreaLight,WebGLPathTracer} from 'three-gpu-pathtracer';
-import {RT,glareAmt} from '../devices/rt.js';
+import {RT} from '../devices/rt.js';
+import {M} from '../devices/materials.js';
 import {lightTan} from '../lights/mods.js';
+import {DOF_SAMPLES,renderNow} from './accumulation.js';
 import {LIGHT_SCALE,camera,overlays,renderer,req,scene} from './renderer.js';
 import {ground,hemi,lightRoot,pivot,wall} from './stage.js';
-import {byId,floorOn as floorShown,state,view} from '../state/state.js';
+import {floorOn as floorShown,state,view} from '../state/state.js';
 import {D2R,V3,mkCanvas} from '../util.js';
 import {paintGradient} from './backgrounds.js';
 import {apertureCm,dof,dofOn,focusDistance} from './lens.js';
@@ -18,7 +20,8 @@ import {reflectionLayer,reflectionPlane} from './reflection.js';
      irradiance (E = intensity * LIGHT_SCALE); the environment is the raster view's grey studio sweep (the room of
      environment.js, so metal reflects the same bright, even surroundings) with a photographed studio HDRI (Poly Haven,
      CC0) laid over it (max), which adds real softbox highlights; it stands in for hemisphere + reflection environment;
-   - screens become emissive glass (MeshBasic does not emit here), glare / contact-shadow decals and overlays hide;
+   - screens become emissive (MeshBasic does not emit here), glare / contact-shadow decals and overlays hide. They light
+     the scene; their own pixels come from the rasteriser afterwards (screenLayer), so a screenshot's colours are exact;
    - clearcoat materials are swapped for coat-less copies: this path tracer renders clearcoat black;
    - with the floor on and a solid / gradient background, an opaque floor disc replaces the shadow catcher (real
      contact shadows). It is calibrated like one (calibrateFloor): an albedo map plus a self-glow map that fills in
@@ -33,7 +36,7 @@ import {reflectionLayer,reflectionPlane} from './reflection.js';
      mapping). */
 const SHAPES={softbox:[1.25,.85],strip:[.3,1.5],window:[1,1.3],octa:[1,1,true],umbrella:[1,1,true],dish:[1,1,true],
   flash:[1,1,true],reflector:[1,1,true],bulb:[1,1,true],overcast:[1,1,true]};
-const ENV_SCALE=1,SCREEN_GLOW=.9,SCREEN_SPEC=.35,PT_TEX_BUDGET=512*1024*1024,HDRI='hdri/photo_studio_01_1k.hdr',ENV_MEAN=.45;  // ENV_MEAN: the HDRI's average radiance before it is laid over the sweep
+const ENV_SCALE=1,SCREEN_GLOW=1,PT_TEX_BUDGET=512*1024*1024,HDRI='hdri/photo_studio_01_1k.hdr',ENV_MEAN=.45;  // ENV_MEAN: the HDRI's average radiance before it is laid over the sweep
 // the raster room's sweep (environment.js roomMat), sRGB stops over the equirect's v (0 = zenith)
 const ROOM=[[0,'#d6d8dc'],[.45,'#bcc0c5'],[.52,'#9fa3a9'],[1,'#8a8e94']];
 const PREVIEW_SAMPLES=64,PREVIEW_SCALE=.5,FLOOR_SOLID=1.6,FLOOR_FADE=6,FLOOR_RIM=.8,TRACE_TILE_PX=1e6,TRACE_QUEUE=2;  // floor: full shadows to FLOOR_SOLID x fit radius, none (plain background) at FLOOR_FADE x, the disc's radius; alpha fades over the outer 1 - FLOOR_RIM of it
@@ -185,17 +188,17 @@ function setupStudio(env){
   const extra=new THREE.Group();scene.add(extra);
   let lights=[],floor=null,fmat=null,falbedo=null,fglow=null,R0=0;
   function refresh(){
+    extra.visible=true;
     const R=view.fitRadius;
     set(lightRoot,'visible',false);set(hemi,'visible',false);set(ground,'visible',false);set(wall,'visible',false);set(reflectionPlane,'visible',false);
     overlays.forEach(o=>set(o,'visible',false));
-    RT.forEach((o,id)=>{
-      const gd=byId(id),ga=gd?glareAmt(gd):1;  // the cover glass reflection's amount scales the screen's specular
+    RT.forEach(o=>{
       o.holder.traverse(x=>{if(x.userData.ao||x===o.glare||(x.material&&x.material.userData.glare))set(x,'visible',false);});  // every glare layer (the foldable's cover has its own)
       // an imported model's screen only where one is marked (o.screen); its other materials are the file's
       if(!o.model||o.screen)[[o.screen,o.custom?o.mats.custom:o.mats.screen],...(o.mats.chrome.map?[[null,o.mats.chrome]]:[])].forEach(([meshArg,src])=>{
-        const key=src.uuid+'|'+ga+'|'+(o.custom?1:0);let glow=glows.get(key);
+        const key=src.uuid+'|'+(o.custom?1:0);let glow=glows.get(key);
         if(!glow){glow=new THREE.MeshPhysicalMaterial({color:0x000000,emissive:0xffffff,emissiveMap:src.map,emissiveIntensity:SCREEN_GLOW,
-          roughness:.06,specularIntensity:SCREEN_SPEC*ga,map:o.custom?src.map:null,transparent:!!o.custom,alphaTest:o.custom?.01:0,side:src.side});glows.set(key,glow);added.add(glow);}
+          roughness:.06,specularIntensity:0,map:o.custom?src.map:null,transparent:!!o.custom,alphaTest:o.custom?.01:0,side:src.side});glows.set(key,glow);added.add(glow);}
         const targets=meshArg?[meshArg]:[];if(!meshArg)o.holder.traverse(x=>{if(x.material===src)targets.push(x);});
         targets.forEach(m=>set(m,'material',glow));
       });
@@ -231,8 +234,10 @@ function setupStudio(env){
     lights.forEach(l=>extra.remove(l));lights=studioLights();lights.forEach(l=>extra.add(l));
   }
   refresh();
-  const undoAll=()=>{floorCal=null;scene.remove(extra);for(let i=undo.length-1;i>=0;i--){const [o,k,v]=undo[i];o[k]=v;}added.forEach(a=>a.dispose&&a.dispose());};
-  undoAll.refresh=refresh;
+  // suspend: the live scene as it was, until the next refresh (a session's raster passes between its frames)
+  const restore=()=>{extra.visible=false;for(let i=undo.length-1;i>=0;i--){const [o,k,v]=undo[i];o[k]=v;}};
+  const undoAll=()=>{floorCal=null;scene.remove(extra);restore();added.forEach(a=>a.dispose&&a.dispose());};
+  undoAll.refresh=refresh;undoAll.suspend=restore;
   return undoAll;
 }
 /* Floor calibration, once the path tracer has the scene (setScene). The floor is a shadow catcher: an albedo map
@@ -276,19 +281,27 @@ function lightsAt(lights,p){
   }
   return t;
 }
-// three's NeutralToneMapping (Khronos PBR Neutral), and its inverse: the radiance that maps to colour bg
+/* The photo's tone curve: Khronos PBR Neutral with two changes, and its inverse (preTone: the radiance that maps to
+   colour bg). Neutral subtracts up to .04 at the dark end (it assumes a 4 % reflection on everything): dark UI and dark
+   metal were crushed, so there is no such toe here. And its highlight roll-off starts at .76, which turned a white
+   screen into 236: here it starts at KNEE. In the shader it stands in for three's CustomToneMapping (present). */
+const KNEE=.92;
+{const chunk=THREE.ShaderChunk.tonemapping_pars_fragment,id='vec3 CustomToneMapping( vec3 color ) { return color; }';
+  if(!chunk.includes(id))console.warn('pathtrace: CustomToneMapping not found, photos come out without the highlight roll-off');
+  THREE.ShaderChunk.tonemapping_pars_fragment=chunk.replace(id,`vec3 CustomToneMapping( vec3 color ) {
+	color *= toneMappingExposure; float p = max( color.r, max( color.g, color.b ) ); if ( p < ${KNEE} ) return color;
+	float d = 1.0 - ${KNEE}; float np = 1.0 - d * d / ( p + d - ${KNEE} ); color *= np / p;
+	return mix( color, vec3( np ), 1.0 - 1.0 / ( 0.15 * ( p - np ) + 1.0 ) );
+}`);}
 function neutral(c,ex){
-  let r=c.r*ex,g=c.g*ex,b=c.b*ex;const x=Math.min(r,g,b),off=x<.08?x-6.25*x*x:.04;r-=off;g-=off;b-=off;
-  const sc=.76,peak=Math.max(r,g,b);if(peak<sc)return [r,g,b];
-  const d=.24,np=1-d*d/(peak+d-sc),k=np/peak,m=1-1/(.15*(peak-np)+1);
+  let r=c.r*ex,g=c.g*ex,b=c.b*ex;const sc=KNEE,peak=Math.max(r,g,b);if(peak<sc)return [r,g,b];
+  const d=1-sc,np=1-d*d/(peak+d-sc),k=np/peak,m=1-1/(.15*(peak-np)+1);
   return [r*k+(np-r*k)*m,g*k+(np-g*k)*m,b*k+(np-b*k)*m];
 }
 function preTone(bg){
-  const ex=renderer.toneMappingExposure,m=Math.min(bg.r,bg.g,bg.b),c=bg.clone();
-  // below the compression knee Neutral only subtracts an offset set by the darkest channel: invert it exactly
-  const x=m<.04?Math.sqrt(m)/2.5:m+.04;c.addScalar(x-m).multiplyScalar(1/ex);
-  if(Math.max(bg.r,bg.g,bg.b)+.04<.76)return c;
-  // above it (highlight roll-off, desaturation): fixed-point iteration on the residual. Neutral never reaches 1,
+  const ex=renderer.toneMappingExposure,c=bg.clone().multiplyScalar(1/ex);
+  if(Math.max(bg.r,bg.g,bg.b)<KNEE)return c;
+  // above the knee (highlight roll-off, desaturation): fixed-point iteration on the residual. The curve never reaches 1,
   // and a floor glowing far above the lights would light the devices from below: capped at PRE_MAX, and the export
   // scales the floor pixels by what is missing (fixFloor)
   for(let i=0;i<40;i++){const o=neutral(c,ex);c.r+=bg.r-o[0];c.g+=bg.g-o[1];c.b+=bg.b-o[2];}
@@ -419,9 +432,9 @@ const setDenoise=o=>{ensurePT();Object.keys(o).forEach(k=>{denoise.uniforms[k].v
 function present(threshold){
   denoise.uniforms.threshold.value=threshold!==undefined?threshold:Math.max(.08,.5/Math.sqrt(Math.max(1,pt.samples)));
   denoise.map=pt.target.texture;denoise.transparent=scene.background===null;quad.material=denoise;
-  // Khronos Neutral instead of the live view's ACES: identity up to ~0.8, so dark UI backgrounds, the backdrop colour
-  // and screen colours come out as chosen instead of being crushed by the ACES toe; only highlights roll off
-  const tm=renderer.toneMapping;renderer.toneMapping=THREE.NeutralToneMapping;
+  // the photo's own curve (KNEE) instead of the live view's ACES: identity below the knee, so the backdrop colour and
+  // dark surfaces come out as they are instead of being crushed by the ACES toe; only highlights roll off
+  const tm=renderer.toneMapping;renderer.toneMapping=THREE.CustomToneMapping;
   renderer.setRenderTarget(null);renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(qs,qc);renderer.toneMapping=tm;
 }
 
@@ -518,9 +531,45 @@ async function renderPathTraced(samples,onProgress,budgetMs=60000,backdrop=null,
   if(fix)fixFloor(raw,fix);
   if(fix&&fix.clear)shadowToAlpha(raw,fix);
   // the glossy floor: its reflection (raster, behind the devices' depth) laid over the finished picture
+  if(ses)ses.undo.suspend();  // the raster passes below see the live scene (refresh sets the studio up again)
+  screensOver(raw,opts.subframes);
   const refl=reflectionLayer(raw.width,raw.height);if(refl)raw.getContext('2d').drawImage(refl,0,0);
   if(onProgress)onProgress(1);
   return raw;
+}
+/* The screens as the rasteriser draws them (screenshot, status bar, highlights on the cover glass: the same as in a fast
+   export), laid over the finished picture where a screen covers the whole pixel. The tracer only had their light: its
+   own pixels of them went through tone mapping and 8-bit linear textures and were as sharp as its ~20 samples (white
+   came out 236, text jagged at 3840 px). Everything else is drawn as empty pixels with depth, so what stands in front of a screen stays traced; the edges and what is partly covered (depth of field) keep the traced pixel, blended in from EDGE. */
+const EDGE=.9,SCREEN_SAMPLES=32;
+function screensOver(raw,subs){
+  // M.black: the camera hole, a flat black disc on the screen (0.01 mm over it: the tracer's rays cannot tell them apart)
+  const screens=new Set([M.black]);RT.forEach(o=>{if(!o.model||o.screen){screens.add(o.custom?o.mats.custom:o.mats.screen);if(o.mats.chrome.map)screens.add(o.mats.chrome);}});
+  if(screens.size<2)return;
+  const depths=new Map(),undo=[],set=(o,k,v)=>{undo.push([o,k,o[k]]);o[k]=v;};
+  const restore=()=>{for(let i=undo.length-1;i>=0;i--){const [o,k,v]=undo[i];o[k]=v;}undo.length=0;};
+  // an empty pixel (zero, no coverage; the draw order does not matter), in the layer the material had (polygon offset: the camera hole lies on the screen, materials.js LAYER2)
+  const depthOf=m=>{const q=Array.isArray(m)?m[0]:m,k=(q.polygonOffset?q.polygonOffsetFactor+'/'+q.polygonOffsetUnits:'')+'|'+q.side;
+    if(!depths.has(k))depths.set(k,new THREE.MeshBasicMaterial({color:0,opacity:0,blending:THREE.NoBlending,toneMapped:false,side:q.side,polygonOffset:q.polygonOffset,polygonOffsetFactor:q.polygonOffsetFactor,polygonOffsetUnits:q.polygonOffsetUnits}));return depths.get(k);};
+  const glares=new Set();
+  const prep=()=>{
+    [ground,wall,reflectionPlane].forEach(o=>set(o,'visible',false));
+    scene.traverseVisible(x=>{if(!x.isMesh||!x.material||screens.has(x.material))return;
+      if(x.material.userData.glare){glares.add(x.material);return;}
+      if(x.userData.ao)set(x,'visible',false);else set(x,'material',depthOf(x.material));});
+    // the highlight layer adds light but no coverage: over the bezel it must not count as screen
+    glares.forEach(m=>{if(m.blending!==THREE.CustomBlending){set(m,'blending',THREE.CustomBlending);set(m,'blendSrc',THREE.SrcAlphaFactor);set(m,'blendDst',THREE.OneFactor);set(m,'blendSrcAlpha',THREE.ZeroFactor);set(m,'blendDstAlpha',THREE.OneFactor);}});
+  };
+  const n=dofOn()?DOF_SAMPLES:SCREEN_SAMPLES,K=subs&&subs.n>1?subs.n:0;
+  try{
+    if(K)renderNow(n,i=>{restore();subs.at(Math.min(K-1,Math.floor(i*K/n)));prep();});
+    else{prep();renderNow(n);}
+  }finally{restore();depths.forEach(m=>m.dispose());if(K)subs.at(Math.floor(K/2));}
+  const W=raw.width,H=raw.height,g=raw.getContext('2d'),img=g.getImageData(0,0,W,H),a=img.data;
+  const b=copyCanvas(renderer.domElement).getContext('2d').getImageData(0,0,W,H).data;
+  for(let i=0;i<a.length;i+=4){const c=b[i+3]/255;if(c<=EDGE)continue;
+    const t=(c-EDGE)/(1-EDGE);for(let k=0;k<3;k++)a[i+k]=Math.round(a[i+k]+(b[i+k]-a[i+k])*t);}
+  g.putImageData(img,0,0);
 }
 // The path tracer resamples every texture into one 2D array of a single size (1024 px by default, which blurs the
 // 4096 px screen texture): the largest power of two that keeps the array within PT_TEX_BUDGET bytes, at most 4096.

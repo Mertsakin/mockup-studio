@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {glareU} from '../devices/materials.js';
 import {lightTan} from '../lights/mods.js';
 import {renderer,req,scene} from './renderer.js';
 import {state} from '../state/state.js';
@@ -33,7 +34,7 @@ function envSignature(){return state.ambient.toFixed(2)+'|'+state.lights.map(L=>
 const AREA_MODS=new Set(['softbox','strip','window']);
 function rebuildEnv(){
   envLights.children.slice().forEach(m=>{envLights.remove(m);m.geometry.dispose();m.material.dispose();});
-  roomMat.color.setScalar(.25+.75*state.ambient);
+  roomMat.color.setScalar(.25+.75*state.ambient);glareU.room.value=.25+.75*state.ambient;
   state.lights.forEach(L=>{
     // a softbox, strip box or window has an area light twin for its highlight (render/arealights.js): not here as well
     if(AREA_MODS.has(L.mod)&&L.intensity>0&&!window.__noAreaLights)return;

@@ -24,6 +24,30 @@ const M={
   rubber:new THREE.MeshStandardMaterial({color:lin(0x1b1c1f),roughness:.95,metalness:0}),
   hole:new THREE.MeshBasicMaterial({color:lin(0x020203)})
 };
+/* The cover glass shows highlights, not the room. The studio's even grey sweep (environment.js roomMat) reflected in
+   the glass is a veil over the whole screen: black came out 20,21,22 and a light grey page (#f4f5f7) merged with white.
+   The shader takes away what that sweep alone would reflect (its colour in the mirrored direction x Fresnel x the
+   layer's environment intensity), so a screenshot keeps its colours and only what is brighter than the room (lamps,
+   panels, area lights) shows. glareU.room: the sweep's brightness, set by rebuildEnv. A copy of M.glare keeps the hook
+   (runtime.js applyGlare copies onBeforeCompile). */
+const glareU={room:{value:1}};
+{const at='#include <opaque_fragment>';
+  M.glare.onBeforeCompile=sh=>{
+    sh.uniforms.uGlareRoom=glareU.room;
+    if(!sh.fragmentShader.includes(at)){console.warn('materials: glare chunk not found (three upgrade?)');return;}
+    sh.fragmentShader='uniform float uGlareRoom;\n'+sh.fragmentShader.replace(at,`{
+      vec3 gR = inverseTransformDirection( reflect( - normalize( vViewPosition ), normal ), viewMatrix );
+      float gV = acos( clamp( gR.y, -1.0, 1.0 ) ) / PI;
+      vec3 gRoom = gV < .45 ? mix( vec3( .672, .686, .716 ), vec3( .503, .527, .558 ), gV / .45 )
+        : gV < .52 ? mix( vec3( .503, .527, .558 ), vec3( .347, .366, .397 ), ( gV - .45 ) / .07 )
+        : mix( vec3( .347, .366, .397 ), vec3( .254, .271, .296 ), ( gV - .52 ) / .48 );
+      float gF = specularIntensity * ( .04 + .96 * pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 5.0 ) );
+      vec3 gX = max( vec3( 0.0 ), outgoingLight - gRoom * uGlareRoom * envMapIntensity * gF * 1.1 );
+      outgoingLight = gX * gX / ( gX + .004 );
+    }
+    `+at);
+  };
+}
 function tex(c){const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANISO;return t;}
 /* ---------- procedural surface maps (brushed / bead-blasted metal) ---------- */
 function heightToNormal(h,w,hh,k){
@@ -136,4 +160,4 @@ const LENS_TEX=(function(){
 })();
 M.lensFace=new THREE.MeshPhysicalMaterial(Object.assign({map:LENS_TEX,roughness:.08,metalness:0,clearcoat:1,clearcoatRoughness:.02},LAYER2));  // on the cover glass / the laptop's screen
 
-export {FINISHES,M,applyColorTo,lin,makeMats,tex};
+export {FINISHES,M,applyColorTo,glareU,lin,makeMats,tex};
