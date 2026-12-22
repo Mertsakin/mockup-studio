@@ -55,14 +55,14 @@
    "motion": false,
    "variants": {
     "light": {
-     "thumb": "browser-light.jpg",
      "thumbTr": "browser-light-tr.jpg",
-     "file": "browser-light.mockup.json"
+     "file": "browser-light.mockup.json",
+     "thumb": "browser-light.jpg"
     },
     "dark": {
-     "thumb": "browser-dark.jpg",
      "thumbTr": "browser-dark-tr.jpg",
-     "file": "browser-dark.mockup.json"
+     "file": "browser-dark.mockup.json",
+     "thumb": "browser-dark.jpg"
     }
    }
   },
@@ -260,11 +260,11 @@
      "file": "push-in-light.mockup.json"
     },
     "dark": {
+     "thumb": "push-in-dark.jpg",
+     "preview": "push-in-dark.webm",
      "thumbTr": "push-in-dark-tr.jpg",
      "previewTr": "push-in-dark-tr.webm",
-     "file": "push-in-dark.mockup.json",
-     "thumb": "push-in-dark.jpg",
-     "preview": "push-in-dark.webm"
+     "file": "push-in-dark.mockup.json"
     }
    }
   },

@@ -6,9 +6,10 @@ import {placeReflection} from './reflection.js';
 import {camera,req,scene,shift} from './renderer.js';
 import {comp,ground,groundMat,pivot,wall} from './stage.js';
 import {byId,floorOn,standing,state,view} from '../state/state.js';
+import {ZOOM_MAX,ZOOM_MIN} from '../state/constants.js';
 import {D2R,V3,clamp,wrap} from '../util.js';
 
-const eu=new THREE.Euler();
+const eu=new THREE.Euler(),tmpV=new V3();
 /* ---------- transforms ---------- */
 function refit(){
   const pr=pivot.rotation.clone(),pp=pivot.position.clone();
@@ -20,6 +21,27 @@ function refit(){
     view.fitRadius=Math.max(1,box.getSize(new V3()).length()/2);
   }
   pivot.rotation.copy(pr);pivot.position.copy(pp);
+}
+/* Fills the board with the devices as they are seen from this angle: Yakınlık is set so that they reach FILL of the way
+   from the centre to the frame's edge (FILL_X across: wide devices need less air at their sides). The framing itself (fitRadius) goes by a sphere around the composition, which
+   leaves wide devices small; it stays, since the lights and the floor measure by it. Only where a new framing is asked
+   for: compositions, a lone device's type, "Kadraja sığdır". */
+const FILL=.84,FILL_X=.9;
+function reach(){
+  let m=0;const at=(p,i,mw)=>{tmpV.fromArray(p,i).applyMatrix4(mw).project(camera);m=Math.max(m,Math.abs(tmpV.x)/FILL_X,Math.abs(tmpV.y)/FILL);};
+  const w=camera.view,on=w&&w.enabled;if(on){w.enabled=false;camera.updateProjectionMatrix();}  // the whole frame, not the part on screen
+  RT.forEach(o=>{
+    if(o.model){const p=o.asset.pts,mw=o.fit.matrixWorld;for(let i=0;i<p.length;i+=3)at(p,i,mw);return;}
+    o.holder.traverse(x=>{if(!x.isMesh||!x.visible||x.material.userData.glare||x.userData.ao)return;
+      const a=x.geometry.attributes.position;for(let i=0;i<a.count;i++){tmpV.fromBufferAttribute(a,i).applyMatrix4(x.matrixWorld).project(camera);m=Math.max(m,Math.abs(tmpV.x)/FILL_X,Math.abs(tmpV.y)/FILL);}});
+  });
+  if(on){w.enabled=true;camera.updateProjectionMatrix();}
+  return m;
+}
+function fillFrame(){
+  const S=state.scene;
+  for(let i=0;i<4;i++){applyTransform();const m=reach();if(!(m>0)||Math.abs(m-1)<.01)break;S.zoom=+clamp(S.zoom/m,ZOOM_MIN,ZOOM_MAX).toFixed(3);}
+  applyTransform();
 }
 // Re-framing recentres and rescales the whole composition, so with several devices it would visibly move the ones
 // the user already placed. Edits re-frame only a lone device; "Kadraja sığdır", compositions and templates always do.
@@ -36,7 +58,6 @@ function boxOf(include){
   pivot.rotation.copy(pr);pivot.position.copy(pp);comp.position.copy(cp);scene.updateMatrixWorld(true);
   return box;
 }
-const tmpV=new V3();
 function extents(){
   let minY=Infinity,minZ=Infinity;
   RT.forEach(o=>{
@@ -144,4 +165,4 @@ function reorderView(from,to){if(from===to)return;const S=state.scene;
   qa.setFromEuler(eu.set(S.rx*D2R,S.ry*D2R,S.rz*D2R,from));eu.setFromQuaternion(qa,to);
   S.rx=+(eu.x/D2R).toFixed(3);S.ry=+(eu.y/D2R).toFixed(3);S.rz=+(eu.z/D2R).toFixed(3);}
 
-export {applyTransform,orbit,reorderView,viewToComp,autoRefit,camDist,compBox,deviceBox,refit};
+export {applyTransform,orbit,reorderView,viewToComp,autoRefit,camDist,compBox,deviceBox,fillFrame,refit};

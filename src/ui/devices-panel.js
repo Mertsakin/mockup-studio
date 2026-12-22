@@ -6,7 +6,7 @@ import {applyGlare,buildRT,disposeRT,rebuild} from '../devices/runtime.js';
 import {scrollScreen,scrollScreens,setScreenTexture,updateChrome} from '../devices/screen.js';
 import {camera,canvas,req} from '../render/renderer.js';
 import {comp} from '../render/stage.js';
-import {applyTransform,autoRefit,compBox,deviceBox,refit} from '../render/transform.js';
+import {applyTransform,autoRefit,compBox,deviceBox,fillFrame,refit} from '../render/transform.js';
 import {COLORS,COMPS,DEFAULT_MODEL_CM,DEFAULT_SCENE,SCALE_MIN,TYPES,ZOOM_MIN,typeName} from '../state/constants.js';
 import {floorOn,newDevice,sel,standing,state} from '../state/state.js';
 import {parseV} from './controls.js';
@@ -41,7 +41,7 @@ Object.entries(TYPES).forEach(([k,n])=>{
   b.addEventListener('click',()=>{const d=sel();if(d.type===k)return;
     const solo=state.devices.length===1;d.type=k;
     if(solo){Object.assign(state.scene,DEFAULT_SCENE[k],{zoom:1,panX:0,panY:0});}
-    rebuild(d,solo);syncAll();});
+    rebuild(d,solo);if(solo&&!state.pano)fillFrame();syncAll();});
   typeGrid.appendChild(b);
 });
 $('#addDevice').addEventListener('click',()=>{
@@ -52,16 +52,18 @@ $('#addDevice').addEventListener('click',()=>{
 function addDeviceOf(d){
   state.devices.push(d);const o=buildRT(d);state.selected=d.id;
   // Centred on the artboard: on the camera's axis (the full frame's centre, whatever the pan, Yakınlık or the part of
-  // the board on screen), just in front of the other devices. The framing stays put, so devices already
-  // placed keep their spot; a device too big for the view is fitted by pulling the camera back (Yakınlık, real
-  // proportions kept), and only scaled down if Yakınlık is already at its minimum.
+  // the board on screen), just in front of the other devices, or behind them when it would
+  // hide them all (wider and taller: a laptop added to a phone). The framing stays put, so devices already placed keep
+  // their spot; when the new one is too big for the view, the whole composition is framed anew (real proportions
+  // kept). In a panorama, whose framing its boards share, Yakınlık and then the device's scale make it fit.
   autoRefit();applyTransform();
-  // in front of the others along the view (no interpenetration, the new one is on top and easy to grab)
+  // clear of the others along the view: no interpenetration
   // world boxes of the meshes, contact-shadow planes left out
   const boxOf=h=>{const b=new THREE.Box3();h.updateWorldMatrix(true,true);h.traverse(x=>{if(x.isMesh&&!x.userData.ao)b.expandByObject(x);});return b;};
   let z=0;
   if(state.devices.length>1){const ob=new THREE.Box3();RT.forEach((r,id)=>{if(id!==d.id)ob.union(boxOf(r.holder));});
-    const nb=boxOf(o.holder);z=ob.max.z+(nb.max.z-nb.min.z)/2+1;}
+    const nb=boxOf(o.holder),half=(nb.max.z-nb.min.z)/2+1,big=nb.max.x-nb.min.x>ob.max.x-ob.min.x&&nb.max.y-nb.min.y>ob.max.y-ob.min.y;
+    z=big?ob.min.z-half:ob.max.z+half;}
   const at=comp.worldToLocal(new THREE.Vector3(0,0,z));
   d.px=+at.x.toFixed(1);d.py=+at.y.toFixed(1);d.pz=+at.z.toFixed(1);applyTransform();
   const stand=()=>{if(standing()&&floorOn())settleModel(d);};  // on the floor the others stand on
@@ -71,11 +73,12 @@ function addDeviceOf(d){
     const b=boxOf(o.holder),q=new THREE.Vector3();let m=0;
     for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z]){q.set(x,y,z).project(cam);m=Math.max(m,Math.abs(q.x),Math.abs(q.y));}
     return m;};
-  const z0=state.scene.zoom;
-  for(let i=0;i<4;i++){const m=extent();if(m<=.85||state.scene.zoom<=ZOOM_MIN)break;state.scene.zoom=+Math.max(ZOOM_MIN,state.scene.zoom*.85/m).toFixed(3);applyTransform();}
-  const m=extent();if(m>.85){d.scale=+Math.max(SCALE_MIN,d.scale*.85/m).toFixed(3);applyTransform();stand();}
+  const z0=state.scene.zoom,alone=state.devices.length<2;let back=false;
+  if(!state.pano&&(alone||extent()>.85)){back=!alone;refit();state.scene.panX=state.scene.panY=0;fillFrame();}
+  else for(let i=0;i<4;i++){const m=extent();if(m<=.85||state.scene.zoom<=ZOOM_MIN)break;state.scene.zoom=+Math.max(ZOOM_MIN,state.scene.zoom*.85/m).toFixed(3);applyTransform();}
+  const m=state.pano?extent():0;if(m>.85){d.scale=+Math.max(SCALE_MIN,d.scale*.85/m).toFixed(3);applyTransform();stand();}
   $('#placeDetails').open=true;syncAll();
-  toast(t('{d} eklendi',{d:t(typeName(d))})+(state.scene.zoom<z0-1e-3?'. '+t('Sığması için kamera geri çekildi.'):''));
+  toast(t('{d} eklendi',{d:t(typeName(d))})+(back||state.scene.zoom<z0-1e-3?'. '+t('Sığması için kamera geri çekildi.'):''));
   return o;
 }
 /* ---------- imported 3D models (devices/model.js): a device of type 'model' */
@@ -125,7 +128,7 @@ makeSlider($('#scrollSlot'),{id:'d-scroll',k:'scroll',l:t('Kaydırma'),min:0,max
 $('#scrollSlot').appendChild($('#scrollAll'));
 $('#scrollAll').addEventListener('click',()=>{const f=sel().scroll;state.devices.forEach(d=>{if(scrollScreens(d))scrollScreen(d,f);});});
 $('#resetDevice').addEventListener('click',()=>{Object.assign(sel(),{px:0,py:0,pz:0,rx:0,ry:0,rz:0,scale:1});autoRefit();applyTransform();syncAll();});
-$('#fitBtn').addEventListener('click',()=>{refit();state.scene.zoom=1;state.scene.panX=0;state.scene.panY=0;applyTransform();syncSliders();});
+$('#fitBtn').addEventListener('click',()=>{refit();state.scene.zoom=1;state.scene.panX=0;state.scene.panY=0;if(state.pano)applyTransform();else fillFrame();syncSliders();});
 
 const compWrap=$('#comps');
 COMPS.forEach(c=>{
@@ -144,7 +147,7 @@ function applyComp(c){
   [...RT.keys()].forEach(disposeRT);
   state.devices=next;state.selected=next[next.length-1].id;
   Object.assign(state.scene,{zoom:1,panX:0,panY:0},c.scene);
-  state.devices.forEach(buildRT);refit();applyTransform();
+  state.devices.forEach(buildRT);refit();if(state.pano||(c.scene&&c.scene.zoom!=null))applyTransform();else fillFrame();  // a composition with its own Yakınlık keeps it
   $('#placeDetails').open=state.devices.length>1;syncAll();
 }
 /* ---------- swatches ---------- */

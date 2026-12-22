@@ -29,16 +29,16 @@ function block(v,{x,y,w,kicker,title,sub,size=.046,align='left',ar=16/9}){
 const TEMPLATES=[
   // ---------- açılış görseli (16:9)
   {id:'studio',n:'Stüdyo',goal:'land',d:'Dizüstü ve telefon, kesintisiz fon',W:1280,H:720,
-    v:v=>({ratio:'16:9',bg:sweep[v],lights:v==='dark'?'Dramatik':'Stüdyo',settle:true,scene:{rx:10,ry:v==='dark'?20:-16,zoom:1.05},
+    v:v=>({ratio:'16:9',bg:sweep[v],lights:v==='dark'?'Dramatik':'Stüdyo',settle:true,scene:{rx:10,ry:v==='dark'?20:-16,zoom:1.32},
       devices:[{type:'laptop',img:S+'studio-laptop.png',colorKey:col(v)},{type:'phone',px:v==='dark'?-19:19,pz:7,ry:v==='dark'?18:-18,img:phoneShot(v),colorKey:col(v)}]})},
   {id:'hero',n:'Başlıklı hero',goal:'land',d:'Solda başlık, sağda telefon',W:1280,H:720,
     v:v=>({ratio:'16:9',bg:fade[v],lights:lights[v],scene:{rx:4,ry:-24,zoom:.82,panX:.2},devices:[{type:'phone',img:phoneShot(v),colorKey:col(v)}],
       texts:block(v,{x:.29,y:.43,w:.44,kicker:'YENİ SÜRÜM',title:'Ekibin için\ntek çalışma alanı',sub:'Görevler, takvim ve notlar\nbir arada, her cihazda.'})})},
   {id:'browser',n:'Tarayıcı penceresi',goal:'land',d:'Sitenin kendisi, sade fon',W:1280,H:720,
-    v:v=>({ratio:'16:9',bg:v==='dark'?{bg:'solid',solid:'#141518'}:{bg:'solid',solid:'#e9ebef'},lights:lights[v],scene:{rx:3,ry:14,zoom:1.08},
+    v:v=>({ratio:'16:9',bg:v==='dark'?{bg:'solid',solid:'#141518'}:{bg:'solid',solid:'#e9ebef'},lights:lights[v],scene:{rx:3,ry:14,zoom:1.32},
       devices:[{type:'browser',img:S+'studio-monitor.png',theme:v}]})},
   {id:'desk',n:'Masa başı',goal:'land',d:'Monitör, dizüstü ve telefon',W:1280,H:720,
-    v:v=>({ratio:'16:9',bg:v==='dark'?sweep.dark:{bg:'solid',solid:'#eceae6'},lights:v==='dark'?'Dramatik':'Stüdyo',settle:true,scene:{rx:8,ry:0,zoom:1},
+    v:v=>({ratio:'16:9',bg:v==='dark'?sweep.dark:{bg:'solid',solid:'#eceae6'},lights:v==='dark'?'Dramatik':'Stüdyo',settle:true,scene:{rx:8,ry:0,zoom:1.5},
       devices:[{type:'monitor',img:S+'studio-monitor.png',colorKey:col(v)},{type:'laptop',px:-31,py:-10.25,pz:8,ry:22,img:S+'studio-laptop.png',colorKey:col(v)},
         {type:'phone',px:27,py:-12.6,pz:10,ry:-22,img:phoneShot(v),colorKey:col(v)}]})},
   // ---------- mağaza seti (App Store 6,9", 5 ekran)
@@ -66,7 +66,7 @@ const TEMPLATES=[
       texts:block(v,{x:.5,y:.83,w:.84,title:'Her şey\ntek bir yerde',sub:'Şimdi indir, ücretsiz dene.',size:.085,align:'center',ar:9/16})})},
   // ---------- video (hareketli)
   {id:'push-in',n:'Yaklaşarak giriş',goal:'video',d:'Kamera yaklaşır, cihazlar sahnede',W:1280,H:720,dur:5,
-    v:v=>({ratio:'16:9',bg:sweep[v],lights:v==='dark'?'Dramatik':'Stüdyo',settle:true,scene:{rx:10,ry:-16,zoom:1.05},
+    v:v=>({ratio:'16:9',bg:sweep[v],lights:v==='dark'?'Dramatik':'Stüdyo',settle:true,scene:{rx:10,ry:-16,zoom:1.28},
       devices:[{type:'laptop',img:S+'studio-laptop.png',colorKey:col(v)},{type:'phone',px:19,pz:7,ry:-18,img:phoneShot(v),colorKey:col(v)}],
       motion:[{to:'cam',preset:'c-push'}]})},
   {id:'float-title',n:'Süzülen başlık',goal:'video',d:'Telefon süzülür, başlık kelime kelime gelir',W:540,H:960,dur:5,

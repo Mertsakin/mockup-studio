@@ -417,6 +417,17 @@ canvas.picking{cursor:crosshair!important}
   html.drawer-left .main>.panel.left,html.drawer-right .main>.panel.right{transform:none;visibility:visible}
   html .topbar{padding:0 6px}
   html .topbar .modes button{padding:0 8px}
+  /* messages at the bottom, above the dock: at the top they covered the export hint and the drawers' headings */
+  .toast{top:auto;bottom:116px;transform:translate(-50%,8px)}
+}
+/* a phone held upright: no presentation button (it stays in the artboard's menu), tighter buttons; without this the
+   page was wider than the screen and the inspector's drawer was cut off */
+@media (max-width:480px){
+  html .topbar #presentBtn{display:none}
+  html .topbar{gap:0;padding:0 4px}
+  html .topbar .appbtn{padding:0 4px}
+  html .topbar .modes{min-width:0}
+  html .topbar .modes button{padding:0 6px}
 }
 @media (max-width:820px) and (prefers-reduced-motion:reduce){.main>.panel{transition:none}}
 @media (prefers-reduced-motion:reduce){.toast,.switch span,.switch span::after,.tg,.tg::after,.tip{transition:none}}

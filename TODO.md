@@ -29,7 +29,7 @@ On maddenin hepsi onaylandı; her madde ayrı commit, önce/sonra görselleri `a
 - [x] 6. Fotoğraf kalitesinde şeffaf PNG'nin açık gri kenarı.
 - [x] 7. Dizüstü doku sızıntısı.
 - [x] 8. Otomatik testler (renk, bellek, referans sahneler, CI), kararsız sunum testi.
-- [ ] 9. Geniş cihazlarda kadraj, telefon düzeni.
+- [x] 9. Geniş cihazlarda kadraj, telefon düzeni.
 - [ ] 10. Kamera lensi, flaş ve pah ayrıntısı.
 
 ## Faz 1 (8 Aralık 2026 kararı) · kapandı
