@@ -33,13 +33,16 @@ try{
   for(let i=0;i<30;i++){await wait(150);seen.add((await st()).active);if(i===9)await p.screenshot({path:'renders/sira-sunum.png'});}
   ok(seen.size>=2,'the boards change as the sequence plays ('+[...seen].join(', ')+')');
   ok(await ev(()=>!document.querySelector('.panel-right,#insp')||getComputedStyle(document.querySelector('#timeline')).display==='none'),'the timeline is hidden in the presentation');
-  // ← / →: the clips
-  await ev(()=>window.__app('SEQ').seek(0));await wait(100);await ev(()=>window.__app('SEQ').play());
-  await p.keyboard.press('ArrowRight');for(let i=0;i<10;i++){await wait(150);s=await st();if(/2 \/ 3/.test(s.n))break;}  // the bar follows within a quarter second
-  ok(s.active===ids[1]&&/2 \/ 3/.test(s.n)&&s.playing,'→ jumps to the second clip and keeps playing ('+s.n+')');
-  await p.keyboard.press('ArrowLeft');await wait(150);await p.keyboard.press('ArrowLeft');
-  for(let i=0;i<10;i++){await wait(150);s=await st();if(/3 \/ 3/.test(s.n))break;}  // the bar follows within a quarter second
-  ok(s.active===ids[2]&&/3 \/ 3/.test(s.n),'← twice wraps to the last clip '+JSON.stringify(s)+' '+ids);
+  // ← / →: the clips. The playhead follows the clock, so on a busy machine it can move on by a clip between two steps of
+  // this test: the key and what it did are read in one go, and the bar and the board are looked at with playback stopped
+  const press=(key,from)=>ev(([key,from])=>{const S=window.__app('SEQ');if(from!=null)S.seek(from);if(!S.playing())S.play();
+    window.dispatchEvent(new KeyboardEvent('keydown',{key,code:key,bubbles:true,cancelable:true}));const r={i:S.clipNow().i,playing:S.playing()};S.stop();return r;},[key,from]);
+  const shown=async re=>{for(let i=0;i<40;i++){s=await st();if(re.test(s.n))break;await wait(100);}};
+  let j=await press('ArrowRight',0);await shown(/2 \/ 3/);
+  ok(j.i===1&&j.playing&&s.active===ids[1]&&/2 \/ 3/.test(s.n),'→ jumps to the second clip and keeps playing ('+s.n+')');
+  await press('ArrowLeft');j=await press('ArrowLeft');await shown(/3 \/ 3/);
+  ok(j.i===2&&j.playing&&s.active===ids[2]&&/3 \/ 3/.test(s.n),'← twice wraps to the last clip ('+s.n+')');
+  await ev(()=>window.__app('SEQ').play());
   // S: the boards one by one, and back
   await p.keyboard.press('s');await wait(300);s=await st();
   ok(s.seq==='false'&&!s.playing&&/^\d \/ 3$/.test(s.n),'S: the boards one by one ('+s.n+')');

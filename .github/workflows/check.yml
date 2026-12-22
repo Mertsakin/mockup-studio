@@ -1,0 +1,23 @@
+# Lint, build and the browser tests on every push to main and every pull request (standard runner: free for a public repository)
+name: check
+on:
+  push: {branches: [main]}
+  pull_request:
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency: {group: "check-${{ github.ref }}", cancel-in-progress: true}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test -- check build regress i18n recents timeline
+        env: {JOBS: 2}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: {name: test-output, path: "renders/tests/*.log\nrenders/regress/", retention-days: 7}

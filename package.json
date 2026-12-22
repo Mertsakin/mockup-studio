@@ -8,6 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "check": "eslint .",
+    "test": "node tools/test-all.mjs",
+    "regress:test": "node tools/regress/test-regress.mjs",
     "render": "node tools/render-harness/harness.js renders/out.png tools/render-harness/scenes/default.js",
     "build:site": "node tools/site/build.mjs",
     "storage:dev": "wrangler dev -c services/storage/wrangler.toml --local --port 8787",

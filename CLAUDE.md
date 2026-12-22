@@ -13,6 +13,8 @@ npm run build          # dist/ (göreli yollar, herhangi bir klasörden açılı
 npm run check          # ESLint: tanımsız isim, kullanılmayan değişken, import hataları
 npm run render         # headless Chromium render -> renders/out.png (ilk sefer: npx playwright install chromium)
 npm run build:site     # yayın: site/ (açılış sayfası kökte, stüdyo /studio/); VITE_CAPTURE_URL=… ile yakalama servisi
+npm test               # hesap gerektirmeyen tüm testler, kendi dev sunucusuyla (tools/test-all.mjs; `npm test -- regress present` yalnızca bunlar; günlükler renders/tests/)
+npm run regress:test   # görüntü güvencesi: ekran görüntüsünün renkleri, GPU belleği, 9 referans sahne (tools/regress/ref; yazılımla çizilir, UPDATE=1 yeniler, PHOTO=1 fotoğraf kalitesi renkleri ve şeffaf kenar)
 npm run timeline:test  # Canlandır zaman çizelgesi (anahtar seçimi, taşıma, kart, pano, yakınlaştırma): headless Chromium, dev sunucusu 5173'te açıkken
 npm run locale:test    # mağaza yerelleştirmesi (dil başına metin, ekran, yazı tipi, sağdan sola) uçtan uca; dev sunucusu açıkken -> renders/store-locale-ja|ar.png
 npm run i18n:test      # İngilizce arayüz: ?lang=en ile açılan stüdyoda Türkçe kalmış metin taraması, Türkçe tarayıcıda Türkçe, başka tarayıcıda İngilizce; dev sunucusu açıkken (adres argüman olabilir)
@@ -28,6 +30,8 @@ npm run storage:dev    # depolama Worker'ı, yerel R2 (:8787); ayarlar services/
 npm run accounts:test  # yetki (satır düzeyinde) ve Worker testleri; giriş: node tools/accounts/test-signin.mjs
 ```
 Stüdyo yerel Supabase'e `npm run dev:accounts` ile bağlanır (`--mode accounts`, `.env.accounts.local`; örnek `.env.example`); hesaplı yapıda stüdyo `/studio/` altındadır (http://localhost:5177/studio/, kök oraya yönlenir) ve her sayfanın kendi adresi vardır (aşağıda `ui/router.js`). Düz `npm run dev`, render düzeneği ve üretim araçları hesapsız açılır (giriş kapısı yok); `vite build` bu dosyayı okumaz.
+
+GitHub Actions (`.github/workflows/check.yml`) main'e her push'ta ve her PR'da lint, derleme ve hızlı testleri çalıştırır (herkese açık depo: ücretsiz). Görünümü bilerek değiştirince `UPDATE=1 npm run regress:test` ile referansları yenile, PNG'lere bak, aynı commit'e koy.
 
 Her görsel değişiklikten sonra **render alıp PNG'ye bak**. Ayrıntılar ve sınırlar: `tools/render-harness/README.md`.
 
