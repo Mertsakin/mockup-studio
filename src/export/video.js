@@ -17,6 +17,7 @@ import {holdHistory} from '../ui/history.js';
 import {invalidateLayout,layout,paintBg,paintItems} from '../ui/layout.js';
 import {toast} from '../ui/toast.js';
 import {ui} from '../ui/ui-state.js';
+import {keepAwake} from '../ui/awake.js';
 import {fmt,t as tx} from '../lang.js';
 import {$,$$,mkCanvas} from '../util.js';
 import {exportSize,offer} from './export.js';
@@ -247,7 +248,7 @@ let running=false;
 async function go(){
   $('#videoSetup').hidden=true;$('#videoRun').hidden=false;$('#vSave').hidden=true;$('#vStop').textContent=tx('İptal');
   $('#videoTitle').textContent=tx('Video hazırlanıyor');$('#vBar').style.width='0';
-  cancel=false;running=true;const t0=performance.now();
+  cancel=false;running=true;const t0=performance.now(),sleep=keepAwake();  // also in a background tab
   try{
     blob=await renderVideo((i,n)=>{
       const el=(performance.now()-t0)/1000,eta=el/i*(n-i);
@@ -261,7 +262,7 @@ async function go(){
   }catch(e){
     running=false;scrim.hidden=true;console.warn('Video dışa aktarılamadı:',e);
     toast(tx(e&&e.message==='codec'?'Bu boyutta video kodlanamıyor. 1080 px dene.':'Video oluşturulamadı. Daha küçük bir çözünürlük dene.'));
-  }
+  }finally{sleep();}
 }
 const stamp=()=>{const d=new Date(),z=x=>String(x).padStart(2,'0');return d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'-'+z(d.getHours())+z(d.getMinutes());};
 $$('#vSrc button').forEach(b=>b.addEventListener('click',()=>{X.source=b.dataset.v;syncSetup();}));

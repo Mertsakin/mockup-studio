@@ -7,6 +7,7 @@
    (via onProgress), so the render stops there and its own finally blocks restore the scene. isCancel(e) tells it apart.
    The card fades in after a moment (CSS): a fast export that ends sooner never flashes it. */
 import {t} from '../lang.js';
+import {keepAwake,paint} from './awake.js';
 
 const CANCEL='cancel';
 const isCancel=e=>!!e&&e.message===CANCEL;
@@ -28,7 +29,7 @@ function busy(title,{stage=stageOf}={}){
   if(!el)build();
   const $=s=>el.querySelector(s),bar=$('.busy-prog'),fill=bar.firstChild,btn=$('button');
   let cancelled=false,t0=0,p0=0,last=0;
-  const prevFocus=document.activeElement;
+  const prevFocus=document.activeElement,sleep=keepAwake();  // the work goes on when the tab goes to the background
   $('.busy-title').textContent=title;$('.busy-step').textContent='';btn.disabled=false;btn.textContent=t('Vazgeç');
   el.hidden=false;btn.focus({preventScroll:true});
   btn.onclick=()=>{cancelled=true;btn.disabled=true;btn.textContent=t('Durduruluyor…');};
@@ -51,10 +52,8 @@ function busy(title,{stage=stageOf}={}){
     // a batch: item i of n; the bar and the time left start over for each
     step(i,n,name){$('.busy-step').textContent=n>1?(i+1)+' / '+n:'';if(name)$('.busy-title').textContent=title+': '+name;last=0;progress(null);},
     get cancelled(){return cancelled;},
-    close(){el.hidden=true;el.onkeydown=null;btn.onclick=null;if(prevFocus&&prevFocus.focus)prevFocus.focus({preventScroll:true});}
+    close(){sleep();el.hidden=true;el.onkeydown=null;btn.onclick=null;if(prevFocus&&prevFocus.focus)prevFocus.focus({preventScroll:true});}
   };
 }
-// two frames: the card is on screen before a synchronous render blocks the page
-const paint=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
 
 export {busy,isCancel,paint};
