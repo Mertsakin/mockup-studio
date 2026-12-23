@@ -13,6 +13,7 @@ const SUITES={
   build:['npx','vite','build','--outDir',path.join(LOGS,'dist'),'--emptyOutDir','--logLevel','warn'],
   regress:['node','tools/regress/test-regress.mjs','URL'],
   i18n:['node','tools/i18n/test-ui-lang.mjs','URL'],
+  export:['node','tools/export/test-export.mjs','URL'],
   timeline:['node','tools/timeline/test-keys.mjs','URL'],
   recents:['node','tools/welcome/test-recents.mjs','URL'],
   locale:['node','tools/i18n/test-store-locale.mjs','URL'],

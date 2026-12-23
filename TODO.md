@@ -32,6 +32,16 @@ On maddenin hepsi onaylandı; her madde ayrı commit, önce/sonra görselleri `a
 - [x] 9. Geniş cihazlarda kadraj, telefon düzeni.
 - [x] 10. Kamera lensi, flaş ve pah ayrıntısı.
 
+## Dışa aktarım turu (23 Aralık 2026) · dal `feat/export-polish`
+
+Malzeme ve referans fotoğraf çalışması iptal edildi (cihazların görünümü olduğu gibi kalıyor); odak dışa aktarım.
+
+- [x] Arka plandaki sekmede toplu iş donmuyor, fotoğraf tam kalitesiyle bitiyor (`ui/awake.js`).
+- [x] Fotoğrafta büyük boyutta noktalı kenar (`audit-shots/11-fotograf-kenari/`).
+- [x] Boyut listesi dosyanın gerçek pikselleri; özel boyutta 2× / 3×; dosya adları proje ve artboard'dan; toplu indirme menüdeki ayarla.
+- [x] WebP, panoya kopyala, indirilen dosyanın boyutu.
+- [x] `npm run export:test`.
+
 ## Faz 1 (8 Aralık 2026 kararı) · kapandı
 
 Faz 1 tek kullanıcılı ürünü bitirir. **Ertelenenler:** 4 (yapay zekâ ile sahne) ve 6 (gerçekçilikte son mil: dekor nesneleri, dokulu zemin). **Yayına çıkarken yapılacaklar bekler:** yakalama servisinin kurulumu ve ona bağlı işler (yaşayan mockup, yayınlanmış sürümde ekran kaydı ve adres yolu), barındırılan gömme (Aşama 2), mobil GPU ölçümü, İngilizce örnek ekranlar ve şablon metinleri, hukuki inceleme, alan adı, yayın. **Faz 2:** ekip özellikleri (paylaşım linki, yorumlar, ekip kütüphanesi) ve "v2" etiketli render maddeleri (raster alan ışıkları hariç: Faz 1'de).
