@@ -5,6 +5,7 @@ import {toast} from '../ui/toast.js';
 import {LOCALE,t} from '../lang.js';
 import {$} from '../util.js';
 import {offer} from './export.js';
+import {slug} from './names.js';
 
 /* "Web'e göm": the active artboard as a self-hosted embed. The ZIP holds a mockup/ folder (the player built from
    embed.html: tools/embed/vite-plugin.mjs puts it at player/ with a files.json list; the host page's loader
@@ -99,7 +100,6 @@ async function exportEmbed(){
   }catch(e){toast(t('Gömme paketi hazırlanamadı: {m}',{m:e.message||e}));}
   finally{btn.disabled=false;btn.textContent=label;}
 }
-const slug=s=>{const m={ç:'c',ğ:'g',ı:'i',ö:'o',ş:'s',ü:'u',Ç:'c',Ğ:'g',İ:'i',Ö:'o',Ş:'s',Ü:'u'};return String(s).replace(/[çğıöşüÇĞİÖŞÜ]/g,c=>m[c]).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'mockup';};
 
 // after the download: the code to paste, with a copy button
 function showSnippet(code,bytes){

@@ -21,6 +21,7 @@ import {keepAwake} from '../ui/awake.js';
 import {fmt,t as tx} from '../lang.js';
 import {$,$$,mkCanvas} from '../util.js';
 import {exportSize,offer} from './export.js';
+import {fileName} from './names.js';
 import {FORMATS,encoderFor,estimate,webmAlpha} from './encoders.js';
 import {mixTracks} from './audio.js';
 
@@ -264,7 +265,6 @@ async function go(){
     toast(tx(e&&e.message==='codec'?'Bu boyutta video kodlanamıyor. 1080 px dene.':'Video oluşturulamadı. Daha küçük bir çözünürlük dene.'));
   }finally{sleep();}
 }
-const stamp=()=>{const d=new Date(),z=x=>String(x).padStart(2,'0');return d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'-'+z(d.getHours())+z(d.getMinutes());};
 $$('#vSrc button').forEach(b=>b.addEventListener('click',()=>{X.source=b.dataset.v;syncSetup();}));
 $$('#vRes button').forEach(b=>b.addEventListener('click',()=>{X.res=+b.dataset.v;syncSetup();}));
 $$('#vFps button').forEach(b=>b.addEventListener('click',()=>{X.fps=+b.dataset.v;syncSetup();}));
@@ -273,7 +273,7 @@ $('#vAudio').addEventListener('change',e=>{X.audio=e.target.checked;});
 $('#vGo').addEventListener('click',go);
 $('#vCancel').addEventListener('click',close);$('#videoX').addEventListener('click',close);
 $('#vStop').addEventListener('click',()=>{if(running)cancel=true;else close();});
-$('#vSave').addEventListener('click',()=>{if(blob)offer((useSeq()?'mockup-sira-':'mockup-animasyon-')+stamp()+'.'+FORMATS[X.format].ext,blob);toast(tx('İndirildi'));close();});
+$('#vSave').addEventListener('click',()=>{if(blob)offer(fileName(useSeq()?tx('sıra'):(activeBoard()||{}).name)+'.'+FORMATS[X.format].ext,blob);toast(tx('İndirildi'));close();});
 $$('#vFmt button').forEach(b=>b.addEventListener('click',()=>{X.format=b.dataset.v;syncSetup();}));
 $$('#vQuality button').forEach(b=>b.addEventListener('click',()=>{X.quality=b.dataset.v;syncSetup();}));
 scrim.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}});

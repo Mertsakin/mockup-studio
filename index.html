@@ -57,10 +57,12 @@
       <button class="btn primary" id="exportMenuBtn" type="button" aria-haspopup="dialog" aria-expanded="false">Dışa aktar</button>
       <div class="menu pop-export" id="exportMenu" role="dialog" aria-label="Dışa aktarım" hidden>
         <div class="row"><span class="lbl" id="qualityLbl">Kalite</span><div class="seg" data-key="quality" id="qualitySeg" role="group" aria-labelledby="qualityLbl"><button data-v="fast" title="Raster: birkaç saniye">Hızlı</button><button data-v="photo" title="Yol izleme: gerçek ışık ve gölge">Fotoğraf</button></div></div>
-        <div class="row"><label for="format">Biçim</label><select id="format"><option value="png">PNG</option><option value="png24">PNG, saydamsız (mağaza)</option><option value="jpg">JPG</option></select></div>
-        <div class="row" id="sizeRow"><label for="size">Genişlik</label><select id="size"><option value="1080">1080 px</option><option value="1920">1920 px</option><option value="3840">3840 px</option></select></div>
+        <div class="row"><label for="format">Biçim</label><select id="format"><option value="png">PNG</option><option value="png24">PNG, saydamsız (mağaza)</option><option value="jpg">JPG</option><option value="webp">WebP</option></select></div>
+        <div class="row" id="sizeRow"><label for="size">Boyut</label><select id="size"><option value="1080">1080 px</option><option value="1920">1920 px</option><option value="3840">3840 px</option></select></div>
+        <div class="row" id="scaleRow" hidden><label for="artScale">Boyut</label><select id="artScale"></select></div>
         <p class="hint-sm" id="exportNote"></p>
         <button class="btn primary full" id="export" type="button">İndir</button>
+        <button class="btn full" id="exportCopy" type="button">Panoya kopyala</button>
         <button class="btn full" id="exportBoards" type="button" hidden>Tüm artboardları indir (ZIP)</button>
         <div class="i18n-box" role="group" aria-label="Diller">
           <div class="row" id="langRow" hidden><label for="langSel">Dil</label><select id="langSel"></select></div>

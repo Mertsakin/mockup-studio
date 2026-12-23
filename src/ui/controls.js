@@ -1,3 +1,4 @@
+import {formatOf} from '../export/export.js';
 import {RT} from '../devices/rt.js';
 import {req} from '../render/renderer.js';
 import {applyTransform,reorderView} from '../render/transform.js';
@@ -36,6 +37,7 @@ bindColor('shadowColor','shadowColor',applyTransform);
 bindSwitch('worldLights','worldLights');
 const sizeEl=$('#size'),formatEl=$('#format');
 sizeEl.value=String(state.size);sizeEl.addEventListener('change',()=>{state.size=parseInt(sizeEl.value,10);});
+$('#artScale').addEventListener('change',e=>{state.artScale=+e.target.value;});
 formatEl.value=state.format;formatEl.addEventListener('change',()=>{state.format=formatEl.value;syncUI();});
 // custom artboard: whole pixels within 64..8192; applied as you type, normalised on change
 const ART=['customW','customH'].map(k=>{const el=$('#'+k);el.value=state[k];
@@ -51,7 +53,7 @@ onSyncUI(()=>{
   // studio-only and space-only rows ([data-env], style.css)
   document.documentElement.dataset.env=state.env||'studio';
   sizeEl.value=String(state.size);formatEl.value=state.format;previewEl.checked=state.photoPreview;
-  const custom=state.ratio==='custom';$('#artboard').hidden=!custom;$('#sizeRow').hidden=custom;
+  const custom=state.ratio==='custom';$('#artboard').hidden=!custom;$('#sizeRow').hidden=custom;$('#scaleRow').hidden=!custom;
   ART.forEach(el=>{if(document.activeElement!==el)el.value=state[el.id];});
   $$('.seg[data-key]').forEach(seg=>{const v=String(state[seg.dataset.key]);seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));});
   $$('[data-bg]').forEach(el=>{el.hidden=el.dataset.bg!==state.bg;});
@@ -59,7 +61,7 @@ onSyncUI(()=>{
   $('#shadowSlot').hidden=state.env==='space'||!(state.floor||state.wall);
   $('#wallSlot').hidden=!state.wall;
   $('#glossSlot').hidden=!state.floorGloss;
-  $('#export').textContent=t('{f} indir',{f:state.format==='jpg'?'JPG':'PNG'});  // png24: still a .png
+  $('#export').textContent=t('{f} indir',{f:formatOf().n});
 });
 
 export {parseV};

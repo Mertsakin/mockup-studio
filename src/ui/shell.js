@@ -1,4 +1,5 @@
-import {exportSize,offer,renderExport} from '../export/export.js';
+import {formatOf,offer,renderExport,scales,stillSize,webpOk} from '../export/export.js';
+import {fileName,slug,uniqueNames} from '../export/names.js';
 import {busy,isCancel,paint} from './busy.js';
 import {MODS,modOf} from '../lights/mods.js';
 import {TYPES,typeName} from '../state/constants.js';
@@ -204,31 +205,38 @@ function exportEta(w){
 }
 function syncExport(){
   const b=activeBoard();if(!b){$('#exportNote').textContent=t('Artboard yok');$('#exportBoards').hidden=true;return;}
-  const [w,h]=exportSize(state.size);  // the output file (the board on the canvas is always the largest size)
+  // the sizes as they come out (a 4:5 board "3840 wide" is 3072 x 3840: the long edge is the limit)
+  for(const o of $('#size').options){const [a,c]=stillSize(+o.value);o.textContent=a+' × '+c+' px';}
+  const sc=$('#artScale'),ks=scales();sc.innerHTML='';ks.forEach(k=>sc.appendChild(new Option(state.customW*k+' × '+state.customH*k+' px'+(k>1?' ('+k+'×)':''),k)));
+  sc.value=String(ks.includes(state.artScale)?state.artScale:1);
+  $('#format').querySelector('[value=webp]').hidden=!webpOk();$('#format').value=state.format==='webp'&&!webpOk()?'png':state.format;
+  const [w,h]=stillSize();  // the output file (the board on the canvas is always the largest size)
   // the live view draws at the screen's real pixel density: when the board is shown larger than the export, the
   // file looks softer than the canvas, so say so
   const s=boardScreen(),live=s?Math.round(s.w*Math.min(window.devicePixelRatio||1,2)):0;
-  $('#exportNote').textContent=w+' × '+h+' px · '+exportEta(w)+
+  $('#exportNote').textContent=t('Süre: {t}',{t:exportEta(Math.sqrt(w*h*.8))})+
     (state.quality==='photo'?'. '+t('Fotoğraf: gerçek ışık ve gölge (yol izleme)'):'')+
-    (live>w*1.15&&state.ratio!=='custom'&&state.size<3840?' · '+t('Ekranda şu an yaklaşık {n} px genişlikte görünüyor; aynı netlik için genişliği 3840 px seç.',{n:live}):'');
+    (live>w*1.15&&state.ratio!=='custom'&&state.size<3840?' · '+t('Ekranda şu an yaklaşık {n} px genişlikte görünüyor; aynı netlik için en büyük boyutu seç.',{n:live}):'');
   $('#exportBoards').hidden=doc.boards.length<2;
 }
-['size','format'].forEach(id=>$('#'+id).addEventListener('change',syncExport));
+['size','format','artScale'].forEach(id=>$('#'+id).addEventListener('change',syncExport));
 $('#qualitySeg').addEventListener('click',()=>setTimeout(syncExport,0));
-$('#export').addEventListener('click',()=>setTimeout(closeMenu,0));
-const slug=s=>{const m={ç:'c',ğ:'g',ı:'i',ö:'o',ş:'s',ü:'u',Ç:'c',Ğ:'g',İ:'i',Ö:'o',Ş:'s',Ü:'u'};return String(s).replace(/[çğıöşüÇĞİÖŞÜ]/g,c=>m[c]).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'artboard';};
+['#export','#exportCopy'].forEach(q=>$(q).addEventListener('click',()=>setTimeout(closeMenu,0)));
+// every board with what the menu says (size, format, quality); a custom board keeps its own size, a store board its
+// PNG without transparency (stores refuse the other)
 $('#exportBoards').addEventListener('click',async()=>{
-  const btn=$('#exportBoards'),back=doc.active,files=[],used={};btn.disabled=true;closeMenu();
+  const btn=$('#exportBoards'),back=doc.active,files=[],unique=uniqueNames(),as={size:state.size,quality:state.quality};let format=state.format;btn.disabled=true;closeMenu();
+  if(format==='png24')format='png';
   const bz=busy(t('Artboardlar hazırlanıyor'));
   try{
     for(let i=0;i<doc.boards.length;i++){
       const b=doc.boards[i];bz.step(i,doc.boards.length,b.name);activate(b.id);
       await paint();
-      let name=slug(b.name);used[name]=(used[name]||0)+1;if(used[name]>1)name+='-'+used[name];
-      files.push([name+'.'+(state.format==='jpg'?'jpg':'png'),await renderExport(bz.progress)]);
+      as.format=state.format==='png24'?'png24':format;
+      files.push([unique(slug(b.name))+'.'+formatOf(as.format).ext,await renderExport(bz.progress,as)]);
     }
     let JSZip=null;try{JSZip=(await import('jszip')).default;}catch(e){/* separate files */}
-    if(JSZip){const z=new JSZip();files.forEach(([n,bl])=>z.file(n,bl));offer('artboardlar.zip',await z.generateAsync({type:'blob'}));}
+    if(JSZip){const z=new JSZip();files.forEach(([n,bl])=>z.file(n,bl));offer(fileName(t('artboardlar'))+'.zip',await z.generateAsync({type:'blob'}));}
     else files.forEach(([n,bl])=>offer(n,bl));
     toast(t('{n} artboard indirildi',{n:files.length}));
   }catch(e){toast(t(isCancel(e)?'Dışa aktarım durduruldu':'Dışa aktarım tamamlanamadı. Daha küçük bir çözünürlük dene.'));}

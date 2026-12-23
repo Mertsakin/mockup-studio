@@ -7,7 +7,8 @@ import {busy,isCancel,paint} from './busy.js';
 import {renderItems} from './layout.js';
 import {onSyncUI,syncAll} from './sync.js';
 import {toast} from './toast.js';
-import {offer,renderExport} from '../export/export.js';
+import {formatOf,offer,renderExport} from '../export/export.js';
+import {fileName,slug,uniqueNames} from '../export/names.js';
 import {t as tx} from '../lang.js';
 import {$} from '../util.js';
 
@@ -147,20 +148,19 @@ async function importScreens(files){
 }
 
 /* ---------- export: every board in every language, a folder per language */
-const slug=s=>String(s).toLowerCase().replace(/[çğıöşü]/g,c=>({ç:'c',ğ:'g',ı:'i',ö:'o',ş:'s',ü:'u'})[c]).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'artboard';
 async function exportAllLangs(){
   if(doc.langs.length<2)return;
-  const back=doc.active,lang0=doc.lang,total=doc.langs.length*doc.boards.length,ext=state.format==='jpg'?'jpg':'png';
+  const back=doc.active,lang0=doc.lang,total=doc.langs.length*doc.boards.length,as={size:state.size,quality:state.quality},format=state.format==='png24'?'png':state.format;  // the menu's, for every board (as in shell.js)
   const bz=busy(tx('Diller hazırlanıyor'));let k=0;
   try{
     const JSZip=(await import('jszip')).default,zip=new JSZip();
     for(const l of doc.langs){
-      setLang(l);const used={};
+      setLang(l);const unique=uniqueNames();
       for(const b of doc.boards){bz.step(k++,total,nameOf(l)+' · '+b.name);activate(b.id);await paint();
-        let n=slug(b.name);used[n]=(used[n]||0)+1;if(used[n]>1)n+='-'+used[n];
-        zip.file(l+'/'+n+'.'+ext,await renderExport(bz.progress));}
+        as.format=state.format==='png24'?'png24':format;
+        zip.file(l+'/'+unique(slug(b.name))+'.'+formatOf(as.format).ext,await renderExport(bz.progress,as));}
     }
-    offer('diller.zip',await zip.generateAsync({type:'blob'}));
+    offer(fileName(tx('diller'))+'.zip',await zip.generateAsync({type:'blob'}));
     toast(tx('{l} dil × {n} artboard indirildi',{l:doc.langs.length,n:doc.boards.length}));
   }catch(e){toast(isCancel(e)?tx('Dışa aktarım durduruldu'):tx('Dışa aktarım tamamlanamadı: {m}',{m:e.message||e}));}
   finally{bz.close();activate(back);setLang(lang0);}

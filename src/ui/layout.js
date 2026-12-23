@@ -84,18 +84,17 @@ function applyBgBlur(){
   bgEl.style.filter=r>.3?'blur('+r.toFixed(1)+'px)':'';bgEl.style.transform=r>.3?'scale('+(1+4*r/Math.max(1,Math.min(board.w,board.h))).toFixed(4)+')':'';
 }
 onChange.add(applyBgBlur);
-function paintBg(g,W,H){
+// opaque: white where nothing is painted (formats without transparency)
+function paintBg(g,W,H,opaque=state.format==='jpg'||state.format==='png24'){
   const r=(state.bg==='image'||state.bg==='gradient')?backgroundBlurPx(H):0;
   if(r>.3){
     // painted sharp off-screen, then drawn blurred and slightly enlarged (no transparent fringe at the edges)
-    const c=document.createElement('canvas');c.width=W;c.height=H;paintBgSharp(c.getContext('2d'),W,H);
+    const c=document.createElement('canvas');c.width=W;c.height=H;paintBgSharp(c.getContext('2d'),W,H,opaque);
     const m=2*r;g.save();g.filter='blur('+r.toFixed(1)+'px)';g.drawImage(c,-m,-m*H/W,W+2*m,H+2*m*H/W);g.restore();return;
   }
-  paintBgSharp(g,W,H);
+  paintBgSharp(g,W,H,opaque);
 }
-function paintBgSharp(g,W,H){
-  // formats without transparency (JPG, 24-bit PNG) get white where nothing else is painted
-  const opaque=state.format==='jpg'||state.format==='png24';
+function paintBgSharp(g,W,H,opaque){
   if(state.bg==='solid'){g.fillStyle=state.solid;g.fillRect(0,0,W,H);}
   else if(state.bg==='gradient')paintGradient(g,W,H,state);
   else if(hasImg()){if(opaque){g.fillStyle='#ffffff';g.fillRect(0,0,W,H);}const c=bgRect(W,H);g.drawImage(state.bgImg,c.x,c.y,c.w,c.h);}

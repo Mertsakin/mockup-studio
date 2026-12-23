@@ -28,7 +28,7 @@ function onBoards(fn){subs.push(fn);}
 const emit=()=>subs.forEach(f=>f());
 
 /* Size of a board on the canvas (its coordinate space): always the largest export size, BOARD_L on the long edge
-   (custom boards: their exact size). The export size (state.size, "Genişlik") only sets the output file, so
+   (custom boards: their exact size). The export size (state.size, "Boyut") only sets the output file, so
    changing it never resizes or moves boards. Documents laid out before this (sizes followed state.size) are
    rescaled once when opened (applyDoc, LAYOUT). */
 const BOARD_L=3840,LAYOUT='max';
@@ -88,7 +88,7 @@ function syncPano(a){
   if(changed){clearTimeout(thumbTimer);thumbTimer=setTimeout(panoThumbs,350);}
 }
 // the stale boards of the active board's set, drawn as slices of the live scene
-const SLICE=['bg','solid','bg1','bg2','gradType','gradAngle','bgImg','bgImgName','bgFit','bgScale','bgX','bgY','items','pano','ratio','customW','customH','format'];
+const SLICE=['bg','solid','bg1','bg2','gradType','gradAngle','bgImg','bgImgName','bgFit','bgScale','bgX','bgY','items','pano','ratio','customW','customH','artScale','format'];
 function panoThumbs(){
   const a=activeBoard();if(!a||!state.pano)return;
   const todo=doc.boards.filter(b=>b.stale&&sameSet(a,b));if(!todo.length)return;
