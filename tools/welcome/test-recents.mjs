@@ -14,14 +14,19 @@ try{
   const ctx=await b.newContext({locale:'tr-TR',viewport:{width:1280,height:900}}),p=await ctx.newPage();
   p.on('pageerror',e=>errs.push(String(e)));p.on('console',m=>{if(m.type()==='error')errs.push(m.text());});
   await p.addInitScript(()=>{window.__noPhotoPreview=true;});
-  const boot=async()=>{await p.goto(STUDIO);await p.waitForFunction(()=>!document.documentElement.classList.contains('booting')&&window.__app,null,{timeout:60000});await p.waitForTimeout(400);};
+  const boot=async()=>{await p.goto(STUDIO);await p.waitForFunction(()=>!document.documentElement.classList.contains('booting')&&window.__app,null,{timeout:60000});
+    if(!process.env.GPU)await p.evaluate(()=>window.__app('pauseLive')(true));  // no graphics card: the live view would keep the computer busy, and this test is not about it
+    await p.waitForTimeout(400);};
   await boot();
   const make=async(name,color)=>p.evaluate(async([name,color])=>{const app=window.__app;app('addBoard')();app('renameBoard')(app('doc').active,name);
     const st=app('state'),d=st.devices[0],c=document.createElement('canvas');c.width=390;c.height=844;const g=c.getContext('2d');g.fillStyle=color;g.fillRect(0,0,390,844);
     const i=new Image();i.src=c.toDataURL();await i.decode();d.img=i;d.imgName=name+'.png';app('setScreenTexture')(d);app('req')();await new Promise(r=>setTimeout(r,900));},[name,color]);
   const close=async()=>{await p.click('#appMenuBtn');await p.click('#closeProject');
-    const dlg=await p.waitForSelector('[role="alertdialog"] [data-a="discard"]',{timeout:3000}).catch(()=>null);if(dlg)await dlg.click();
-    await p.waitForFunction(()=>!document.querySelector('#welcome').hidden,null,{timeout:10000});await p.waitForTimeout(600);};
+    // the question (unsaved changes) or the card right away; without a graphics card both can take many seconds
+    const Q='[role="alertdialog"] [data-a="discard"]',shown=()=>!document.querySelector('#welcome').hidden;
+    await p.waitForFunction(q=>document.querySelector(q)||!document.querySelector('#welcome').hidden,Q,{timeout:60000});
+    const dlg=await p.$(Q);if(dlg)await dlg.click();
+    await p.waitForFunction(shown,null,{timeout:60000});await p.waitForTimeout(600);};
   const cards=()=>p.$$eval('#wlRlist .wl-rc',cs=>cs.map(c=>({name:c.querySelector('.wl-rnm').textContent,img:!!c.querySelector('.wl-rth img')})));
   await make('Kırmızı','#d0342c');await close();
   let cs=await cards();

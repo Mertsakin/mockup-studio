@@ -394,7 +394,7 @@ function dragKey(e,d,t0,prop){
 // a press on a lane's empty part: a drag draws a marquee and selects the keys inside it (Shift / ⌘ keeps the
 // selection), across rows too; a click selects the row's target and moves the playhead there; a second click within
 // 400 ms at the same spot (a double-click; the browser's own never fires, the lane is rebuilt after the first click)
-// keys the row at that time
+// keys the row at that time. Timed by the events themselves: a busy page handles the second click late
 let lastClick={at:0,x:0,y:0};
 function marquee(e,d,prop){
   if(e.button!==0)return;e.preventDefault();stop();ui.tlFocus=true;
@@ -412,9 +412,9 @@ function marquee(e,d,prop){
     // live feedback without a rebuild (the rebuild would drop the box): the diamonds' state only
     A.sel=list;
     lanes.querySelectorAll('.kf').forEach(b=>{const o=byRef(b.parentNode.dataset.ref);b.classList.toggle('on',!!o&&diamondOn(o,+b.dataset.t,b.dataset.prop||null));});},
-    ()=>{if(box)box.remove();
+    up=>{if(box)box.remove();
       if(moved){selectKeys(A.sel);return;}
-      const now=performance.now(),dbl=now-lastClick.at<400&&Math.hypot(x0-lastClick.x,y0-lastClick.y)<5;lastClick={at:dbl?0:now,x:x0,y:y0};
+      const now=up.timeStamp,dbl=now-lastClick.at<400&&Math.hypot(x0-lastClick.x,y0-lastClick.y)<5;lastClick={at:dbl?0:now,x:x0,y:y0};
       if(dbl&&prop!==FXROW){pickTarget(d,true);seek(Math.round(tOf(x0)*fps())/fps());toggleKeyAt(d,prop||null);return;}
       if(bar){pickTarget(d,true);selectSeg(refOf(d),prop===FXROW?null:prop,+bar.dataset.t0,+bar.dataset.t1);return;}
       pickTarget(d);seek(Math.round(tOf(x0)*fps())/fps());});

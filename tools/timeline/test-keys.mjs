@@ -16,6 +16,7 @@ const errs=[];p.on('pageerror',e=>errs.push(String(e)));p.on('console',m=>{if(m.
 await p.addInitScript(()=>{window.__noPhotoPreview=true;});
 await p.goto(STUDIO);await p.waitForFunction(()=>!document.documentElement.classList.contains('booting')&&window.__app,null,{timeout:60000});
 await p.waitForTimeout(800);
+if(!process.env.GPU)await p.evaluate(()=>window.__app('pauseLive')(true));  // no graphics card: the live view would keep the computer busy, and this test is not about it
 await p.evaluate(()=>{const app=window.__app;if(!app('hasBoard')())app('addBoard')();});await p.waitForTimeout(800);
 
 /* ---------- helpers (the page side reads the editor through window.__app, debug.js) */
@@ -84,8 +85,12 @@ try{
   ok(near(await t(),0),'↑ twice reaches 0 s');
   await press('ArrowDown');ok(near(await t(),1.2),'↓ goes to 1,2 s');
   const lane=await ev(()=>{const l=document.querySelector('#tlLanes .lane[data-prop="py"]'),r=l.getBoundingClientRect();const k=[...document.querySelectorAll('#tlLanes .lane:not(.subl) .kf')];const a=k.find(x=>+x.dataset.t===0).getBoundingClientRect().x+7,e=k.find(x=>+x.dataset.t===5).getBoundingClientRect().x+7;return [a+(e-a)*3.1/5,r.y+r.height/2];});
-  await p.mouse.click(lane[0],lane[1]);await wait(120);await p.mouse.click(lane[0],lane[1]);await wait(300);
-  ok(sameTimes(await times('py'),[0,1.267,2.5,3.1,3.767,5])&&near(await t(),3.1),'a double-click on the Dikey lane keys it at 3,1 s');
+  // a page busy for 0,6 s between the two clicks (a slow computer) still sees a double-click: both are sent at once, the
+  // page gets to the second one late (the lane suppresses mouse events, so the delay hangs on the second pointerdown)
+  await ev(()=>{let n=0;window.__busy=0;addEventListener('pointerdown',function f(){if(++n<2)return;removeEventListener('pointerdown',f,true);
+    const t=performance.now();while(performance.now()-t<600);window.__busy=performance.now()-t;},true);});
+  await p.mouse.move(lane[0],lane[1]);await Promise.all([p.mouse.down(),p.mouse.up(),p.mouse.down(),p.mouse.up()]);await wait(300);
+  ok(sameTimes(await times('py'),[0,1.267,2.5,3.1,3.767,5])&&near(await t(),3.1)&&await ev(()=>window.__busy)>=600,'a double-click on the Dikey lane keys it at 3,1 s, also on a page busy for 0,6 s');
   await press('Delete');
   ok(sameTimes(await times('py'),[0,1.267,2.5,3.767,5])&&await sel()===0,'Delete removes the new key (it was selected)');
 
