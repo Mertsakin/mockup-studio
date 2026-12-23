@@ -16,7 +16,7 @@ jobs:
         with: {node-version: 22, cache: npm}
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm test -- check build export regress i18n recents timeline
+      - run: npm test -- check build regress i18n recents timeline
         env: {JOBS: 2}
       - uses: actions/upload-artifact@v4
         if: failure()

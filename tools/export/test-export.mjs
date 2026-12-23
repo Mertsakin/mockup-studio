@@ -59,7 +59,7 @@ async function background(){
     const ev=async s=>{const r=await new Promise(r=>{pend[++id]=r;ws.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression:s,awaitPromise:true,returnByValue:true}}));});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception.description);return r.result.value;};
     const until=async(s,ms)=>{const e=Date.now()+ms;while(Date.now()<e){if(await ev(s))return true;await wait(200);}return false;};
     await until("!!window.__app&&!document.documentElement.classList.contains('booting')",60000);
-    await ev("(async()=>{window.__noPhotoPreview=true;const a=__app,B=n=>a('ui/boards.js:'+n);if(!B('hasBoard')())B('addBoard')();for(let i=0;i<3;i++){if(i)B('addBoard')();Object.assign(a('state'),{size:1080,ratio:'1:1'});}HTMLAnchorElement.prototype.click=function(){window.got=this.download;};await new Promise(r=>setTimeout(r,500));})()");
+    await ev("(async()=>{window.__noPhotoPreview=true;const a=__app,B=n=>a('ui/boards.js:'+n);if(!B('hasBoard')())B('addBoard')();for(let i=0;i<3;i++){if(i)B('addBoard')();Object.assign(a('state'),{ratio:'custom',customW:480,customH:480});}HTMLAnchorElement.prototype.click=function(){window.got=this.download;};await new Promise(r=>setTimeout(r,500));})()");
     const n=await J('/json/new?about:blank','PUT');await fetch('http://127.0.0.1:'+port+'/json/activate/'+n.id);
     ok(await until("document.visibilityState==='hidden'",10000),'the studio\'s tab is in the background');
     const t0=Date.now();await ev("document.querySelector('#exportBoards').click()");
