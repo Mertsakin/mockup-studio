@@ -128,7 +128,11 @@ function ensurePT(){
   // the package jitters camera rays with a tent filter one pixel in radius (two pixels wide): visibly softer than the
   // raster's one-pixel box, worst at small export sizes where screen text is only a few pixels tall. Use the same box.
   const ptm=pt._pathTracer.material,pfs=ptm.fragmentShader,
-    sharp=pfs.replace('tentFilter( ruv.x ) * ssd.x, tentFilter( ruv.y ) * ssd.y','( ruv.x - 0.5 ) * ssd.x, ( ruv.y - 0.5 ) * ssd.y');
+    // The point inside the pixel: sample n takes the same one in every pixel (the R2 sequence), as the raster's passes
+    // do. A random one per pixel left the edges dotted at the ~20 samples of a 3840 px export (each edge pixel had
+    // counted a different share of the device); shared, 20 samples are 20 even steps.
+    sharp=pfs.replace('tentFilter( ruv.x ) * ssd.x, tentFilter( ruv.y ) * ssd.y','( ruv.x - 0.5 ) * ssd.x, ( ruv.y - 0.5 ) * ssd.y')
+      .replace('vec2 ruv = rand2( 0 );','vec2 ruv = fract( vec2( 0.5 ) + float( seed ) * vec2( 0.7548776662, 0.5698402910 ) );');
   if(sharp===pfs)console.warn('PhysicalPathTracingMaterial: pixel filter line not found, photo exports stay softer');
   // depth of field: the package focuses on a sphere around the camera (the distance along each ray), so a device off the
   // image centre fell out of focus. A real lens (and the raster preview, accumulation.js) focuses on a plane.
