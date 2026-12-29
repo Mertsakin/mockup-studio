@@ -176,7 +176,9 @@ function textLayout(it){
   if(cache.size>400)cache.clear();cache.set(key,L);return L;
 }
 /* Characters of the laid-out text, for effects that move them one by one (render/text-fx.js): per line, each glyph's
-   start and width at 100 px (prefix widths, so kerning and letter spacing stay), its word and line index. Spaces are
+   start and width at 100 px, its word and line index. A glyph starts where the text up to and including it ends, less
+   its own width: the kerning before it is in that prefix only (the prefix without it put every kerned glyph a kern too
+   far, and the text jumped into place when the effect ended). Spaces are
    left out (they draw nothing) but count in the positions. Cached with the layout. */
 function charsOf(it){
   const L=textLayout(it);if(L.chars)return L.chars;
@@ -192,12 +194,11 @@ function charsOf(it){
     L.words=word+1;L.chars=out;return out;
   }
   L.lines.forEach((line,li)=>{
-    const cs=Array.from(line);let pre='',x0=0,inWord=false;
+    const cs=Array.from(line);let pre='',inWord=false;
     cs.forEach(c=>{
       pre+=c;const x1=g.measureText(pre).width;
       if(/\s/.test(c))inWord=false;
-      else{if(!inWord){word++;inWord=true;}out.push({c,line:li,word,x:x0,w:x1-x0});}
-      x0=x1;
+      else{if(!inWord){word++;inWord=true;}const w=g.measureText(c).width;out.push({c,line:li,word,x:x1-w,w});}
     });
   });
   L.words=word+1;L.chars=out;return out;

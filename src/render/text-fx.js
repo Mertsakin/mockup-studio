@@ -86,6 +86,9 @@ function groupState(f,def,p,out,gi,seed){
 }
 
 /* ---------- drawing */
+/* The browser puts the baseline of level text on whole pixels, so a slowly moving line went up in steps. A slope of
+   TILT (under 0.05 px across a glyph) makes it place the glyph between pixels too. */
+const TILT=5e-4;
 function drawTextAt(g,it,px,t){
   if(t==null||!active(it)){drawText(g,it,px);return;}
   const fx=it.fx,ph=phaseAt(fx,t),def=ph&&FX[ph.f.type];
@@ -106,6 +109,8 @@ function drawTextAt(g,it,px,t){
   cs.forEach((c,i)=>{const id=split==='chars'?i:gid(c),o=lineOrigin(it,L,c.line,px),x0=o.x+c.x*k,x1=x0+c.w*k;
     const e=ext.get(id);if(e){e.x0=Math.min(e.x0,x0);e.x1=Math.max(e.x1,x1);}else ext.set(id,{x0,x1,y:o.y,line:c.line});});
   const ids=[...ext.keys()],n=ids.length,lp=fx.loop;
+  // the settled text's baselines are on whole pixels (above): the motion ends exactly there
+  const m=g.getTransform(),level=!m.b&&!m.c&&m.d,onPixel=y=>level?(Math.round(m.d*y+m.f)-m.f)/m.d-y:0;
   g.save();textStyle(g,it,px,L.bw*k);
   cs.forEach((c,i)=>{
     const id=split==='chars'?i:gid(c),G=ext.get(id),gi=ids.indexOf(id),o=lineOrigin(it,L,c.line,px),x=o.x+c.x*k;
@@ -121,11 +126,14 @@ function drawTextAt(g,it,px,t){
     g.save();g.globalAlpha*=st.a;
     if(def&&def.mask){const top=G.y-asc-(lh-(asc+desc))/2;g.beginPath();g.rect(-1e5,top,2e5,lh);g.clip();}
     const cx=(G.x0+G.x1)/2,cy=G.y-asc*.35;
-    g.translate(cx+st.dx*px,cy+st.dy*px);if(st.rot)g.rotate(st.rot*Math.PI/180);
+    const moves=st.dx||st.dy||st.rot||st.s!==1||st.sy!==1;
+    g.translate(cx+st.dx*px,cy+st.dy*px+(moves?onPixel(o.y):0));if(st.rot)g.rotate(st.rot*Math.PI/180);
     if(st.s!==1||st.sy!==1)g.scale(st.s,st.s*Math.max(.001,st.sy));
     g.translate(-cx,-cy);
     if(st.blur>.002&&'filter' in g)g.filter='blur('+(st.blur*px).toFixed(1)+'px)';
-    g.fillText(c.c,x,o.y);g.restore();
+    if(moves){g.translate(x,o.y);g.transform(1,TILT,0,1,0,0);g.fillText(c.c,0,0);}
+    else g.fillText(c.c,x,o.y);
+    g.restore();
   });
   g.restore();
 }
